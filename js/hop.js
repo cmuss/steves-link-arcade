@@ -802,6 +802,8 @@
     if (activeView) resize();
   });
 
+  preloadRiders();
+
   window.HopGame = {
     enter() {
       activeView = true;

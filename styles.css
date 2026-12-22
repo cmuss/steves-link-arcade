@@ -494,6 +494,10 @@ button,
   transition: transform 0.25s ease;
 }
 
+.game-card-mute .game-card-media img {
+  object-position: center 4%;
+}
+
 .game-card:hover .game-card-media img {
   transform: scale(1.05);
 }
