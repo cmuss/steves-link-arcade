@@ -57,14 +57,28 @@
   let skyline = [];
 
   const imgCache = {};
+  const spriteCache = {};
   function getRiderImg(steveId) {
+    const info = window.STEVE_DATA.getSteve(steveId);
     if (!imgCache[steveId]) {
-      const info = window.STEVE_DATA.getSteve(steveId);
       const im = new Image();
       im.src = info.rider;
       imgCache[steveId] = im;
     }
-    return imgCache[steveId];
+    if (!spriteCache[steveId]) {
+      const sp = new Image();
+      sp.src = info.sprite;
+      spriteCache[steveId] = sp;
+    }
+    const rider = imgCache[steveId];
+    if (rider.complete && rider.naturalWidth > 0) return rider;
+    return spriteCache[steveId];
+  }
+
+  function preloadRiders() {
+    for (const s of window.STEVE_DATA.steves) {
+      getRiderImg(s.id);
+    }
   }
 
   function initBg() {

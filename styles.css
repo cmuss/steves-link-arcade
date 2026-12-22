@@ -258,6 +258,10 @@ button,
   overflow: hidden;
 }
 
+.hero-copy {
+  min-width: 0;
+}
+
 .chat-bubble-tag {
   display: inline-block;
   padding: 5px 12px;
