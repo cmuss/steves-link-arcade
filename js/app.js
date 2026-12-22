@@ -108,7 +108,7 @@
       el.hidden = k !== name;
     });
     currentView = name;
-    window.scrollTo({ top: 0, behavior: "instant" });
+    window.scrollTo(0, 0);
 
     if (name === "hop" && window.HopGame) window.HopGame.enter();
     if (name === "mute" && window.MuteGame) window.MuteGame.enter();
