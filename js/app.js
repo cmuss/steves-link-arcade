@@ -3,7 +3,7 @@
   const STORE_KEY = "steve_link_arcade_v1";
   let state = {
     steveId: "bike",
-    bests: { hop: 0, mute: 0, catch: 0 },
+    bests: { hop: 0, mute: 0, catch: 0, ski: 0 },
   };
 
   try {
@@ -12,7 +12,7 @@
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
         state.steveId = parsed.steveId || "bike";
-        state.bests = Object.assign({ hop: 0, mute: 0, catch: 0 }, parsed.bests || {});
+        state.bests = Object.assign({ hop: 0, mute: 0, catch: 0, ski: 0 }, parsed.bests || {});
       }
     }
   } catch (_) {}
@@ -28,6 +28,7 @@
     hop: document.getElementById("view-hop"),
     mute: document.getElementById("view-mute"),
     catch: document.getElementById("view-catch"),
+    ski: document.getElementById("view-ski"),
   };
 
   let currentView = "hub";
@@ -42,7 +43,11 @@
   }
 
   function updateScoresUI() {
-    const total = (state.bests.hop || 0) + (state.bests.mute || 0) + (state.bests.catch || 0);
+    const total =
+      (state.bests.hop || 0) +
+      (state.bests.mute || 0) +
+      (state.bests.catch || 0) +
+      (state.bests.ski || 0);
     document.getElementById("total-best").textContent = String(total);
     document.getElementById("rank-badge").textContent = window.STEVE_DATA.getRank(total);
 
@@ -66,7 +71,7 @@
       mainPicker.appendChild(btn);
     });
 
-    ["hop-mini-picker", "catch-mini-picker"].forEach((id) => {
+    ["hop-mini-picker", "catch-mini-picker", "ski-mini-picker"].forEach((id) => {
       const el = document.getElementById(id);
       if (!el) return;
       el.innerHTML = "";
@@ -90,12 +95,14 @@
     renderPickers();
     if (window.HopGame) window.HopGame.onSteveChange();
     if (window.CatchGame) window.CatchGame.onSteveChange();
+    if (window.SkiGame) window.SkiGame.onSteveChange();
   }
 
   function switchView(name) {
     if (currentView === "hop" && window.HopGame) window.HopGame.leave();
     if (currentView === "mute" && window.MuteGame) window.MuteGame.leave();
     if (currentView === "catch" && window.CatchGame) window.CatchGame.leave();
+    if (currentView === "ski" && window.SkiGame) window.SkiGame.leave();
 
     Object.entries(views).forEach(([k, el]) => {
       el.hidden = k !== name;
@@ -106,6 +113,7 @@
     if (name === "hop" && window.HopGame) window.HopGame.enter();
     if (name === "mute" && window.MuteGame) window.MuteGame.enter();
     if (name === "catch" && window.CatchGame) window.CatchGame.enter();
+    if (name === "ski" && window.SkiGame) window.SkiGame.enter();
     if (name === "hub") updateScoresUI();
   }
 

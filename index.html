@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Steve's Link Arcade — 3 Mini-Games from the Family Chat</title>
-  <meta name="description" content="Steve sent another link! Play 3 quick phone mini-games inspired by the family chat: Link Hop, Mute the Chat, and Catch the Good One." />
+  <title>Steve's Link Arcade — 4 Mini-Games from the Family Chat</title>
+  <meta name="description" content="Steve sent another link! Play 4 quick phone mini-games inspired by the family chat: Link Hop, Mute the Chat, Catch the Good One, and Bear Watch SkiFree." />
   <meta name="theme-color" content="#14121d" />
 
   <!-- Open Graph / Social Chat Preview -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://cmuss.github.io/steves-link-arcade/" />
   <meta property="og:title" content="Steve's Link Arcade" />
-  <meta property="og:description" content="Steve sent another link. Tap to play 3 quick family-chat mini-games and drop your high score!" />
+  <meta property="og:description" content="Steve sent another link. Tap to play 4 quick family-chat mini-games (including Bear Watch SkiFree!) and drop your high score!" />
   <meta property="og:image" content="https://cmuss.github.io/steves-link-arcade/assets/og-preview.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Steve's Link Arcade" />
-  <meta name="twitter:description" content="3 quick phone mini-games straight from the family chat." />
+  <meta name="twitter:description" content="4 quick phone mini-games straight from the family chat." />
   <meta name="twitter:image" content="https://cmuss.github.io/steves-link-arcade/assets/og-preview.jpg" />
 
   <link rel="icon" type="image/png" href="assets/icon-192.png" />
@@ -153,6 +153,22 @@
               </div>
             </div>
           </article>
+
+          <article class="game-card game-card-ski" data-launch="ski" role="button" tabindex="0" id="card-ski">
+            <div class="game-card-media">
+              <img src="assets/scenes/steve-coach.webp" alt="Steve checking his phone while coaching cross country" loading="lazy" />
+              <span class="game-num">04</span>
+              <span class="game-best-pill">BEST <strong data-best-label="ski">0</strong></span>
+            </div>
+            <div class="game-card-body">
+              <h3>Bear Watch SkiFree</h3>
+              <p>Carve trees, hit ramps &amp; outrun the Downtown Frederick Bear at 300m!</p>
+              <div class="game-card-foot">
+                <span class="control-hint">Drag / ← → · Boost</span>
+                <span class="play-arrow">PLAY →</span>
+              </div>
+            </div>
+          </article>
         </div>
       </section>
 
@@ -160,7 +176,7 @@
       <section class="section-block" aria-labelledby="steves-heading">
         <div class="section-head">
           <h2 id="steves-heading" class="section-title">Pick Your Steve</h2>
-          <span class="section-sub">Used in Link Hop &amp; Catch the Good One</span>
+          <span class="section-sub">Used in Link Hop, Catch &amp; Bear Watch SkiFree</span>
         </div>
         <div id="steve-picker" class="steve-picker" role="radiogroup" aria-label="Select Steve character scene">
           <!-- Populated by app.js -->
@@ -370,6 +386,78 @@
       </div>
     </section>
 
+    <!-- GAME 4: BEAR WATCH SKIFREE -->
+    <section id="view-ski" class="view game-view" aria-label="Bear Watch SkiFree game" hidden>
+      <div class="game-topbar">
+        <button type="button" class="btn btn-sm btn-ghost" data-back>← Arcade</button>
+        <div class="game-title-inline">BEAR WATCH SKIFREE</div>
+        <div class="hud-pills">
+          <span class="hud-pill">DIST <strong id="ski-dist">0m</strong></span>
+          <span class="hud-pill">SCORE <strong id="ski-score">0</strong></span>
+          <span class="hud-pill hud-gold">BEST <strong id="ski-best">0</strong></span>
+        </div>
+      </div>
+
+      <div class="ski-status-bar">
+        <div class="turbo-meter-wrap">
+          <div class="unread-label-row">
+            <span>⚡ 2-MIN BOOST</span>
+            <span id="ski-bear-badge" class="bear-badge" hidden>🐻 BEAR CHASE!</span>
+          </div>
+          <div class="meter-track">
+            <div id="ski-turbo-fill" class="meter-fill turbo-fill" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-stage ski-stage" id="ski-stage">
+        <canvas id="ski-canvas" aria-label="Bear Watch SkiFree downhill skiing canvas"></canvas>
+
+        <!-- Start Overlay -->
+        <div id="ski-start-overlay" class="stage-overlay">
+          <div class="overlay-card">
+            <img id="ski-start-avatar" src="assets/sprites/steve-bike.webp" alt="Selected Steve" class="overlay-avatar" />
+            <h2>Bear Watch SkiFree!</h2>
+            <p>Drag left/right (or use arrows) to carve trees, Solstice boats &amp; shoe boxes. Hit <strong>rainbow ramps</strong>—and watch out at <strong>300m</strong> when the Frederick Bear wakes up!</p>
+            <div class="mini-legend">
+              <span>🌈 +50 AIR</span>
+              <span>🥫 No Cork!</span>
+              <span>🐻 300m!</span>
+            </div>
+            <button type="button" id="btn-ski-start" class="btn btn-primary btn-lg">Hit the Slope</button>
+          </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="ski-over-overlay" class="stage-overlay" hidden>
+          <div class="overlay-card">
+            <div class="over-kicker" id="ski-over-kicker">BEAR GOT STEVE!</div>
+            <img id="ski-over-scene" src="assets/scenes/steve-coach.webp" alt="Steve game over scene" class="over-scene" />
+            <div class="over-score-row">
+              <div><small>SCORE</small><strong id="ski-final-score">0</strong></div>
+              <div><small>DIST</small><strong id="ski-final-dist">0m</strong></div>
+              <div><small>BEST</small><strong id="ski-final-best">0</strong></div>
+            </div>
+            <p id="ski-over-quote" class="over-quote">Spotted by @baltimoresun &amp; @fox5dc—Steve never looked up from his phone.</p>
+            <div class="over-actions">
+              <button type="button" id="btn-ski-retry" class="btn btn-primary">Ski Again</button>
+              <button type="button" id="btn-ski-share" class="btn btn-secondary">Brag in Chat</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ski-controls-bar">
+        <button type="button" id="btn-ski-left" class="touch-pad touch-pad-duck">◄ LEFT</button>
+        <button type="button" id="btn-ski-turbo" class="touch-pad touch-pad-turbo ready">⚡ BOOST</button>
+        <button type="button" id="btn-ski-right" class="touch-pad touch-pad-duck">RIGHT ►</button>
+      </div>
+      <div class="inline-picker-row">
+        <span class="inline-picker-label">Steve:</span>
+        <div id="ski-mini-picker" class="mini-picker"></div>
+      </div>
+    </section>
+
     <!-- Global Toast Notification -->
     <div id="global-toast" class="global-toast" role="status" aria-live="polite"></div>
   </div>
@@ -379,6 +467,7 @@
   <script src="js/hop.js"></script>
   <script src="js/mute.js"></script>
   <script src="js/catch.js"></script>
+  <script src="js/ski.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -454,7 +454,7 @@ button,
 
 .games-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
 }
 
@@ -1224,6 +1224,63 @@ button,
 .global-toast.show {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* ---------- GAME 4: BEAR WATCH SKIFREE ---------- */
+.game-card-ski .game-card-body h3 {
+  color: #b91c1c;
+}
+
+.ski-status-bar {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: var(--border-sm);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.turbo-meter-wrap {
+  width: 100%;
+}
+
+.turbo-fill {
+  background: linear-gradient(90deg, #00b8d9, #22c55e);
+}
+
+.bear-badge {
+  padding: 2px 9px;
+  background: #dc2626;
+  color: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  animation: pulseBadge 0.35s ease infinite alternate;
+}
+
+.ski-stage {
+  height: clamp(390px, 62vh, 520px);
+  background: #f4f9ff;
+}
+
+.ski-controls-bar {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1fr;
+  gap: 8px;
+}
+
+.touch-pad-turbo {
+  background: var(--gold);
+  color: var(--ink);
+  opacity: 0.62;
+}
+
+.touch-pad-turbo.ready {
+  background: var(--cyan);
+  color: #fff;
+  opacity: 1;
 }
 
 /* ---------- RESPONSIVE ---------- */
