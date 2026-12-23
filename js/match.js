@@ -141,6 +141,7 @@
   function setPaused(val) {
     pausedForPopup = val;
     if (timerWrapEl) timerWrapEl.classList.toggle("is-paused", val);
+    if (window.Music && window.Music.setDuck) window.Music.setDuck(Boolean(val));
     if (!val) lastTickMs = performance.now();
   }
 
@@ -414,6 +415,7 @@
       overOverlay.hidden = true;
       popupOverlay.hidden = true;
       updateHUD();
+      if (window.Music && window.Music.enterMatch) window.Music.enterMatch();
     },
     leave() {
       activeView = false;

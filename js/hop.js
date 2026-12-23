@@ -129,6 +129,7 @@
     bannerKey = lm.id === "wilmington" ? "ud" : lm.id;
     bannerText = displayLandmarkName(lm).toUpperCase();
     bannerTimer = BANNER_DURATION;
+    if (window.Music && window.Music.setHopRegion) window.Music.setHopRegion(bannerKey);
     window.SFX.unlock();
     window.SFX.tap();
     // Clear far incoming obstacles cleanly so landing in a new scene feels fair
@@ -262,6 +263,7 @@
     }
     window.SFX.unlock();
     window.SFX.tap();
+    if (window.Music && window.Music.setDuck) window.Music.setDuck(paused);
     updatePauseUI();
   }
 
@@ -508,12 +510,14 @@
       bannerKey = lm.id === "wilmington" ? "ud" : lm.id;
       bannerText = lbl;
       bannerTimer = BANNER_DURATION;
+      if (window.Music && window.Music.setHopRegion) window.Music.setHopRegion(bannerKey);
       window.SFX.coin();
     } else if (landmarkIdx === 3 && !wilmAnnouncedRiver && getWilmRiverBlend() >= 0.45) {
       wilmAnnouncedRiver = true;
       bannerKey = "riverwalk";
       bannerText = "WILMINGTON RIVERWALK";
       bannerTimer = BANNER_DURATION;
+      if (window.Music && window.Music.setHopRegion) window.Music.setHopRegion("riverwalk");
       window.SFX.coin();
     }
 
@@ -3046,6 +3050,7 @@
     running = true;
     paused = false;
     lastTime = 0;
+    if (window.Music && window.Music.enterHop) window.Music.enterHop("baker");
     updatePauseUI();
   }
 
@@ -3113,12 +3118,14 @@
       startOverlay.hidden = false; overOverlay.hidden = true;
       if (pauseOverlay) pauseOverlay.hidden = true;
       resize(); resetState();
+      if (window.Music && window.Music.enterHop) window.Music.enterHop("baker");
       lastTime = 0; if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(loop);
     },
     leave() {
       activeView = false; running = false; paused = false; jumpHeld = false;
       if (pauseOverlay) pauseOverlay.hidden = true;
+      if (window.Music && window.Music.setDuck) window.Music.setDuck(false);
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     },
     togglePause,

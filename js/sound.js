@@ -51,10 +51,12 @@
         localStorage.setItem("steve_arcade_sound", enabled ? "1" : "0");
       } catch (_) {}
       if (enabled) this.coin();
+      if (window.Music && window.Music.syncMute) window.Music.syncMute(enabled);
       return enabled;
     },
     unlock() {
       ensureCtx();
+      if (window.Music && window.Music.unlock) window.Music.unlock();
     },
     jump() {
       tone(290, 620, 0.12, "triangle", 0.1);

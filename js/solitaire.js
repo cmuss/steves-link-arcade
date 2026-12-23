@@ -1171,6 +1171,7 @@
         sceneIdx = i;
         applyHolidayScene();
         window.SFX.tap();
+        if (window.Music && window.Music.setSolitaireScene) window.Music.setSolitaireScene(id);
       }
     });
   });
@@ -1183,6 +1184,8 @@
       activeView = true;
       if (!tab.some((c) => c.length) && !stock.length && !found.some((f) => f.length)) newDeal(true);
       else { startTimer(); render(); }
+      const sc = HOLIDAY_SCENES[sceneIdx];
+      if (window.Music && window.Music.enterSolitaire) window.Music.enterSolitaire(sc ? sc.id : "fireplace");
     },
     leave() {
       if (winPopupTimer) { clearTimeout(winPopupTimer); winPopupTimer = null; }

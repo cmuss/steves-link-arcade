@@ -445,6 +445,7 @@
       if (z.id === "track") shoutCoaching("HIT THE TRACK — HOLD YOUR FORM!");
       else if (z.id === "indoor") shoutCoaching("INDOOR FIELDHOUSE — LEAN INTO THE BANK!");
       else shoutCoaching("INTO THE WOODS — FOLLOW THE CURVES!");
+      if (window.Music && window.Music.setSkiStage) window.Music.setSkiStage(z.id);
       window.SFX.coin();
     }
 
@@ -495,6 +496,7 @@
       monster.alertTimer = 4.2;
       shakeTime = 0.32;
       window.SFX.oops();
+      if (window.Music && window.Music.setSkiStage) window.Music.setSkiStage("surprise");
       shoutCoaching("UH… RUN FASTER!! NEW PR RIGHT NOW!!");
     }
 
@@ -2063,6 +2065,7 @@
     resetState();
     startOverlay.hidden = true; overOverlay.hidden = true;
     running = true;
+    if (window.Music && window.Music.setSkiStage) window.Music.setSkiStage("field");
   }
 
   document.getElementById("btn-ski-start").addEventListener("click", startRun);
@@ -2115,6 +2118,7 @@
       activeView = true; running = false;
       startOverlay.hidden = false; overOverlay.hidden = true;
       resize(); resetState();
+      if (window.Music && window.Music.enterSki) window.Music.enterSki("field");
       lastTime = 0; if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(loop);
     },

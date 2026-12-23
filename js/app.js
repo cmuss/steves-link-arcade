@@ -76,7 +76,10 @@
     if (name === "match" && window.MatchGame) window.MatchGame.enter();
     if (name === "ski" && window.SkiGame) window.SkiGame.enter();
     if (name === "sol" && window.SolitaireGame) window.SolitaireGame.enter();
-    if (name === "hub") updateScoresUI();
+    if (name === "hub") {
+      updateScoresUI();
+      if (window.Music && window.Music.enterHub) window.Music.enterHub();
+    }
   }
 
   const btnSound = document.getElementById("btn-sound");
@@ -186,4 +189,5 @@
 
   syncSoundIcon();
   updateScoresUI();
+  if (window.Music && window.Music.enterHub) window.Music.enterHub();
 })();
