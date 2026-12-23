@@ -35,7 +35,8 @@
   let landmarkIdx = 0;
   let prevLandmarkIdx = 0;
   let transitionAlpha = 1;
-  let bannerText = "", bannerTimer = 0;
+  let bannerText = "", bannerTimer = 0, bannerKey = "baker";
+  const BANNER_DURATION = 3.6;
   let wheelSpin = 0;
   let pedalAngle = 0;
   let jumpBuffer = 0;
@@ -61,20 +62,39 @@
   ];
 
   const OBSTACLE_DIMS = {
-    bench:    { w: 72, h: 42, label: "Park Bench" },
-    hydrant:  { w: 38, h: 52, label: "Fire Hydrant" },
-    boat:     { w: 72, h: 54, label: "Solstice Boat" },
-    piling:   { w: 38, h: 52, label: "Pier Piling" },
-    umbrella: { w: 62, h: 54, label: "Beach Umbrella" },
-    cannon:   { w: 72, h: 46, label: "Cannon" },
-    kiss:     { w: 54, h: 66, label: "Hershey's Kiss Mascot" },
-    ramp:     { w: 90, h: 38, label: "Jump Ramp" },
+    bench:      { w: 72, h: 42, label: "Park Bench" },
+    hydrant:    { w: 38, h: 52, label: "Fire Hydrant" },
+    boat:       { w: 72, h: 54, label: "Solstice Boat" },
+    piling:     { w: 38, h: 52, label: "Pier Piling" },
+    umbrella:   { w: 62, h: 54, label: "Beach Umbrella" },
+    cannon:     { w: 72, h: 46, label: "Cannon" },
+    kiss:       { w: 54, h: 66, label: "Hershey's Kiss Mascot" },
+    ramp:       { w: 90, h: 38, label: "Jump Ramp" },
+    // Scenery-matched flying obstacles!
+    tennisball: { w: 26, h: 26, label: "Stray Tennis Ball", flyer: true, lane: "low",  extraVx: 55 },
+    goose:      { w: 54, h: 30, label: "Canada Goose",      flyer: true, lane: "low",  extraVx: 38 },
+    heron:      { w: 58, h: 32, label: "Creek Heron",       flyer: true, lane: "high", extraVx: 24 },
+    mallard:    { w: 46, h: 26, label: "Mallard Duck",      flyer: true, lane: "low",  extraVx: 34 },
+    bluehen:    { w: 50, h: 30, label: "Blue Hen",          flyer: true, lane: "high", extraVx: 30 },
+    frisbee:    { w: 42, h: 18, label: "Quad Frisbee",      flyer: true, lane: "high", extraVx: 50 },
+    gull:       { w: 48, h: 26, label: "River Gull",        flyer: true, lane: "high", extraVx: 28 },
+    golfball:   { w: 24, h: 24, label: "Mini-Golf Ball",    flyer: true, lane: "low",  extraVx: 60 },
+    friesgull:  { w: 54, h: 30, label: "Fry-Thief Seagull", flyer: true, lane: "low",  extraVx: 36 },
+    beachball:  { w: 38, h: 38, label: "Beach Ball",        flyer: true, lane: "low",  extraVx: 28 },
+    kite:       { w: 44, h: 38, label: "Boardwalk Kite",    flyer: true, lane: "high", extraVx: 20 },
+    hawk:       { w: 56, h: 28, label: "Battlefield Hawk",  flyer: true, lane: "high", extraVx: 34 },
+    cannonball: { w: 28, h: 28, label: "Cannonball",        flyer: true, lane: "low",  extraVx: 46 },
+    ticket:     { w: 42, h: 24, label: "Coaster Ticket",    flyer: true, lane: "high", extraVx: 26 },
+    minikiss:   { w: 34, h: 34, label: "Flying Mini-Kiss",  flyer: true, lane: "low",  extraVx: 36 },
+    twizzler:   { w: 52, h: 18, label: "Twizzler Whip",     flyer: true, lane: "high", extraVx: 42 },
+    balloon:    { w: 34, h: 46, label: "Chocolate Balloon", flyer: true, lane: "high", extraVx: 14 },
   };
 
   const player = { x: 76, y: 0, w: 94, h: 99, vy: 0, onGround: true, squash: 0, flipped: false, flipTime: 0, flipAngle: 0, airFlips: 0, spinVel: 0, flipActive: false };
   let obstacles = [], particles = [], floaters = [], clouds = [];
   let wilmAnnouncedRiver = false;
   let spawnCounter = 0;
+  let flyerCycle = 0;
 
   const bikeImg = new Image();
   bikeImg.src = "assets/sprites-full/bike.webp";
@@ -103,8 +123,9 @@
     transitionAlpha = 0;
     if (i === 3) wilmAnnouncedRiver = false;
     const lm = LANDMARKS[i];
-    bannerText = `JUMPED TO: ${displayLandmarkName(lm).toUpperCase()} (${lm.region})`;
-    bannerTimer = 2.6;
+    bannerKey = lm.id === "wilmington" ? "ud" : lm.id;
+    bannerText = displayLandmarkName(lm).toUpperCase();
+    bannerTimer = BANNER_DURATION;
     window.SFX.unlock();
     window.SFX.tap();
     // Clear far incoming obstacles cleanly so landing in a new scene feels fair
@@ -266,8 +287,9 @@
     jumpHeld = false; jumpHoldTimer = 0; jumpPowerDisplay = 0; backflipCount = 0;
     wilmAnnouncedRiver = false;
     landmarkIdx = 0; prevLandmarkIdx = 0; transitionAlpha = 1;
-    bannerText = `NOW RIDING: ${LANDMARKS[0].name.toUpperCase()} (${LANDMARKS[0].region})`;
-    bannerTimer = 2.6;
+    bannerKey = "baker";
+    bannerText = LANDMARKS[0].name.toUpperCase();
+    bannerTimer = BANNER_DURATION;
     player.y = groundY; player.vy = 0; player.onGround = true; player.squash = 0;
     player.flipped = false; player.flipActive = false; player.flipTime = 0; player.flipAngle = 0;
     player.airFlips = 0; player.spinVel = 0;
@@ -359,6 +381,33 @@
     }
   }
 
+  function getLandmarkFlyers(lm) {
+    if (lm.id === "baker") return ["tennisball", "goose"];
+    if (lm.id === "downtown") return []; // Awaiting user's choice from new Downtown Frederick options
+    if (lm.id === "carroll") return ["heron", "mallard"];
+    if (lm.id === "wilmington") return getWilmRiverBlend() < 0.5 ? ["bluehen", "frisbee"] : ["gull", "golfball"];
+    if (lm.id === "rehoboth") return ["friesgull", "beachball", "kite"];
+    if (lm.id === "gettysburg") return ["hawk", "cannonball"];
+    if (lm.id === "hershey") return ["ticket", "minikiss", "twizzler", "balloon"];
+    return [];
+  }
+
+  function makeFlyerObj(kind, lm, xOverride) {
+    const d = OBSTACLE_DIMS[kind];
+    const isHigh = d.lane === "high";
+    const baseY = isHigh
+      ? Math.max(36, groundY - player.h - d.h - 18) // Clearly above Steve's grounded helmet!
+      : Math.max(groundY - d.h - 18, groundY - 62); // Easy, readable short-hop height!
+    return {
+      kind, w: d.w, h: d.h, label: d.label,
+      flyer: true, lane: d.lane, extraVx: d.extraVx || 28,
+      baseY, phase: Math.random() * Math.PI * 2,
+      x: typeof xOverride === "number" ? xOverride : W + 40,
+      y: baseY,
+      reason: `CLIPPED BY A ${d.label.toUpperCase()} AT ${lm.name.toUpperCase()}!`,
+    };
+  }
+
   function spawnObstacle() {
     spawnCounter += 1;
     // Random wooden bike jump ramp roughly every 4th spawn for massive air & multi-backflips!
@@ -373,6 +422,14 @@
       return;
     }
     const lm = curLandmark();
+    const flyers = getLandmarkFlyers(lm);
+    // ~42% of non-ramp spawns introduce a scenery-matched flying obstacle!
+    if (flyers.length > 0 && Math.random() < 0.42) {
+      const fKind = flyers[flyerCycle % flyers.length];
+      flyerCycle += 1;
+      obstacles.push(makeFlyerObj(fKind, lm));
+      return;
+    }
     const kind = lm.obstacle;
     const d = OBSTACLE_DIMS[kind];
     const obs = {
@@ -445,16 +502,16 @@
       if (newIdx === 3) wilmAnnouncedRiver = false;
       const lm = LANDMARKS[newIdx];
       const lbl = displayLandmarkName(lm).toUpperCase();
-      bannerText = `NOW APPROACHING: ${lbl} (${lm.region})`;
-      bannerTimer = 3.2;
+      bannerKey = lm.id === "wilmington" ? "ud" : lm.id;
+      bannerText = lbl;
+      bannerTimer = BANNER_DURATION;
       window.SFX.coin();
-      addFloater(W / 2, 102, lbl + "!", "#ffc629");
     } else if (landmarkIdx === 3 && !wilmAnnouncedRiver && getWilmRiverBlend() >= 0.45) {
       wilmAnnouncedRiver = true;
-      bannerText = "NOW APPROACHING: WILMINGTON RIVERWALK (Delaware)";
-      bannerTimer = 3.2;
+      bannerKey = "riverwalk";
+      bannerText = "WILMINGTON RIVERWALK";
+      bannerTimer = BANNER_DURATION;
       window.SFX.coin();
-      addFloater(W / 2, 102, "RIVERWALK!", "#38bdf8");
     }
 
     executeJumpIfAllowed();
@@ -564,9 +621,24 @@
           ? o.walkSpeed * (0.65 + 0.35 * Math.sin(o.phase * 0.5))
           : Math.sin(o.phase * 0.38) * o.walkSpeed;
         moveX += extraVx;
+      } else if (o.flyer) {
+        o.phase = (o.phase || 0) + dt * (o.kind === "tennisball" || o.kind === "golfball" || o.kind === "beachball" ? 7.2 : 6.0);
+        moveX += (o.extraVx || 28);
+        if (o.kind === "tennisball" || o.kind === "golfball" || o.kind === "beachball") {
+          // Crisp rhythmic bouncing arc off the sidewalk / boardwalk!
+          const bounceH = o.kind === "beachball" ? 42 : 34;
+          o.y = groundY - o.h - Math.abs(Math.sin(o.phase * 0.8)) * bounceH;
+        } else if (o.kind === "cannonball") {
+          o.y = o.baseY - Math.abs(Math.sin(o.phase * 0.55)) * 22;
+        } else if (o.lane === "high") {
+          // Gentle aerial wave keeping bottom edge safely above Steve's grounded helmet!
+          o.y = Math.min(groundY - player.h - o.h - 10, o.baseY + Math.sin(o.phase * 0.7) * 9);
+        } else {
+          o.y = o.baseY + Math.sin(o.phase * 0.85) * 8;
+        }
       }
       o.x -= moveX * dt;
-      if (o.x + o.w < -40) { obstacles.splice(i, 1); continue; }
+      if (o.x + o.w < -60) { obstacles.splice(i, 1); continue; }
       if (o.kind === "ramp") {
         // Generous launch trigger on the wooden kicker ramp!
         const rBox = { x: o.x + 6, y: o.y - 4, w: o.w - 10, h: o.h + 6 };
@@ -594,7 +666,9 @@
       }
       const oBox = o.kind === "kiss"
         ? { x: o.x + 10, y: o.y + 16, w: o.w - 20, h: o.h - 18 }
-        : { x: o.x + 8, y: o.y + 8, w: o.w - 16, h: o.h - 10 };
+        : o.flyer
+          ? { x: o.x + 5, y: o.y + 4, w: o.w - 10, h: o.h - 8 }
+          : { x: o.x + 8, y: o.y + 8, w: o.w - 16, h: o.h - 10 };
       if (hits(pBox, oBox)) {
         lastHitReason = o.reason;
         burst(pBox.x + pBox.w / 2, pBox.y + pBox.h / 2, "#ff5c35", 18);
@@ -2300,7 +2374,176 @@
     ctx.fillStyle = "#14121d"; ctx.fillRect(0, groundY - 2, W, 3);
   }
 
+  function drawBirdWings(cx, cy, flap, wingCol, outlineCol, span = 18) {
+    // Always keep a readable arched wing silhouette even near mid-stroke!
+    const arch = flap >= 0 ? Math.max(0.45, flap) : Math.min(-0.35, flap);
+    ctx.fillStyle = wingCol; ctx.strokeStyle = outlineCol; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(cx - 2, cy);
+    ctx.quadraticCurveTo(cx + span * 0.35, cy - arch * 18 - 6, cx + span * 0.65, cy - arch * 22);
+    ctx.quadraticCurveTo(cx + span * 0.18, cy - arch * 4 + 4, cx + 8, cy + 4);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  }
+
+  function drawFlyer(o) {
+    const ph = o.phase || 0;
+    const flap = Math.sin(ph * 1.45);
+    const cx = o.x + o.w * 0.5;
+    // Soft shadow projected directly onto the ground so altitude reads instantly!
+    const alt = Math.max(0, groundY - (o.y + o.h));
+    const sScale = Math.max(0.28, 1 - alt / 220);
+    ctx.save();
+    ctx.fillStyle = `rgba(20,18,29,${(0.22 * sScale).toFixed(2)})`;
+    ctx.beginPath(); ctx.ellipse(cx, groundY + 3, o.w * 0.42 * sScale, 5 * sScale, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(cx, o.y + o.h * 0.5);
+    ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
+
+    if (o.kind === "tennisball") {
+      ctx.rotate(-ph * 0.9);
+      ctx.fillStyle = "#bef264";
+      ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(-7, 0, 9, -0.9, 0.9); ctx.stroke();
+      ctx.beginPath(); ctx.arc(7, 0, 9, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke();
+    } else if (o.kind === "goose") {
+      // Canada Goose: gray-brown body, black neck/head, white chinstrap, flapping wings!
+      drawBirdWings(2, -2, flap, "#6b5a4b", "#14121d", 24);
+      ctx.fillStyle = "#786655"; ctx.beginPath(); ctx.ellipse(4, 2, 18, 8.5, 0.05, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#14121d"; ctx.lineWidth = 6.5; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-22, -6); ctx.stroke();
+      ctx.fillStyle = "#14121d"; ctx.beginPath(); ctx.arc(-23, -7, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(-22, -5.5, 3, 2, 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(-26, -7); ctx.lineTo(-31, -5.5); ctx.lineTo(-26, -4); ctx.closePath(); ctx.fill();
+    } else if (o.kind === "heron") {
+      // Graceful blue-gray Great Blue Heron gliding overhead off Carroll Creek!
+      drawBirdWings(0, -2, flap * 0.85, "#64748b", "#1e293b", 28);
+      ctx.fillStyle = "#94a3b8"; ctx.beginPath(); ctx.ellipse(2, 2, 19, 6.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#64748b"; ctx.lineWidth = 4; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-14, 1); ctx.quadraticCurveTo(-20, -6, -24, -4); ctx.stroke();
+      ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.moveTo(-24, -5); ctx.lineTo(-33, -3.5); ctx.lineTo(-24, -2); ctx.closePath(); ctx.fill();
+      // Trailing tucked long legs
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(18, 2); ctx.lineTo(32, 4); ctx.stroke();
+    } else if (o.kind === "mallard") {
+      // Classic Carroll Creek Mallard Duck with emerald-green head!
+      drawBirdWings(2, -1, flap, "#7c5b40", "#14121d", 20);
+      ctx.fillStyle = "#927154"; ctx.beginPath(); ctx.ellipse(4, 2, 14, 7.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#15803d"; ctx.beginPath(); ctx.ellipse(-12, -3, 6.5, 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(-10, 0, 4, 4);
+      ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.moveTo(-18, -4); ctx.lineTo(-24, -2); ctx.lineTo(-18, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (o.kind === "bluehen") {
+      // University of Delaware Blue & Gold flying Blue Hen!
+      drawBirdWings(2, -1, flap, "#1d4ed8", "#1e3a8a", 22);
+      ctx.fillStyle = "#2563eb"; ctx.beginPath(); ctx.ellipse(3, 2, 15, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(-13, -4, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(-13, -10, 3.2, 0, Math.PI * 2); ctx.fill(); // comb
+      ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(-18, -4); ctx.lineTo(-25, -2); ctx.lineTo(-18, 0); ctx.closePath(); ctx.fill();
+    } else if (o.kind === "frisbee") {
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath(); ctx.ellipse(0, 0, 20, 7, Math.sin(ph) * 0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#1d4ed8";
+      ctx.beginPath(); ctx.ellipse(0, -1.5, 13, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.65)";
+      ctx.beginPath(); ctx.ellipse(-5, -2.5, 4.5, 1.4, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (o.kind === "gull") {
+      drawBirdWings(2, -1, flap, "#e2e8f0", "#334155", 24);
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(2, 2, 16, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-22, 2); ctx.lineTo(-14, 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#14121d"; ctx.beginPath(); ctx.arc(-10, -1, 1.4, 0, Math.PI * 2); ctx.fill();
+    } else if (o.kind === "golfball") {
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(0, 0, 10.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#94a3b8";
+      for (const [dx, dy] of [[-4, -3], [2, -4], [-2, 3], [4, 2], [0, -1]]) {
+        ctx.beginPath(); ctx.arc(dx, dy, 1.3, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (o.kind === "friesgull") {
+      // Iconic Rehoboth fry-stealing seagull carrying a red Thrasher's fry cup!
+      drawBirdWings(2, -3, flap, "#f1f5f9", "#334155", 24);
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(2, 0, 16, 7.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(-14, -2); ctx.lineTo(-21, 0); ctx.lineTo(-14, 2); ctx.closePath(); ctx.fill();
+      // Little dangling red fry cup + golden fries!
+      ctx.fillStyle = "#dc2626"; ctx.fillRect(-10, 6, 12, 10); ctx.strokeRect(-10, 6, 12, 10);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(-8, 2, 2.5, 5); ctx.fillRect(-4.5, 1, 2.5, 6); ctx.fillRect(-1, 3, 2.5, 4);
+    } else if (o.kind === "beachball") {
+      ctx.rotate(-ph * 0.65);
+      const r = 17;
+      const cols = ["#ef4444", "#ffffff", "#38bdf8", "#facc15", "#22c55e", "#ffffff"];
+      cols.forEach((col, i) => {
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.moveTo(0, 0);
+        ctx.arc(0, 0, r, (i * Math.PI) / 3, ((i + 1) * Math.PI) / 3);
+        ctx.closePath(); ctx.fill();
+      });
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#f8fafc"; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (o.kind === "kite") {
+      // Colorful boardwalk diamond kite + wavy ribbon tail!
+      ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(10, 8); ctx.quadraticCurveTo(22, 14 + Math.sin(ph) * 6, 34, 8 - Math.sin(ph) * 5); ctx.stroke();
+      ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
+      ctx.fillStyle = "#f43f5e"; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(14, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(-14, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.moveTo(0, 16); ctx.lineTo(-14, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.moveTo(0, 16); ctx.lineTo(14, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(14, 0); ctx.lineTo(0, 16); ctx.lineTo(-14, 0); ctx.closePath(); ctx.stroke();
+    } else if (o.kind === "hawk") {
+      // Gettysburg soaring dark-brown hawk / crow
+      drawBirdWings(2, -1, flap * 0.9, "#5c3d24", "#14121d", 26);
+      ctx.fillStyle = "#3f2e1f"; ctx.beginPath(); ctx.ellipse(2, 2, 18, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(-24, 3); ctx.lineTo(-16, 5); ctx.closePath(); ctx.fill();
+    } else if (o.kind === "cannonball") {
+      // Playful cartoon iron cannonball with trailing white smoke puffs!
+      ctx.fillStyle = "rgba(226,232,240,0.75)";
+      ctx.beginPath(); ctx.arc(16, -2, 6, 0, Math.PI * 2); ctx.arc(26, -5, 4.5, 0, Math.PI * 2); ctx.fill();
+      const cg = ctx.createRadialGradient(-4, -4, 2, 0, 0, 13);
+      cg.addColorStop(0, "#64748b"); cg.addColorStop(1, "#0f172a");
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0, 12.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (o.kind === "ticket") {
+      // Fluttering golden Hersheypark roller coaster ticket!
+      ctx.rotate(Math.sin(ph) * 0.16);
+      ctx.fillStyle = "#facc15"; rr(-18, -10, 36, 20, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#dc2626"; ctx.fillRect(-13, -6, 26, 5);
+      ctx.fillStyle = "#14121d"; ctx.font = "900 5.5px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("RIDE TICKET", 0, 4.5);
+    } else if (o.kind === "minikiss") {
+      // Flying mini silver Kiss with fluttering white angel wings!
+      drawBirdWings(-6, -2, flap, "#ffffff", "#64748b", -14);
+      drawBirdWings(6, -2, flap, "#ffffff", "#64748b", 14);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(13, 12); ctx.lineTo(-13, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, -16, 12, 5); ctx.strokeRect(0, -16, 12, 5);
+    } else if (o.kind === "twizzler") {
+      // Spinning bright crimson Twizzler twist!
+      ctx.rotate(ph * 0.7);
+      ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 7; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(22, 0); ctx.stroke();
+      ctx.strokeStyle = "#991b1b"; ctx.lineWidth = 2;
+      for (let tx = -16; tx <= 14; tx += 8) {
+        ctx.beginPath(); ctx.moveTo(tx, -3.5); ctx.lineTo(tx + 5, 3.5); ctx.stroke();
+      }
+    } else {
+      // Chocolate World brown helium balloon drifting overhead!
+      ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(0, 12); ctx.quadraticCurveTo(4, 22, -2, 30); ctx.stroke();
+      ctx.fillStyle = "#6d3a1f"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, -4, 14, 17, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.42)";
+      ctx.beginPath(); ctx.ellipse(-5, -10, 3.5, 6, 0.25, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawObstacle(o) {
+    if (o.flyer) {
+      drawFlyer(o);
+      return;
+    }
     ctx.save(); ctx.translate(o.x, o.y); ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.8;
     if (o.kind === "ramp") {
       // Crisp wooden BMX kicker jump ramp with wood framing, deck planks & yellow/black launch stripe!
@@ -2512,6 +2755,192 @@
     ctx.restore();
   }
 
+  const BANNER_STYLES = {
+    baker: {
+      title: "BAKER PARK",
+      kicker: "NOW RIDING IN",
+      sub: "FREDERICK, MD · EST. 1927",
+      font: (sz) => `900 ${sz}px Georgia, serif`,
+      c1: "#fef9c3", c2: "#86efac", stroke: "#14532d", glow: "rgba(34,197,94,0.45)",
+      accent: "#4ade80", scrim: "rgba(10,36,20,0.62)", motif: "park",
+    },
+    downtown: {
+      title: "DOWNTOWN FREDERICK",
+      kicker: "WELCOME TO",
+      sub: "MARKET STREET · HISTORIC DISTRICT",
+      font: (sz) => `900 ${Math.round(sz * 0.88)}px 'Bungee', Impact, sans-serif`,
+      c1: "#fde68a", c2: "#fb923c", stroke: "#451a03", glow: "rgba(251,146,60,0.55)",
+      accent: "#f59e0b", scrim: "rgba(38,18,8,0.64)", motif: "marquee",
+    },
+    carroll: {
+      title: "CARROLL CREEK",
+      kicker: "NOW RIDING IN",
+      sub: "WATERFRONT PROMENADE · MD",
+      font: (sz) => `italic 900 ${sz}px Georgia, serif`,
+      c1: "#fda4af", c2: "#c084fc", stroke: "#3b0764", glow: "rgba(244,114,182,0.72)",
+      accent: "#38bdf8", scrim: "rgba(28,12,48,0.68)", motif: "neon",
+    },
+    ud: {
+      title: "UNIVERSITY OF DELAWARE",
+      kicker: "ENTERING CAMPUS",
+      sub: "NEWARK, DE · FIGHTIN' BLUE HENS",
+      font: (sz) => `900 ${Math.round(sz * 0.78)}px 'Bungee', 'DM Sans', sans-serif`,
+      c1: "#facc15", c2: "#fde047", stroke: "#1e3a8a", glow: "rgba(59,130,246,0.62)",
+      accent: "#3b82f6", scrim: "rgba(12,28,68,0.68)", motif: "varsity",
+    },
+    riverwalk: {
+      title: "WILMINGTON RIVERWALK",
+      kicker: "NOW RIDING IN",
+      sub: "CHRISTINA RIVERFRONT · DELAWARE",
+      font: (sz) => `italic 900 ${Math.round(sz * 0.82)}px 'DM Sans', sans-serif`,
+      c1: "#e0f2fe", c2: "#22d3ee", stroke: "#0c4a6e", glow: "rgba(34,211,238,0.65)",
+      accent: "#06b6d4", scrim: "rgba(8,36,52,0.65)", motif: "modern",
+    },
+    rehoboth: {
+      title: "REHOBOTH BOARDWALK",
+      kicker: "WELCOME TO",
+      sub: "ATLANTIC OCEAN · DELAWARE",
+      font: (sz) => `italic 900 ${Math.round(sz * 0.90)}px Georgia, serif`,
+      c1: "#f472b6", c2: "#fbbf24", stroke: "#4c0519", glow: "rgba(244,114,182,0.82)",
+      accent: "#fb7185", scrim: "rgba(42,10,36,0.66)", motif: "vice",
+    },
+    gettysburg: {
+      title: "GETTYSBURG",
+      kicker: "NOW RIDING THROUGH",
+      sub: "BATTLEFIELD · PENNSYLVANIA · 1863",
+      font: (sz) => `900 ${Math.round(sz * 1.04)}px Georgia, serif`,
+      c1: "#f5f5f4", c2: "#d6a45c", stroke: "#292524", glow: "rgba(214,164,92,0.45)",
+      accent: "#d6a45c", scrim: "rgba(28,25,23,0.68)", motif: "plaque",
+    },
+    hershey: {
+      title: "HERSHEYPARK",
+      kicker: "NOW ARRIVING AT",
+      sub: "THE SWEETEST PLACE ON EARTH · PA",
+      font: (sz) => `900 ${Math.round(sz * 1.02)}px 'Bungee', Impact, sans-serif`,
+      c1: "#fef3c7", c2: "#f59e0b", stroke: "#451a03", glow: "rgba(217,119,6,0.72)",
+      accent: "#f472b6", scrim: "rgba(48,20,8,0.70)", motif: "sweet",
+    },
+  };
+
+  function drawLocationBanner() {
+    const st = BANNER_STYLES[bannerKey] || BANNER_STYLES.baker;
+    const age = Math.max(0, BANNER_DURATION - bannerTimer);
+    // Cinematic entrance (0..0.42s) + steady hold + gentle exit fade (last 0.65s)
+    const enterT = Math.min(1, age / 0.42);
+    const easeOut = 1 - Math.pow(1 - enterT, 3);
+    const exitA = bannerTimer < 0.65 ? Math.max(0, bannerTimer / 0.65) : 1;
+    const alpha = Math.min(1, enterT * 1.8) * exitA;
+    if (alpha <= 0.01) return;
+
+    const compact = W < 520;
+    const baseSz = compact ? Math.max(20, Math.round(W * 0.068)) : Math.min(42, Math.round(W * 0.048));
+    const bandH = compact ? 96 : 114;
+    const dropY = (1 - easeOut) * -28;
+    const scale = 1.08 - easeOut * 0.08;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // 1. Atmospheric top-edge gradient scrim (NO clunky pill box!)
+    const sg = ctx.createLinearGradient(0, 0, 0, bandH);
+    sg.addColorStop(0, st.scrim);
+    sg.addColorStop(0.7, st.scrim.replace(/0\.\d+\)/, "0.28)"));
+    sg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, W, bandH);
+
+    ctx.translate(W / 2, (compact ? 42 : 48) + dropY);
+    ctx.scale(scale, scale);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    // 2. Kicker ("NOW RIDING IN") flanked by sleek stylized accent rules
+    const ruleHalf = compact ? Math.min(W * 0.36, 128) : Math.min(W * 0.34, 210);
+    ctx.font = `800 ${compact ? 8.5 : 10}px 'DM Sans', sans-serif`;
+    ctx.fillStyle = st.accent;
+    ctx.fillText(st.kicker, 0, compact ? -21 : -26);
+    const kW = ctx.measureText(st.kicker).width * 0.5 + 10;
+    ctx.strokeStyle = st.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-ruleHalf, compact ? -21 : -26); ctx.lineTo(-kW, compact ? -21 : -26);
+    ctx.moveTo(kW, compact ? -21 : -26); ctx.lineTo(ruleHalf, compact ? -21 : -26);
+    ctx.stroke();
+
+    // 3. Bespoke stylized main town title (clamped to never clip edges!)
+    ctx.font = st.font(baseSz);
+    const maxTitleW = W - 28;
+    const rawW = ctx.measureText(st.title).width;
+    const titleScale = rawW > maxTitleW ? maxTitleW / rawW : 1;
+    ctx.save();
+    ctx.scale(titleScale, titleScale);
+    const grad = ctx.createLinearGradient(0, -baseSz * 0.55, 0, baseSz * 0.55);
+    grad.addColorStop(0, st.c1);
+    grad.addColorStop(1, st.c2);
+    // Drop shadow + glow aura for crisp GTA-style pop over daylight sky
+    ctx.shadowColor = st.glow;
+    ctx.shadowBlur = compact ? 14 : 22;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = st.stroke;
+    ctx.lineWidth = compact ? 6 : 8;
+    ctx.strokeText(st.title, 0, 2);
+    ctx.fillStyle = grad;
+    ctx.fillText(st.title, 0, 2);
+    // Crisp specular double-line sheen on Vice City / Neon styles
+    if (st.motif === "vice" || st.motif === "neon" || st.motif === "modern") {
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(255,255,255,0.45)";
+      ctx.lineWidth = 1.2;
+      ctx.strokeText(st.title, 0, 1);
+    }
+    ctx.restore();
+
+    // 4. Motif accent bar underneath + crisp region subtitle
+    const barY = compact ? 21 : 27;
+    if (st.motif === "vice") {
+      // Sunset Vice-style twin gradient stripes
+      const bg = ctx.createLinearGradient(-ruleHalf, 0, ruleHalf, 0);
+      bg.addColorStop(0, "rgba(244,114,182,0)");
+      bg.addColorStop(0.25, "#f472b6");
+      bg.addColorStop(0.5, "#fbbf24");
+      bg.addColorStop(0.75, "#38bdf8");
+      bg.addColorStop(1, "rgba(56,189,248,0)");
+      ctx.fillStyle = bg; ctx.fillRect(-ruleHalf, barY - 2, ruleHalf * 2, 4);
+    } else if (st.motif === "marquee" || st.motif === "sweet") {
+      // Vintage string-light bulbs / candy sparkle dots!
+      const dots = st.motif === "sweet"
+        ? ["#f472b6", "#facc15", "#38bdf8", "#a3e635", "#fb923c"]
+        : ["#fde68a", "#fbbf24", "#fff7ed"];
+      for (let i = -5; i <= 5; i++) {
+        ctx.fillStyle = dots[Math.abs(i) % dots.length];
+        ctx.beginPath(); ctx.arc(i * (compact ? 22 : 30), barY, compact ? 2.2 : 2.8, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (st.motif === "neon") {
+      // Shimmering aqua ripple underline for Carroll Creek
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let x = -ruleHalf * 0.8; x <= ruleHalf * 0.8; x += 8) {
+        const yw = barY + Math.sin(x * 0.08 + age * 6) * 2;
+        if (x === -ruleHalf * 0.8) ctx.moveTo(x, yw); else ctx.lineTo(x, yw);
+      }
+      ctx.stroke();
+    } else if (st.motif === "varsity") {
+      ctx.fillStyle = "#1d4ed8"; ctx.fillRect(-ruleHalf * 0.75, barY - 2, ruleHalf * 1.5, 4);
+      ctx.fillStyle = "#facc15"; ctx.fillRect(-ruleHalf * 0.75, barY + 2, ruleHalf * 1.5, 2);
+    } else {
+      ctx.fillStyle = st.accent;
+      ctx.fillRect(-ruleHalf * 0.65, barY - 1, ruleHalf * 1.3, 2.2);
+    }
+
+    ctx.shadowBlur = 6;
+    ctx.shadowColor = "rgba(0,0,0,0.65)";
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = `700 ${compact ? 8 : 9.5}px 'DM Sans', sans-serif`;
+    ctx.fillText(st.sub, 0, barY + (compact ? 11 : 13));
+
+    ctx.restore();
+  }
+
   function render() {
     const lm = curLandmark();
     ctx.save();
@@ -2537,10 +2966,7 @@
       ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y); ctx.restore();
     }
     if (bannerTimer > 0 && running) {
-      ctx.save(); ctx.globalAlpha = Math.min(1, bannerTimer * 1.4);
-      ctx.fillStyle = "#14121d"; rr(W / 2 - 165, 12, 330, 26, 13); ctx.fill();
-      ctx.fillStyle = "#ffc629"; ctx.font = "800 10.5px 'DM Sans', sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(bannerText, W / 2, 25); ctx.restore();
+      drawLocationBanner();
     }
     ctx.restore();
   }
@@ -2715,6 +3141,50 @@
         { kind: "kiss", w: d.w, h: d.h, label: d.label, x: Math.round(W * 0.50), y: groundY - d.h, phase: 0.9, walkMode: "charge", walkSpeed: 50, reason: "" },
         { kind: "kiss", w: d.w, h: d.h, label: d.label, x: Math.round(W * 0.76), y: groundY - d.h, phase: 2.8, walkMode: "pace", walkSpeed: 56, reason: "" },
       ];
+      player.onGround = true;
+      player.y = groundY;
+      floaters = [];
+      updateJumpMeter();
+      updatePauseUI();
+      render();
+    },
+    previewFlyers(idx, sub = "") {
+      running = true; paused = false; startOverlay.hidden = true; overOverlay.hidden = true;
+      if (pauseOverlay) pauseOverlay.hidden = true;
+      jumpToLandmark(idx);
+      if (idx === 3) {
+        stageProgress = 3 * STAGE_SPAN + (sub === "riverwalk" ? 110 : 12);
+      }
+      transitionAlpha = 1;
+      bannerTimer = 0;
+      const lm = curLandmark();
+      const kinds = sub === "ud" ? ["bluehen", "frisbee"]
+                  : sub === "riverwalk" ? ["gull", "golfball"]
+                  : getLandmarkFlyers(lm);
+      obstacles = kinds.map((k, i) => {
+        const xPos = Math.round(W * (kinds.length <= 2 ? (0.44 + i * 0.24) : kinds.length === 3 ? (0.36 + i * 0.22) : (0.31 + i * 0.175)));
+        const fo = makeFlyerObj(k, lm, xPos);
+        fo.phase = 0.8 + i * 1.1;
+        return fo;
+      });
+      player.onGround = true;
+      player.y = groundY;
+      floaters = [];
+      updateJumpMeter();
+      updatePauseUI();
+      render();
+    },
+    previewBanner(idx, sub = "") {
+      running = true; paused = false; startOverlay.hidden = true; overOverlay.hidden = true;
+      if (pauseOverlay) pauseOverlay.hidden = true;
+      jumpToLandmark(idx);
+      if (idx === 3) {
+        stageProgress = 3 * STAGE_SPAN + (sub === "riverwalk" ? 110 : 12);
+        bannerKey = sub === "riverwalk" ? "riverwalk" : "ud";
+      }
+      transitionAlpha = 1;
+      bannerTimer = BANNER_DURATION - 0.6; // Settled peak visibility!
+      obstacles = [];
       player.onGround = true;
       player.y = groundY;
       floaters = [];

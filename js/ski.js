@@ -853,6 +853,62 @@
     }
   }
 
+  function drawSpectators(hw, z, nowSec) {
+    // Non-colliding cheering parents & fans standing on the outer grass shoulders!
+    const step = z.id === "xc" ? 136 : 156;
+    const startWorld = Math.floor(scrollY / step) * step;
+    const jackets = ["#ef4444", "#2563eb", "#eab308", "#a855f7", "#0d9488", "#f97316", "#ec4899"];
+    const skins = ["#f1c27d", "#e0ac69", "#c68642", "#ffdbac", "#8d5524"];
+    const signs = ["GO!", "RUN!", "PR!", "WOOT!"];
+    for (let wy = startWorld; wy < scrollY + H + step; wy += step) {
+      const idx = Math.abs(Math.round(wy / step));
+      const y = wy - scrollY;
+      if (y < -24 || y > H + 24) continue;
+      const cx = getCourseCenter(y, z);
+      const side = idx % 2 === 0 ? -1 : 1;
+      const space = side === -1 ? (cx - hw) : (W - (cx + hw));
+      if (space < 42) continue; // Keep narrow phone shoulders crisp & uncluttered!
+      const sx = side === -1
+        ? cx - hw - Math.min(space * 0.56, 48 + (idx % 3) * 14)
+        : cx + hw + Math.min(space * 0.56, 48 + (idx % 3) * 14);
+      if (sx < 22 || sx > W - 22) continue;
+
+      const cheer = Math.sin(nowSec * 7 + idx * 1.9);
+      const hop = Math.abs(cheer) * 2.2;
+      ctx.save();
+      ctx.translate(sx, y - hop);
+      // Soft ground shadow
+      ctx.fillStyle = "rgba(20,18,29,0.22)";
+      ctx.beginPath(); ctx.ellipse(0, 12 + hop, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+      // Torso jacket
+      ctx.fillStyle = jackets[idx % jackets.length];
+      ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.6;
+      rr(-7, -6, 14, 15, 4); ctx.fill(); ctx.stroke();
+      // Waving cheering arms!
+      ctx.strokeStyle = "#14121d"; ctx.lineWidth = 3; ctx.lineCap = "round";
+      const armLift = cheer > 0 ? -11 : -6;
+      ctx.beginPath();
+      ctx.moveTo(-6, -3); ctx.lineTo(-12, armLift);
+      ctx.moveTo(6, -3); ctx.lineTo(12, armLift - 2);
+      ctx.stroke();
+      // Head + baseball cap
+      ctx.fillStyle = skins[idx % skins.length];
+      ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0, -11, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = idx % 3 === 0 ? "#1e293b" : jackets[(idx + 2) % jackets.length];
+      ctx.beginPath(); ctx.arc(0, -13, 5.2, Math.PI, 0); ctx.fill();
+      // Occasional mini cardboard cheering sign ("GO!", "RUN!", "PR!", "WOOT!")
+      if (idx % 2 === 0 && space >= 58) {
+        const signX = side === -1 ? -14 : 14;
+        ctx.fillStyle = "#fffdf7"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.4;
+        rr(signX - 14, -28, 28, 12, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#dc2626"; ctx.font = "900 5.8px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(signs[(idx >> 1) % signs.length], signX, -21.8);
+      }
+      ctx.restore();
+    }
+  }
+
   function drawCourse(z) {
     const hw = getCourseHalfW(z);
     if (z.id === "field") {
@@ -943,6 +999,8 @@
       }
       drawTurnChevrons(hw, z);
     }
+
+    drawSpectators(hw, z, performance.now() * 0.001);
 
     const first = Math.floor(distM / 250) * 250;
     ctx.save(); ctx.font = "800 10.5px 'DM Sans', sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.85)";
