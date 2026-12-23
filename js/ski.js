@@ -38,7 +38,7 @@
   let stridePhase = 0, dustTimer = 0, quoteTimer = 2.8;
   let coachBubble = "", coachBubbleTimer = 0;
   let turboEnergy = 1.0, turboActive = 0, stumbleTimer = 0, mudTimer = 0;
-  let xcCycle = 0;
+  let xcCycle = 0, fieldCycle = 0;
   let lastZone = "";
   let bannerText = "", bannerTimer = 0;
 
@@ -161,7 +161,38 @@
     const pad = 42;
     const x = pad + Math.random() * Math.max(40, W - pad * 2);
     if (z.hazard === "cone") {
-      obstacles.push({ kind: "cone", x, y: H + 52, r: 17 });
+      // HS Athletic Field: cones + rolling soccer balls, team bench/water cooler, yard-line painting cart, rare flying frisbee/football!
+      fieldCycle += 1;
+      const slot = fieldCycle % 9;
+      if (slot === 2 || slot === 7) {
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        obstacles.push({
+          kind: "soccer", x, y: H + 48, r: 16,
+          vx: dir * (62 + Math.random() * 30), spin: 0,
+        });
+      } else if (slot === 4) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const bx = side === -1 ? Math.min(92, W * 0.17) : Math.max(W - 92, W * 0.83);
+        obstacles.push({ kind: "bench", x: bx, y: H + 56, side, r: 34 });
+      } else if (slot === 6) {
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const cx = dir === 1 ? Math.max(66, W * 0.24) : Math.min(W - 66, W * 0.76);
+        obstacles.push({
+          kind: "cart", x: cx, y: H + 58, r: 22,
+          dir, vx: dir * 32, trailStartX: cx - dir * 18, paintedSlowed: false,
+        });
+      } else if (slot === 8) {
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const variant = Math.random() < 0.5 ? "frisbee" : "football";
+        const landX = 68 + Math.random() * Math.max(40, W - 136);
+        const startX = dir === 1 ? -46 : W + 46;
+        obstacles.push({
+          kind: "flyer", variant, x: landX, y: Math.round(H * 0.76),
+          r: 18, dir, startX, flightT: 0, flightDur: 1.15, landed: false, spin: 0,
+        });
+      } else {
+        obstacles.push({ kind: "cone", x, y: H + 52, r: 17 });
+      }
     } else if (z.hazard === "hurdle") {
       // Roughly half of track hurdles include a steeplechase water pit right after the barrier;
       // every 4th track obstacle is a less-common javelin flying in from the side!
@@ -248,7 +279,7 @@
     quoteTimer = 2.6; coachBubble = ""; coachBubbleTimer = 0;
     turboEnergy = 1.0; turboActive = 0; stumbleTimer = 0; mudTimer = 0;
     caughtFreeze = 0; caughtDone = false;
-    lastRunnerVariant = -1; steepleCounter = 0; xcCycle = 0; dewBarToggle = 0;
+    lastRunnerVariant = -1; steepleCounter = 0; xcCycle = 0; fieldCycle = 0; dewBarToggle = 0;
     coach.x = W / 2; coach.vx = 0; coach.targetX = null; coach.angle = 0;
     monster.active = false; monster.x = W / 2; monster.y = -120; monster.gap = 235; monster.anim = 0; monster.alertTimer = 0;
     obstacles = []; runners = []; powerups = []; prints = []; particles = []; floaters = [];
@@ -461,6 +492,22 @@
           burst(o.x, o.y + 4, "#d97706", 6);
           burst(o.x, o.y + 4, "#fef3c7", 4);
         }
+      } else if (o.kind === "flyer" && !o.landed) {
+        o.flightT = Math.min(1, o.flightT + dt / o.flightDur);
+        o.spin = (o.spin || 0) + dt * 16;
+        if (o.flightT >= 1) {
+          o.landed = true;
+          burst(o.x, o.y + 4, "#ffffff", 5);
+        }
+      } else if (o.kind === "soccer") {
+        o.x += o.vx * dt;
+        o.spin = (o.spin || 0) + (o.vx / 14) * dt;
+        if (o.x < 40) { o.x = 40; o.vx = Math.abs(o.vx); }
+        else if (o.x > W - 40) { o.x = W - 40; o.vx = -Math.abs(o.vx); }
+      } else if (o.kind === "cart") {
+        o.x += o.vx * dt;
+        if (o.x < 56) { o.x = 56; o.vx = 0; }
+        else if (o.x > W - 56) { o.x = W - 56; o.vx = 0; }
       } else if (o.kind === "critter") {
         o.phase += dt * 11;
         o.x += o.vx * dt;
@@ -501,6 +548,19 @@
         continue;
       }
 
+      // Fresh wet white stripe behind yard-line painting cart causes brief slip slowdown!
+      if (o.kind === "cart" && !o.paintedSlowed) {
+        const minX = Math.min(o.trailStartX, o.x - o.dir * 16);
+        const maxX = Math.max(o.trailStartX, o.x - o.dir * 16);
+        if (maxX - minX > 12 && coach.x > minX && coach.x < maxX && Math.abs(o.y - (cy + 20)) < 11) {
+          o.paintedSlowed = true;
+          mudTimer = 0.45;
+          window.SFX.hit();
+          burst(coach.x, cy + 28, "#ffffff", 10);
+          addFloater(coach.x, cy - 40, "WET PAINT!", "#f8fafc");
+        }
+      }
+
       if (stumbleTimer <= 0) {
         if (o.kind === "javelin") {
           // Only hazardous once it is descending near the landing spot or planted in the track!
@@ -515,11 +575,26 @@
           }
           continue;
         }
+        if (o.kind === "flyer") {
+          if (o.flightT >= 0.68 && Math.abs(o.x - coach.x) < 26 && Math.abs(o.y - (cy + 16)) < 18) {
+            stumbleTimer = 0.58;
+            shakeTime = 0.2;
+            turboActive = 0;
+            window.SFX.hit();
+            burst(o.x, o.y, o.variant === "frisbee" ? "#facc15" : "#92400e", 10);
+            addFloater(coach.x, cy - 42, o.variant === "frisbee" ? "FRISBEE!" : "HEADS UP!", "#facc15");
+            obstacles.splice(i, 1);
+          }
+          continue;
+        }
         const hitW = o.kind === "hurdle" ? (o.waterPit ? 32 : 28)
           : o.kind === "flags" ? o.w * 0.48
           : o.kind === "roots" ? 32
           : o.kind === "hay" ? 30
           : o.kind === "water" ? 28
+          : o.kind === "bench" ? 44
+          : o.kind === "cart" ? 26
+          : o.kind === "soccer" ? 20
           : o.r + 12;
         const hitPit = o.waterPit && Math.abs(o.x - coach.x) < 34 && (cy + 16) > o.y + 10 && (cy + 16) < o.y + 56;
         const hitMain = Math.abs(o.x - coach.x) < hitW && Math.abs(o.y - (cy + 16)) < (o.kind === "flags" ? 14 : 18);
@@ -532,6 +607,18 @@
             burst(coach.x, cy + 20, "#38bdf8", 12);
             burst(coach.x, cy + 20, "#e0f2fe", 6);
             addFloater(coach.x, cy - 42, "SPLASH!", "#0ea5e9");
+          } else if (o.kind === "soccer") {
+            burst(o.x, o.y, "#ffffff", 8);
+            burst(o.x, o.y, "#14121d", 5);
+            addFloater(coach.x, cy - 42, "SOCCER BALL!", "#f8fafc");
+          } else if (o.kind === "bench") {
+            burst(o.x, o.y, "#f97316", 8);
+            burst(o.x, o.y, "#cbd5e1", 6);
+            addFloater(coach.x, cy - 42, "TEAM BENCH!", "#f97316");
+          } else if (o.kind === "cart") {
+            burst(o.x, o.y, "#ffffff", 12);
+            burst(o.x, o.y, "#dc2626", 5);
+            addFloater(coach.x, cy - 42, "PAINT CART!", "#f8fafc");
           } else if (o.kind === "roots") {
             burst(o.x, o.y, "#78350f", 10);
             addFloater(coach.x, cy - 42, "TRIP!", "#f59e0b");
@@ -793,7 +880,184 @@
     ctx.restore();
   }
 
+  function drawCartStripe(o) {
+    const startX = o.trailStartX;
+    const endX = o.x - (o.dir || 1) * 18;
+    const left = Math.min(startX, endX);
+    const width = Math.max(0, Math.abs(endX - startX));
+    if (width < 4) return;
+    ctx.save();
+    // Subtle dark grass rim + bright wet gleaming white paint line!
+    ctx.fillStyle = "rgba(20,18,29,0.22)";
+    ctx.fillRect(left, o.y + 4, width, 11);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(left, o.y + 5, width, 8);
+    ctx.fillStyle = "rgba(186,230,253,0.75)";
+    ctx.fillRect(left, o.y + 6, width, 2.5);
+    if (width >= 58) {
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "900 5.5px 'DM Sans', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("WET PAINT", left + width / 2, o.y + 9.2);
+    }
+    ctx.restore();
+  }
+
   function drawObstacle(o, nowSec) {
+    if (o.kind === "soccer") {
+      // Rolling classic black-and-white soccer ball drifting across the grass!
+      const dir = o.vx >= 0 ? 1 : -1;
+      ctx.save(); ctx.translate(o.x, o.y);
+      ctx.fillStyle = "rgba(239,68,68,0.18)"; ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 1.8; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.ellipse(0, 12, 20, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      // Subtle motion lines trailing behind ball
+      ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-dir * 18, -4); ctx.lineTo(-dir * 30, -4);
+      ctx.moveTo(-dir * 20, 3); ctx.lineTo(-dir * 34, 3);
+      ctx.stroke();
+      // Rotating ball
+      ctx.rotate(o.spin || nowSec * 5 * dir);
+      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Classic black pentagon patches
+      ctx.fillStyle = "#14121d";
+      ctx.beginPath();
+      for (let k = 0; k < 5; k++) {
+        const a = k * ((Math.PI * 2) / 5) - Math.PI / 2;
+        const px = Math.cos(a) * 5.2, py = Math.sin(a) * 5.2;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill();
+      for (let k = 0; k < 5; k++) {
+        const a = k * ((Math.PI * 2) / 5) - Math.PI / 2;
+        ctx.beginPath(); ctx.arc(Math.cos(a) * 12.2, Math.sin(a) * 12.2, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (o.kind === "bench") {
+      // Classic aluminum sideline team bench + bright orange Gatorade water cooler!
+      ctx.save(); ctx.translate(o.x, o.y);
+      ctx.fillStyle = "rgba(239,68,68,0.18)"; ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+      rr(-44, -2, 88, 22, 10); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      const flip = o.side === 1 ? -1 : 1;
+      ctx.scale(flip, 1);
+      // Steel bench legs
+      ctx.fillStyle = "#334155"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.6;
+      ctx.fillRect(-34, -4, 5, 18); ctx.strokeRect(-34, -4, 5, 18);
+      ctx.fillRect(6, -4, 5, 18); ctx.strokeRect(6, -4, 5, 18);
+      // Aluminum slat seat & subtle shine
+      ctx.fillStyle = "#cbd5e1"; rr(-39, -12, 56, 10, 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f1f5f9"; ctx.fillRect(-36, -10.5, 50, 3);
+      // Orange water cooler jug sitting beside the bench
+      ctx.fillStyle = "#f97316"; rr(21, -24, 21, 28, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; rr(19, -28, 25, 6, 2); ctx.fill(); ctx.stroke();
+      // Little spigot & stacked white paper cups
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(19, -4, 4, 3);
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath(); ctx.moveTo(28, -28); ctx.lineTo(35, -28); ctx.lineTo(34, -36); ctx.lineTo(29, -36); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Label pill
+      ctx.scale(flip, 1);
+      ctx.fillStyle = "#14121d"; rr(-26, -42, 52, 12, 6); ctx.fill();
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "900 6.5px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("SIDELINE", 0, -35.8);
+      ctx.restore();
+      return;
+    }
+
+    if (o.kind === "cart") {
+      // Yard-line painting cart (stripe itself is drawn flat under Coach Steve via drawCartStripe!)
+      const d = o.dir || 1;
+      ctx.save(); ctx.translate(o.x, o.y);
+      ctx.fillStyle = "rgba(239,68,68,0.18)"; ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.ellipse(0, 10, 26, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      ctx.scale(d, 1);
+      // Black rubber cart wheels
+      ctx.fillStyle = "#1f2937"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(-11, 8, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(10, 8, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#cbd5e1";
+      ctx.beginPath(); ctx.arc(-11, 8, 2.5, 0, Math.PI * 2); ctx.arc(10, 8, 2.5, 0, Math.PI * 2); ctx.fill();
+      // Red metal frame + pressurized white paint tank!
+      ctx.fillStyle = "#dc2626"; rr(-16, -6, 30, 10, 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f8fafc"; rr(-10, -24, 18, 20, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#0284c7"; ctx.fillRect(-9, -17, 16, 4.5);
+      // Angled push handlebar
+      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 3; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-13, -6); ctx.lineTo(-24, -26); ctx.lineTo(-18, -28); ctx.stroke();
+      // Front spray nozzle puff
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.beginPath(); ctx.arc(-17, 8, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.scale(d, 1);
+      ctx.fillStyle = "#14121d"; rr(-26, -42, 52, 13, 6); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.font = "900 6.5px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("PAINT CART", 0, -35.2);
+      ctx.restore();
+      return;
+    }
+
+    if (o.kind === "flyer") {
+      // Rare stray cross-field Frisbee or Football (lighter cousin of the Track Javelin!)
+      const t = Math.max(0, Math.min(1, o.flightT || 0));
+      const d = o.dir || 1;
+      const isFrisbee = o.variant === "frisbee";
+      const pulse = 1 + Math.sin(nowSec * 12) * 0.07;
+      // Landing ring & warning badge
+      ctx.save(); ctx.translate(o.x, o.y); ctx.scale(pulse, pulse);
+      ctx.fillStyle = t >= 1 ? "rgba(239,68,68,0.2)" : "rgba(250,204,21,0.24)";
+      ctx.strokeStyle = t >= 1 ? "#dc2626" : "#f59e0b";
+      ctx.lineWidth = 2.2; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.ellipse(0, 4, 21, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      if (t < 0.92) {
+        ctx.fillStyle = "#14121d"; rr(-31, -24, 62, 15, 7); ctx.fill();
+        ctx.fillStyle = "#facc15"; ctx.font = "900 7px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        const lbl = isFrisbee ? "FRISBEE" : "FOOTBALL";
+        ctx.fillText(d === 1 ? `${lbl} →` : `← ${lbl}`, 0, -16.2);
+      }
+      ctx.restore();
+      // Flight arc + gliding shadow
+      const drawX = t < 1 ? o.startX + (o.x - o.startX) * t : o.x;
+      const arcH = t < 1 ? Math.sin(t * Math.PI) * (isFrisbee ? 46 : 58) : 0;
+      const drawY = o.y - arcH;
+      if (t < 1) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(250,204,21,0.52)"; ctx.lineWidth = 1.8; ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(drawX, drawY);
+        ctx.quadraticCurveTo((drawX + o.x) / 2, Math.min(drawY, o.y) - 14, o.x, o.y + 4);
+        ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(20,18,29,0.26)";
+        ctx.beginPath(); ctx.ellipse(drawX, o.y + 4, 14 * (0.65 + 0.35 * t), 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      ctx.save(); ctx.translate(drawX, drawY);
+      if (isFrisbee) {
+        ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 0, 16, 6.5, Math.sin(o.spin || 0) * 0.12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#f43f5e";
+        ctx.beginPath(); ctx.ellipse(0, -1.5, 11, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.65)";
+        ctx.beginPath(); ctx.ellipse(-4, -2.5, 4, 1.3, 0, 0, Math.PI * 2); ctx.fill();
+      } else {
+        const ang = t < 1 ? (d === 1 ? -0.35 + t * 0.7 : 0.35 - t * 0.7) : (d === 1 ? 0.2 : -0.2);
+        ctx.rotate(ang);
+        ctx.fillStyle = "#854d0e"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 0, 15, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Twin white college stripes + laces
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(-8, -6.5); ctx.lineTo(-8, 6.5); ctx.moveTo(8, -6.5); ctx.lineTo(8, 6.5); ctx.stroke();
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(-4, -1.5); ctx.lineTo(4, -1.5);
+        for (const lx of [-2.5, 0, 2.5]) { ctx.moveTo(lx, -3.5); ctx.lineTo(lx, 0.5); }
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+
     if (o.kind === "mud") {
       // Wide shallow brownish-blue mud puddle crossing
       ctx.save(); ctx.translate(o.x, o.y);
@@ -1192,6 +1456,7 @@
     const cy = getCoachY();
     const isFlatGround = (o) => o.kind === "bridge" || o.kind === "mud" || o.kind === "roots";
     for (const o of obstacles) if (isFlatGround(o)) drawObstacle(o, nowSec);
+    for (const o of obstacles) if (o.kind === "cart") drawCartStripe(o);
     for (const o of obstacles) if (!isFlatGround(o) && o.y <= cy + 12) drawObstacle(o, nowSec);
     for (const pu of powerups) if (pu.y <= cy + 12) drawPowerup(pu, nowSec);
     for (const rn of runners) if (rn.y <= cy) drawRunner(rn);
@@ -1306,6 +1571,28 @@
       activeView = false; running = false;
       keys.left = false; keys.right = false;
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    },
+    previewField() {
+      distM = 280;
+      lastZone = "field";
+      monster.active = false;
+      running = false;
+      startOverlay.hidden = true;
+      overOverlay.hidden = true;
+      const cy = getCoachY();
+      coach.x = Math.round(W * 0.5);
+      runners = [];
+      powerups = [];
+      obstacles = [
+        { kind: "soccer", x: Math.round(W * 0.28), y: cy + 108, r: 16, vx: 72, spin: 0.9 },
+        { kind: "bench",  x: Math.round(W * 0.14), y: cy - 38,  side: -1, r: 34 },
+        { kind: "cart",   x: Math.round(W * 0.62), y: cy + 126, r: 22, dir: 1, vx: 32, trailStartX: Math.round(W * 0.38), paintedSlowed: false },
+        { kind: "flyer",  variant: "frisbee",  x: Math.round(W * 0.78), y: cy + 16, r: 18, dir: -1, startX: W + 46, flightT: 0.52, flightDur: 1.15, landed: false, spin: 0.5 },
+        { kind: "flyer",  variant: "football", x: Math.round(W * 0.36), y: cy - 18, r: 18, dir: 1,  startX: -46,    flightT: 0.55, flightDur: 1.15, landed: false, spin: 0.2 },
+        { kind: "cone",   x: Math.round(W * 0.85), y: cy + 115, r: 17 },
+      ];
+      updateHUD();
+      render(performance.now());
     },
     previewTrackSteeplechase() {
       distM = 950;
