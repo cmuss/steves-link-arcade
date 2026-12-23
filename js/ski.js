@@ -161,10 +161,21 @@
     if (z.hazard === "cone") {
       obstacles.push({ kind: "cone", x, y: H + 52, r: 17 });
     } else if (z.hazard === "hurdle") {
-      // Roughly half of track hurdles include a steeplechase water pit right after the barrier!
+      // Roughly half of track hurdles include a steeplechase water pit right after the barrier;
+      // every 4th track obstacle is a less-common javelin flying in from the side!
       steepleCounter += 1;
-      const waterPit = (steepleCounter % 2 === 0);
-      obstacles.push({ kind: "hurdle", x, y: H + (waterPit ? 82 : 52), r: 24, w: 56, waterPit });
+      if (steepleCounter % 4 === 0) {
+        const dir = Math.random() < 0.5 ? 1 : -1; // 1 = left->right, -1 = right->left
+        const landX = 68 + Math.random() * Math.max(40, W - 136);
+        const startX = dir === 1 ? -46 : W + 46;
+        obstacles.push({
+          kind: "javelin", x: landX, y: Math.round(H * 0.78),
+          r: 20, dir, startX, flightT: 0, flightDur: 1.05, landed: false,
+        });
+      } else {
+        const waterPit = (steepleCounter % 2 === 0);
+        obstacles.push({ kind: "hurdle", x, y: H + (waterPit ? 82 : 52), r: 24, w: 56, waterPit });
+      }
     } else {
       obstacles.push({ kind: "pine", x, y: H + 68, r: 20, scale: 0.95 + Math.random() * 0.2 });
     }
@@ -362,8 +373,29 @@
     for (let i = obstacles.length - 1; i >= 0; i--) {
       const o = obstacles[i];
       o.y -= dy;
-      if (o.y < -110) { obstacles.splice(i, 1); continue; }
+      if (o.kind === "javelin" && !o.landed) {
+        o.flightT = Math.min(1, o.flightT + dt / o.flightDur);
+        if (o.flightT >= 1) {
+          o.landed = true;
+          burst(o.x, o.y + 4, "#d97706", 6);
+          burst(o.x, o.y + 4, "#fef3c7", 4);
+        }
+      }
+      if (o.y < -120) { obstacles.splice(i, 1); continue; }
       if (stumbleTimer <= 0) {
+        if (o.kind === "javelin") {
+          // Only hazardous once it is descending near the landing spot or planted in the track!
+          if (o.flightT >= 0.72 && Math.abs(o.x - coach.x) < 26 && Math.abs(o.y - (cy + 16)) < 18) {
+            stumbleTimer = 0.65;
+            shakeTime = 0.22;
+            turboActive = 0;
+            window.SFX.hit();
+            burst(o.x, o.y, "#ef4444", 10);
+            addFloater(coach.x, cy - 42, "JAVELIN!", "#ef4444");
+            obstacles.splice(i, 1);
+          }
+          continue;
+        }
         const hitW = o.kind === "hurdle" ? (o.waterPit ? 32 : 28) : o.r + 12;
         const hitPit = o.waterPit && Math.abs(o.x - coach.x) < 34 && (cy + 16) > o.y + 10 && (cy + 16) < o.y + 56;
         const hitMain = Math.abs(o.x - coach.x) < hitW && Math.abs(o.y - (cy + 16)) < 18;
@@ -534,6 +566,70 @@
   }
 
   function drawObstacle(o, nowSec) {
+    if (o.kind === "javelin") {
+      const t = Math.max(0, Math.min(1, o.flightT || 0));
+      const d = o.dir || 1;
+      const pulse = 1 + Math.sin(nowSec * 14) * 0.08;
+      // 1. Telegraphed landing zone ring on the red-clay track
+      ctx.save();
+      ctx.translate(o.x, o.y);
+      ctx.scale(pulse, pulse);
+      ctx.fillStyle = t >= 1 ? "rgba(239, 68, 68, 0.22)" : "rgba(255, 198, 41, 0.26)";
+      ctx.strokeStyle = t >= 1 ? "#dc2626" : "#f59e0b";
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.ellipse(0, 4, 24, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]);
+      if (t < 0.92) {
+        ctx.fillStyle = "#14121d"; rr(-28, -22, 56, 15, 7); ctx.fill();
+        ctx.fillStyle = "#ffc629"; ctx.font = "900 7.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(d === 1 ? "JAVELIN →" : "← JAVELIN", 0, -12);
+      }
+      ctx.restore();
+
+      // 2. Gliding shadow & parabolic flight arc -> planted diagonal spear
+      const drawX = t < 1 ? o.startX + (o.x - o.startX) * t : o.x;
+      const arcH = t < 1 ? Math.sin(t * Math.PI) * 54 : 0;
+      const drawY = o.y - arcH;
+      const angle = t < 1 ? (d === 1 ? (-0.42 + t * 1.0) : (Math.PI + 0.42 - t * 1.0)) : (d === 1 ? 0.85 : Math.PI - 0.85);
+
+      if (t < 1) {
+        // Track shadow directly underneath flying javelin + subtle dashed path to landing ring
+        ctx.save();
+        ctx.strokeStyle = "rgba(255,198,41,0.55)"; ctx.lineWidth = 1.8; ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(drawX, drawY);
+        ctx.quadraticCurveTo((drawX + o.x) / 2, Math.min(drawY, o.y) - 14, o.x, o.y + 4);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(20,18,29,0.28)";
+        ctx.beginPath(); ctx.ellipse(drawX, o.y + 4, 18 * (0.65 + 0.35 * t), 4, 0, 0, Math.PI * 2); ctx.fill();
+        // Crisp white speed streak trailing behind tail
+        ctx.strokeStyle = "rgba(255,255,255,0.68)"; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(drawX - Math.cos(angle) * 28, drawY - Math.sin(angle) * 28);
+        ctx.lineTo(drawX - Math.cos(angle) * 68, drawY - Math.sin(angle) * 68);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw sleek metallic javelin with tip anchored at (drawX, drawY)
+      ctx.save();
+      ctx.translate(drawX, drawY);
+      ctx.rotate(angle);
+      // Shaft extending backward from tip (-68 .. -6)
+      ctx.fillStyle = "#14121d"; ctx.fillRect(-68, -3.5, 62, 7);
+      ctx.fillStyle = "#e2e8f0"; ctx.fillRect(-66, -2, 58, 4);
+      // Bright crimson grip cord wrap in center
+      ctx.fillStyle = "#dc2626"; ctx.fillRect(-40, -3.8, 16, 7.6);
+      ctx.fillStyle = "#991b1b"; ctx.fillRect(-36, -3.8, 2, 7.6); ctx.fillRect(-30, -3.8, 2, 7.6);
+      // Sharp steel tip cone at (0, 0)
+      ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(-10, -4.5); ctx.lineTo(-10, 4.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
     ctx.save(); ctx.translate(o.x, o.y);
     const pulse = 1 + Math.sin(nowSec * 7 + o.x * 0.05) * 0.04;
     if (o.kind === "hurdle" && o.waterPit) {
@@ -827,6 +923,26 @@
         { x: Math.round(W * 0.36), y: cy + 54,  vy: 0, cheered: false, cue: "PACE!", phase: 1.1, variant: 1 },
         { x: Math.round(W * 0.65), y: cy + 48,  vy: 0, cheered: false, cue: "PACE!", phase: 2.0, variant: 2 },
         { x: Math.round(W * 0.84), y: cy + 14,  vy: 0, cheered: false, cue: "PACE!", phase: 2.8, variant: 3 },
+      ];
+      updateHUD();
+      render(performance.now());
+    },
+    previewTrackJavelin() {
+      distM = 1050;
+      lastZone = "track";
+      monster.active = false;
+      running = false;
+      startOverlay.hidden = true;
+      overOverlay.hidden = true;
+      const cy = getCoachY();
+      coach.x = Math.round(W * 0.5);
+      obstacles = [
+        { kind: "javelin", x: Math.round(W * 0.36), y: cy + 128, r: 20, dir: 1, startX: -46, flightT: 0.56, flightDur: 1.05, landed: false },
+        { kind: "javelin", x: Math.round(W * 0.72), y: cy + 55,  r: 20, dir: -1, startX: W + 46, flightT: 1, flightDur: 1.05, landed: true },
+        { kind: "hurdle",  x: Math.round(W * 0.18), y: cy - 32,  r: 24, w: 56, waterPit: true },
+      ];
+      runners = [
+        { x: Math.round(W * 0.62), y: cy + 125, vy: 0, cheered: false, cue: "DUCK!", phase: 0.4, variant: 1 },
       ];
       updateHUD();
       render(performance.now());
