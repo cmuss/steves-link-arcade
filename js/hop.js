@@ -1,4 +1,4 @@
-/* Game 01: Link Hop — Gradual crossfading Mid-Atlantic landmarks, rich iconic scenery, 1 clear jump obstacle per scene, zero powerups! */
+/* Game 01: Link Hop v8 — 7 photo-inspired Mid-Atlantic landmarks (Baker Park & Gettysburg spelled out), gradual crossfades, 1 clear obstacle per scene! */
 (function () {
   const canvas = document.getElementById("hop-canvas");
   const stage = document.getElementById("hop-stage");
@@ -27,28 +27,25 @@
   let lastHitReason = "BIKE TRAIL BONK!";
   let landmarkIdx = 0;
   let prevLandmarkIdx = 0;
-  let transitionAlpha = 1; // smoothly crossfades 0 -> 1 over ~2.6s!
+  let transitionAlpha = 1;
   let bannerText = "", bannerTimer = 0;
   let wheelSpin = 0;
   let pedalAngle = 0;
-
-  // Responsive jump mechanics: jump buffer + coyote time
   let jumpBuffer = 0;
   let coyoteTimer = 0;
 
-  // Much more gradual scene pacing (~30s+ per landmark at relaxed cruising speed!)
+  // Gradual scene pacing (~30s+ per landmark at relaxed cruising speed!)
   const STAGE_SPAN = 185;
   const LANDMARKS = [
-    { id: "baker",      short: "Baker",     name: "Baker Park",             region: "Frederick, MD",  skyTop: "#64b5f6", skyBot: "#eaf6ff", ground: "#626959", stripe: "#f1f5f9", obstacle: "bench" },
-    { id: "downtown",   short: "Downtown",  name: "Downtown Frederick",     region: "Market St, MD",  skyTop: "#7cc4f5", skyBot: "#ffedd5", ground: "#524c5c", stripe: "#ffc629", obstacle: "hydrant" },
-    { id: "carroll",    short: "Carroll",   name: "Carroll Creek",          region: "Frederick, MD",  skyTop: "#f9975d", skyBot: "#ffebd2", ground: "#475569", stripe: "#7dd3fc", obstacle: "boat" },
-    { id: "wilmington", short: "Wilm. DE",  name: "Wilmington Riverwalk",   region: "Delaware",       skyTop: "#172554", skyBot: "#4c3b73", ground: "#614d42", stripe: "#facc15", obstacle: "piling" },
-    { id: "rehoboth",   short: "Rehoboth",  name: "Rehoboth Boardwalk",     region: "Delaware",       skyTop: "#0ea5e9", skyBot: "#fef3c7", ground: "#c79a66", stripe: "#8c5c32", obstacle: "umbrella" },
-    { id: "gettysburg", short: "Gettysbg",  name: "Gettysburg Battlefield", region: "Pennsylvania",   skyTop: "#7ab3ef", skyBot: "#fef7d4", ground: "#6c7857", stripe: "#e2e8f0", obstacle: "cannon" },
-    { id: "hershey",    short: "Hershey",   name: "Hersheypark",            region: "Pennsylvania",   skyTop: "#a78bfa", skyBot: "#fce7f3", ground: "#5a3a2b", stripe: "#f472b6", obstacle: "kiss" },
+    { id: "baker",      short: "Baker Park", name: "Baker Park",             region: "Frederick, MD",  skyTop: "#7cc2f5", skyBot: "#eaf4fb", ground: "#6d7463", stripe: "#e2e8f0", obstacle: "bench" },
+    { id: "downtown",   short: "Downtown",   name: "Downtown Frederick",     region: "Market St, MD",  skyTop: "#64b5f6", skyBot: "#e0f2fe", ground: "#52525b", stripe: "#fde047", obstacle: "hydrant" },
+    { id: "carroll",    short: "Carroll",    name: "Carroll Creek",          region: "Frederick, MD",  skyTop: "#7b8eb8", skyBot: "#f6c9b8", ground: "#854d40", stripe: "#cbd5e1", obstacle: "boat" },
+    { id: "wilmington", short: "Wilm. DE",   name: "Wilmington Riverwalk",   region: "Delaware",       skyTop: "#4f9ad6", skyBot: "#d9eefc", ground: "#9d8d7d", stripe: "#e7e5e4", obstacle: "piling" },
+    { id: "rehoboth",   short: "Rehoboth",   name: "Rehoboth Boardwalk",     region: "Delaware",       skyTop: "#38bdf8", skyBot: "#bae6fd", ground: "#c9aa88", stripe: "#9a7b5c", obstacle: "umbrella" },
+    { id: "gettysburg", short: "Gettysburg", name: "Gettysburg Battlefield", region: "Pennsylvania",   skyTop: "#2563eb", skyBot: "#cfe7fb", ground: "#9ca3af", stripe: "#f1f5f9", obstacle: "cannon" },
+    { id: "hershey",    short: "Hershey",    name: "Hersheypark",            region: "Pennsylvania",   skyTop: "#60a5fa", skyBot: "#e0f2fe", ground: "#b8bdc4", stripe: "#e2e8f0", obstacle: "kiss" },
   ];
 
-  // One unmistakable, bold comic jump object per scene!
   const OBSTACLE_DIMS = {
     bench:    { w: 72, h: 42, label: "Park Bench" },
     hydrant:  { w: 38, h: 52, label: "Fire Hydrant" },
@@ -97,7 +94,7 @@
   function initBg() {
     clouds = [];
     for (let i = 0; i < 6; i++) {
-      clouds.push({ x: Math.random() * W, y: 32 + Math.random() * 82, s: 0.72 + Math.random() * 0.55 });
+      clouds.push({ x: Math.random() * W, y: 30 + Math.random() * 76, s: 0.72 + Math.random() * 0.55 });
     }
   }
 
@@ -185,12 +182,7 @@
   }
 
   function getPlayerBox() {
-    return {
-      x: player.x + 22,
-      y: player.y - player.h + 18,
-      w: player.w - 44,
-      h: player.h - 24,
-    };
+    return { x: player.x + 22, y: player.y - player.h + 18, w: player.w - 44, h: player.h - 24 };
   }
 
   function hits(a, b) {
@@ -214,13 +206,11 @@
 
   function step(dt) {
     if (!running) { scrollX += 34 * dt; wheelSpin += dt * 3.5; pedalAngle += dt * 3.5; return; }
-    // Gentle progressive speed ramp
     const maxSpeed = W < 520 ? 430 : 495;
     speed = Math.min(maxSpeed, speed + dt * 4.2);
     scrollX += speed * dt;
     wheelSpin += (speed / 26) * dt;
     pedalAngle += (speed / 34) * dt;
-    // Steady, readable landmark progression (~32–36s early stages!)
     distance += speed * dt * 0.025;
     score = distance;
 
@@ -230,9 +220,7 @@
     if (player.onGround) coyoteTimer = 0.09;
     else if (coyoteTimer > 0) coyoteTimer = Math.max(0, coyoteTimer - dt);
 
-    if (transitionAlpha < 1) {
-      transitionAlpha = Math.min(1, transitionAlpha + dt * 0.42); // smooth ~2.4s crossfade!
-    }
+    if (transitionAlpha < 1) transitionAlpha = Math.min(1, transitionAlpha + dt * 0.42);
 
     const newIdx = Math.floor(score / STAGE_SPAN) % LANDMARKS.length;
     if (newIdx !== landmarkIdx) {
@@ -247,15 +235,10 @@
     }
 
     executeJumpIfAllowed();
-
-    const gravity = 1580;
-    player.vy += gravity * dt;
+    player.vy += 1580 * dt;
     player.y += player.vy * dt;
     if (player.y >= groundY) {
-      if (!player.onGround) {
-        player.squash = 0.14;
-        burst(player.x + player.w * 0.45, groundY, "#ffe08a", 4);
-      }
+      if (!player.onGround) { player.squash = 0.14; burst(player.x + player.w * 0.45, groundY, "#ffe08a", 4); }
       player.y = groundY; player.vy = 0; player.onGround = true;
       executeJumpIfAllowed();
     }
@@ -264,13 +247,12 @@
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
       spawnObstacle();
-      const baseGap = Math.max(1.18, 2.35 - (speed - 210) * 0.0038);
-      spawnTimer = baseGap + Math.random() * 0.65;
+      spawnTimer = Math.max(1.18, 2.35 - (speed - 210) * 0.0038) + Math.random() * 0.65;
     }
 
     for (const c of clouds) {
       c.x -= speed * 0.07 * dt;
-      if (c.x < -120) { c.x = W + 40 + Math.random() * 80; c.y = 28 + Math.random() * 78; }
+      if (c.x < -120) { c.x = W + 40 + Math.random() * 80; c.y = 26 + Math.random() * 72; }
     }
 
     const pBox = getPlayerBox();
@@ -306,320 +288,311 @@
     ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
 
-  // Rich, detailed parallax scenery for each of the 7 real Mid-Atlantic landmarks!
+  function drawFallTree(tx, ty, size, cols) {
+    ctx.fillStyle = "#5c3d28"; ctx.fillRect(tx - 4, ty - size * 0.65, 8, size * 0.65);
+    cols.forEach(([ox, oy, r, col]) => {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(tx + ox, ty - size * 0.6 + oy, r, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  // Photo-inspired parallax scenery directly modeled on the 7 uploaded reference images!
   function drawLandmarkLayer(lm, alpha) {
     ctx.save();
     ctx.globalAlpha = alpha;
 
-    // Sky gradient
     const g = ctx.createLinearGradient(0, 0, 0, groundY);
     g.addColorStop(0, lm.skyTop); g.addColorStop(1, lm.skyBot);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, groundY);
 
-    // Sun / moon strictly behind clouds
-    const night = lm.id === "wilmington";
+    // Sun cleanly behind clouds
     ctx.save();
-    ctx.fillStyle = night ? "#fef08a" : "#ffc629";
-    ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.arc(W - 76, 56, night ? 19 : 25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = lm.id === "carroll" ? "#fed7aa" : "#fde047";
+    ctx.strokeStyle = "rgba(20,18,29,0.5)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(W - 76, 54, lm.id === "carroll" ? 20 : 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.restore();
 
-    if (night) {
-      ctx.fillStyle = "rgba(255,255,255,0.85)";
-      for (let i = 0; i < 22; i++) {
-        const sx = ((i * 83 - scrollX * 0.03) % W + W) % W;
-        ctx.beginPath(); ctx.arc(sx, 14 + (i * 41) % 88, (i % 3 === 0 ? 1.8 : 1.1), 0, Math.PI * 2); ctx.fill();
-      }
-      // Sparkling Dec 2 Drone Light Show holiday tree!
-      const dx = ((W * 0.42 - scrollX * 0.045) % W + W) % W;
-      const pts = [
-        [0,-6,"#ffc629"],
-        [-10,10,"#22c55e"],[10,10,"#22c55e"],
-        [-20,24,"#4ade80"],[0,24,"#ef4444"],[20,24,"#4ade80"],
-        [-30,38,"#22c55e"],[-10,38,"#38bdf8"],[10,38,"#f472b6"],[30,38,"#22c55e"],
-        [-38,52,"#4ade80"],[-14,52,"#ffc629"],[14,52,"#ffc629"],[38,52,"#4ade80"],
-        [-5,64,"#b45309"],[5,64,"#b45309"],
-      ];
-      for (const [ox, oy, c] of pts) {
-        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(dx + ox, 36 + oy, 3.2, 0, Math.PI * 2); ctx.fill();
-      }
-    } else {
-      for (const c of clouds) {
-        ctx.save(); ctx.translate(c.x, c.y); ctx.scale(c.s, c.s);
-        ctx.fillStyle = "rgba(255,255,255,0.92)";
-        ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.arc(16, -7, 20, 0, Math.PI * 2); ctx.arc(36, -1, 15, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-      }
+    for (const c of clouds) {
+      ctx.save(); ctx.translate(c.x, c.y); ctx.scale(c.s, c.s);
+      ctx.fillStyle = lm.id === "carroll" ? "rgba(255,220,210,0.55)" : "rgba(255,255,255,0.88)";
+      ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.arc(16, -7, 20, 0, Math.PI * 2); ctx.arc(36, -1, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     }
 
-    // Subtle distant horizon ridge for depth
-    const ridgeOff = -(scrollX * 0.08) % 420;
-    ctx.fillStyle = night ? "rgba(30,41,59,0.5)" : lm.id === "hershey" ? "rgba(196,181,253,0.45)" : lm.id === "rehoboth" ? "rgba(14,165,233,0.22)" : "rgba(71,85,105,0.16)";
-    ctx.beginPath();
-    ctx.moveTo(0, groundY);
-    for (let x = ridgeOff - 420; x < W + 420; x += 210) {
-      ctx.quadraticCurveTo(x + 105, groundY - 120, x + 210, groundY - 46);
-    }
-    ctx.lineTo(W, groundY); ctx.closePath(); ctx.fill();
-
-    // Main iconic landmark parallax layer!
-    const tileW = 460;
+    const tileW = 480;
     const off = -(scrollX * 0.22) % tileW;
     for (let x = off - tileW; x < W + tileW; x += tileW) {
       if (lm.id === "baker") {
-        // Culler Lake shimmering water
-        ctx.fillStyle = "#38bdf8"; ctx.fillRect(x, groundY - 22, tileW, 22);
-        ctx.fillStyle = "rgba(255,255,255,0.45)";
-        ctx.fillRect(x + 30, groundY - 14, 48, 3); ctx.fillRect(x + 180, groundY - 9, 64, 3); ctx.fillRect(x + 340, groundY - 15, 42, 3);
+        // Inspired by Fall_in_Baker_Park_2: lush autumn foliage framing calm reflective stream + distant spire + low arched bridge!
+        // Distant sunlit lawn & autumn hillside
+        ctx.fillStyle = "#65a30d"; ctx.fillRect(x, groundY - 38, tileW, 14);
+        // Mirror-calm Baker Park creek water
+        const wg = ctx.createLinearGradient(0, groundY - 26, 0, groundY);
+        wg.addColorStop(0, "#7ab3d4"); wg.addColorStop(1, "#3f6212");
+        ctx.fillStyle = wg; ctx.fillRect(x, groundY - 26, tileW, 26);
 
-        // Joseph Dill Baker Memorial Carillon Stone Bell Tower
-        ctx.fillStyle = "#d6d3d1"; ctx.strokeStyle = "#44403c"; ctx.lineWidth = 2;
-        ctx.fillRect(x + 48, groundY - 148, 42, 148); ctx.strokeRect(x + 48, groundY - 148, 42, 148);
-        // Stone blocks texture lines
-        ctx.strokeStyle = "rgba(68,64,60,0.35)"; ctx.lineWidth = 1;
-        for (let by = groundY - 134; by < groundY - 10; by += 14) { ctx.beginPath(); ctx.moveTo(x + 48, by); ctx.lineTo(x + 90, by); ctx.stroke(); }
-        // Stepped stone cornice & copper spire cap
-        ctx.fillStyle = "#a8a29e"; ctx.strokeStyle = "#44403c"; ctx.lineWidth = 2;
-        ctx.fillRect(x + 42, groundY - 156, 54, 10); ctx.strokeRect(x + 42, groundY - 156, 54, 10);
-        ctx.fillStyle = "#0f766e"; ctx.beginPath(); ctx.moveTo(x + 46, groundY - 156); ctx.lineTo(x + 69, groundY - 178); ctx.lineTo(x + 92, groundY - 156); ctx.closePath(); ctx.fill(); ctx.stroke();
-        // Arched belfry windows + hanging bronze bell!
-        ctx.fillStyle = "#1c1917";
-        for (const wx of [61, 77]) { ctx.beginPath(); ctx.arc(x + wx, groundY - 122, 5, Math.PI, 0); ctx.fillRect(x + wx - 5, groundY - 122, 10, 22); ctx.fill(); }
-        ctx.fillStyle = "#d97706"; ctx.beginPath(); ctx.arc(x + 69, groundY - 114, 4, 0, Math.PI * 2); ctx.fill();
+        // Distant church spire reflecting straight down into the water!
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(x + 286, groundY - 82, 16, 44);
+        ctx.beginPath(); ctx.moveTo(x + 284, groundY - 82); ctx.lineTo(x + 294, groundY - 146); ctx.lineTo(x + 304, groundY - 82); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "rgba(51,65,85,0.45)";
+        ctx.beginPath(); ctx.moveTo(x + 289, groundY - 24); ctx.lineTo(x + 294, groundY - 2); ctx.lineTo(x + 299, groundY - 24); ctx.closePath(); ctx.fill();
+        // Low pale-stone pedestrian bridge beside spire
+        ctx.fillStyle = "#d6d3d1"; ctx.strokeStyle = "#57534e"; ctx.lineWidth = 1.6;
+        ctx.fillRect(x + 230, groundY - 40, 88, 14); ctx.strokeRect(x + 230, groundY - 40, 88, 14);
+        ctx.fillStyle = "#bae6fd"; ctx.beginPath(); ctx.arc(x + 274, groundY - 26, 16, Math.PI, 0); ctx.fill();
 
-        // Iconic Red Wooden Covered Bridge with white cross-bracing & gable roof!
-        ctx.fillStyle = "#78716c"; ctx.fillRect(x + 150, groundY - 26, 20, 26); ctx.fillRect(x + 280, groundY - 26, 20, 26);
-        ctx.fillStyle = "#b91c1c"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.2;
-        ctx.fillRect(x + 158, groundY - 76, 134, 52); ctx.strokeRect(x + 158, groundY - 76, 134, 52);
-        // White board framing & dark arched entry portal
-        ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 2;
-        ctx.strokeRect(x + 166, groundY - 70, 118, 40);
-        ctx.fillStyle = "#1e293b"; ctx.fillRect(x + 196, groundY - 54, 58, 30);
-        // Gable roof
-        ctx.fillStyle = "#57534e"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(x + 144, groundY - 74); ctx.lineTo(x + 225, groundY - 104); ctx.lineTo(x + 306, groundY - 74); ctx.closePath(); ctx.fill(); ctx.stroke();
-
-        // Suspension Swinging Bridge cables + weeping willow tree
-        ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
-        ctx.fillStyle = "#475569"; ctx.fillRect(x + 332, groundY - 62, 6, 62); ctx.fillRect(x + 412, groundY - 62, 6, 62);
-        ctx.beginPath(); ctx.moveTo(x + 335, groundY - 58); ctx.quadraticCurveTo(x + 375, groundY - 26, x + 415, groundY - 58); ctx.stroke();
-        ctx.fillStyle = "#16a34a";
-        ctx.beginPath(); ctx.arc(x + 432, groundY - 52, 30, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#15803d"; ctx.beginPath(); ctx.arc(x + 416, groundY - 40, 22, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#78350f"; ctx.fillRect(x + 428, groundY - 26, 8, 26);
+        // Rich autumn trees (green, fiery orange, golden yellow, crimson!)
+        drawFallTree(x + 56, groundY - 30, 82, [[0,-20,28,"#4d7c0f"],[-22,-6,24,"#65a30d"],[22,-10,22,"#15803d"],[-6,-38,20,"#84cc16"]]);
+        drawFallTree(x + 158, groundY - 28, 86, [[0,-16,28,"#ea580c"],[-20,0,22,"#d97706"],[20,-4,24,"#f59e0b"],[0,-38,20,"#c2410c"]]);
+        drawFallTree(x + 392, groundY - 28, 80, [[0,-16,28,"#eab308"],[-22,-2,22,"#facc15"],[22,-6,24,"#65a30d"],[4,-36,20,"#dc2626"]]);
+        // Warm autumn reflections shimmering on water
+        ctx.globalAlpha = alpha * 0.32;
+        ctx.fillStyle = "#f59e0b"; ctx.fillRect(x + 132, groundY - 22, 52, 18);
+        ctx.fillStyle = "#eab308"; ctx.fillRect(x + 368, groundY - 22, 48, 18);
+        ctx.globalAlpha = alpha;
 
       } else if (lm.id === "downtown") {
-        // Iconic Downtown Frederick "Clustered Spires" rising behind Market Street brick rowhouses!
-        const spires = [
-          [78,  168, "#1e293b", "#0f766e"],
-          [148, 186, "#475569", "#115e59"],
-          [224, 152, "#334155", "#334155"],
-          [322, 174, "#1f2937", "#065f46"],
-          [392, 146, "#475569", "#475569"],
-        ];
-        for (const [sx, sh, bodyCol, roofCol] of spires) {
-          ctx.fillStyle = bodyCol; ctx.fillRect(x + sx - 13, groundY - sh * 0.58, 26, sh * 0.58);
-          ctx.fillStyle = roofCol;
-          ctx.beginPath(); ctx.moveTo(x + sx - 16, groundY - sh * 0.58); ctx.lineTo(x + sx, groundY - sh); ctx.lineTo(x + sx + 16, groundY - sh * 0.58); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(x + sx, groundY - sh); ctx.lineTo(x + sx, groundY - sh - 10); ctx.moveTo(x + sx - 4, groundY - sh - 6); ctx.lineTo(x + sx + 4, groundY - sh - 6); ctx.stroke();
-        }
-        // Detailed brick Market St storefronts with awnings & glowing windows!
-        const shops = [
-          [10,  76, 86, "#9a3412", "#dc2626"],
-          [88,  92, 92, "#b45309", "#16a34a"],
-          [182, 82, 84, "#7c2d12", "#2563eb"],
-          [268, 96, 88, "#9f1239", "#d97706"],
-          [358, 86, 88, "#92400e", "#0d9488"],
-        ];
-        for (const [bx, bw, bh, brick, awning] of shops) {
-          ctx.fillStyle = brick; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
-          ctx.fillRect(x + bx, groundY - bh, bw, bh); ctx.strokeRect(x + bx, groundY - bh, bw, bh);
-          // Roof cornice
-          ctx.fillStyle = "#1c1917"; ctx.fillRect(x + bx - 3, groundY - bh - 5, bw + 6, 7);
-          // Lit windows
-          ctx.fillStyle = "#fef08a";
-          for (let wy = groundY - bh + 14; wy < groundY - 36; wy += 24) {
-            for (let wx = bx + 12; wx < bx + bw - 14; wx += 26) {
-              ctx.fillRect(x + wx, wy, 13, 15);
-            }
+        // Inspired by images.jpeg: iconic red-brick corner building + bright SKY-BLUE side mural with white birds & sunflowers + ornate cream cornice!
+        // Neighboring tan-cream historic building on left
+        ctx.fillStyle = "#d6d0c4"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 28, groundY - 148, 82, 148); ctx.strokeRect(x + 28, groundY - 148, 82, 148);
+        ctx.fillStyle = "#e7e5e4"; ctx.fillRect(x + 22, groundY - 156, 94, 10); ctx.strokeRect(x + 22, groundY - 156, 94, 10);
+        ctx.fillStyle = "#334155";
+        for (const wy of [groundY - 128, groundY - 82]) for (const wx of [42, 74]) ctx.fillRect(x + wx, wy, 16, 28);
+
+        // Red-brick corner facade
+        ctx.fillStyle = "#9f2a2b"; ctx.fillRect(x + 110, groundY - 166, 96, 166); ctx.strokeRect(x + 110, groundY - 166, 96, 166);
+        // Cream storefront doorway & bracketed windows
+        ctx.fillStyle = "#fef3c7"; ctx.fillRect(x + 122, groundY - 48, 72, 48); ctx.strokeRect(x + 122, groundY - 48, 72, 48);
+        ctx.fillStyle = "#cbd5e1"; ctx.fillRect(x + 130, groundY - 40, 24, 34); ctx.fillRect(x + 162, groundY - 40, 24, 34);
+        for (const wy of [groundY - 142, groundY - 98]) {
+          for (const wx of [122, 154, 180]) {
+            ctx.fillStyle = "#fef3c7"; ctx.fillRect(x + wx - 2, wy - 5, 20, 6);
+            ctx.fillStyle = "#475569"; ctx.fillRect(x + wx, wy, 16, 26);
           }
-          // Striped shop awning
-          ctx.fillStyle = awning; ctx.fillRect(x + bx + 4, groundY - 32, bw - 8, 12);
-          ctx.fillStyle = "rgba(255,255,255,0.65)";
-          for (let ax = bx + 12; ax < bx + bw - 12; ax += 16) ctx.fillRect(x + ax, groundY - 32, 6, 12);
-        }
-        // Overhead Market St Edison string lights!
-        ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.moveTo(x + 12, groundY - 82); ctx.quadraticCurveTo(x + 230, groundY - 62, x + 448, groundY - 80); ctx.stroke();
-        ctx.fillStyle = "#fef08a";
-        for (let i = 0; i < 11; i++) {
-          const lx = x + 36 + i * 38;
-          ctx.beginPath(); ctx.arc(lx, groundY - 72 + Math.sin(i * 0.6) * 4, 3, 0, Math.PI * 2); ctx.fill();
         }
 
+        // ICONIC BRIGHT SKY-BLUE MURAL WALL with white soaring birds & yellow sunflowers!
+        ctx.fillStyle = "#0ea5e9"; ctx.fillRect(x + 206, groundY - 166, 164, 166); ctx.strokeRect(x + 206, groundY - 166, 164, 166);
+        // Ornate gold-cream rooftop cornice spanning both walls
+        ctx.fillStyle = "#e7d3a3"; ctx.fillRect(x + 104, groundY - 178, 272, 13); ctx.strokeRect(x + 104, groundY - 178, 272, 13);
+        // Tall mural-wall windows
+        ctx.fillStyle = "#f1f5f9"; ctx.strokeStyle = "#fef3c7"; ctx.lineWidth = 2;
+        for (const wy of [groundY - 142, groundY - 98, groundY - 48]) {
+          for (const wx of [224, 294, 336]) {
+            ctx.fillStyle = "#64748b"; ctx.fillRect(x + wx, wy, 16, 28); ctx.strokeRect(x + wx, wy, 16, 28);
+          }
+        }
+        // Mural floral bouquet & bright sunflowers + pink/purple blooms + white doves!
+        ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x + 264, groundY - 20); ctx.lineTo(x + 256, groundY - 96); ctx.moveTo(x + 264, groundY - 20); ctx.lineTo(x + 282, groundY - 90); ctx.stroke();
+        ctx.fillStyle = "#facc15";
+        for (const [fx, fy, r] of [[248, -110, 9], [282, -104, 8], [238, -62, 7], [312, -82, 8]]) {
+          ctx.beginPath(); ctx.arc(x + fx, groundY + fy, r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = "#ec4899"; ctx.beginPath(); ctx.arc(x + 264, groundY - 118, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        for (const [bx, by] of [[216, -124], [322, -138], [352, -70], [268, -60]]) {
+          ctx.beginPath(); ctx.ellipse(x + bx, groundY + by, 8, 4.5, -0.4, 0, Math.PI * 2); ctx.fill();
+        }
+        // Low brick shop on right
+        ctx.fillStyle = "#c2410c"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 370, groundY - 82, 90, 82); ctx.strokeRect(x + 370, groundY - 82, 90, 82);
+        ctx.fillStyle = "#475569"; ctx.fillRect(x + 366, groundY - 96, 98, 15);
+        // Bare branching street tree silhouette
+        ctx.strokeStyle = "#44403c"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x + 48, groundY); ctx.lineTo(x + 48, groundY - 68); ctx.moveTo(x + 48, groundY - 46); ctx.lineTo(x + 32, groundY - 68); ctx.moveTo(x + 48, groundY - 52); ctx.lineTo(x + 66, groundY - 72); ctx.stroke();
+
       } else if (lm.id === "carroll") {
-        // Distant brick creekside buildings
-        ctx.fillStyle = "#9a3412"; ctx.fillRect(x + 10, groundY - 110, 88, 78);
-        ctx.fillStyle = "#7c2d12"; ctx.fillRect(x + 360, groundY - 100, 90, 68);
+        // Inspired by 170_3_26416_jpeg: twilight dusk sky, brick creekside promenade, curved stone arch bridge with colorful sunburst medallion, purple/gold lamp banners, and cascading tiered stone waterfall fountain!
+        // Distant brick building & lush trees
+        ctx.fillStyle = "#9a3412"; ctx.fillRect(x + 18, groundY - 102, 74, 62);
+        ctx.fillStyle = "#166534"; ctx.fillRect(x + 18, groundY - 114, 74, 14);
+        ctx.fillStyle = "#b45309"; ctx.fillRect(x + 356, groundY - 134, 82, 94);
         ctx.fillStyle = "#fde68a";
-        for (const wx of [24, 48, 72, 376, 404, 428]) ctx.fillRect(x + wx, groundY - 94, 10, 14);
-        // Shimmering Carroll Creek canal water
-        const cg = ctx.createLinearGradient(0, groundY - 34, 0, groundY);
-        cg.addColorStop(0, "#0284c7"); cg.addColorStop(1, "#0369a1");
-        ctx.fillStyle = cg; ctx.fillRect(x, groundY - 34, tileW, 34);
-        // Stone promenade parapet wall behind water
-        ctx.fillStyle = "#94a3b8"; ctx.fillRect(x, groundY - 40, tileW, 7);
-        // Arched stone Carroll Creek pedestrian bridge with wrought-iron railings
-        ctx.fillStyle = "#b45309"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
-        ctx.fillRect(x + 90, groundY - 74, 168, 42); ctx.strokeRect(x + 90, groundY - 74, 168, 42);
-        ctx.fillStyle = "#ffd8a8";
-        ctx.beginPath(); ctx.arc(x + 174, groundY - 32, 42, Math.PI, 0); ctx.fill(); ctx.stroke();
-        // Railing posts
-        ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(x + 90, groundY - 84); ctx.lineTo(x + 258, groundY - 84); ctx.stroke();
-        for (let px = 98; px <= 250; px += 19) { ctx.beginPath(); ctx.moveTo(x + px, groundY - 84); ctx.lineTo(x + px, groundY - 74); ctx.stroke(); }
-        // Lit Sailing Through the Winter Solstice boats + water reflections!
-        for (const [bx, s1, s2] of [[304, "#ef4444", "#22c55e"], [388, "#38bdf8", "#facc15"]]) {
-          ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
-          ctx.fillRect(x + bx, groundY - 38, 56, 12); ctx.strokeRect(x + bx, groundY - 38, 56, 12);
-          ctx.fillStyle = s1; ctx.beginPath(); ctx.moveTo(x + bx + 28, groundY - 92); ctx.lineTo(x + bx + 54, groundY - 38); ctx.lineTo(x + bx + 28, groundY - 38); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = s2; ctx.beginPath(); ctx.moveTo(x + bx + 24, groundY - 78); ctx.lineTo(x + bx + 2, groundY - 38); ctx.lineTo(x + bx + 24, groundY - 38); ctx.closePath(); ctx.fill();
-          // Vertical glowing reflection in water
-          ctx.globalAlpha = alpha * 0.42;
-          ctx.fillStyle = s1; ctx.fillRect(x + bx + 28, groundY - 26, 20, 22);
-          ctx.fillStyle = s2; ctx.fillRect(x + bx + 6, groundY - 26, 18, 22);
-          ctx.globalAlpha = alpha;
-          // Fairy lights along hull
-          ctx.fillStyle = "#fef08a";
-          for (const lx of [8, 22, 36, 48]) { ctx.beginPath(); ctx.arc(x + bx + lx, groundY - 33, 2.5, 0, Math.PI * 2); ctx.fill(); }
+        for (const wx of [370, 394, 416]) for (const wy of [groundY - 118, groundY - 92]) ctx.fillRect(x + wx, wy, 10, 14);
+        ctx.fillStyle = "#15803d"; ctx.beginPath(); ctx.arc(x + 130, groundY - 78, 34, 0, Math.PI * 2); ctx.fill();
+
+        // Calm dusk creek water
+        const cg = ctx.createLinearGradient(0, groundY - 42, 0, groundY);
+        cg.addColorStop(0, "#64748b"); cg.addColorStop(1, "#334155");
+        ctx.fillStyle = cg; ctx.fillRect(x, groundY - 42, tileW, 42);
+
+        // Iconic curved stone double-arch bridge with colorful ceramic sunburst medallion!
+        ctx.fillStyle = "#a8a29e"; ctx.strokeStyle = "#44403c"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x + 150, groundY - 42); ctx.quadraticCurveTo(x + 236, groundY - 104, x + 322, groundY - 42); ctx.lineTo(x + 322, groundY - 38); ctx.lineTo(x + 150, groundY - 38); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#7b8eb8";
+        ctx.beginPath(); ctx.arc(x + 200, groundY - 40, 26, Math.PI, 0); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 272, groundY - 40, 26, Math.PI, 0); ctx.fill();
+        // Colorful sunburst ceramic medallion in center of bridge!
+        ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.arc(x + 236, groundY - 68, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(x + 236, groundY - 68, 5, 0, Math.PI * 2); ctx.fill();
+
+        // Tiered cascading circular fountain waterfall in the creek!
+        ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(x + 408, groundY - 32, 46, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#cbd5e1";
+        ctx.beginPath(); ctx.ellipse(x + 408, groundY - 18, 60, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Cascading silky white water lines
+        ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 2.5;
+        for (let wx = 368; wx <= 448; wx += 10) { ctx.beginPath(); ctx.moveTo(x + wx, groundY - 26); ctx.lineTo(x + wx - 4, groundY - 8); ctx.stroke(); }
+
+        // Glowing Victorian lamps with purple & gold Frederick banners!
+        for (const lx of [84, 344]) {
+          ctx.fillStyle = "#1e293b"; ctx.fillRect(x + lx - 3, groundY - 122, 6, 84);
+          ctx.fillStyle = "#a855f7"; ctx.fillRect(x + lx - 14, groundY - 98, 10, 22);
+          ctx.fillStyle = "#facc15"; ctx.fillRect(x + lx + 4, groundY - 98, 10, 22);
+          ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(x + lx, groundY - 126, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(253,224,71,0.32)"; ctx.fillRect(x + lx - 5, groundY - 38, 10, 32);
         }
 
       } else if (lm.id === "wilmington") {
-        // Christina River water
-        ctx.fillStyle = "#0e7490"; ctx.fillRect(x, groundY - 32, tileW, 32);
-        // Modern Wilmington Riverfront glass skyline
-        const towers = [
-          [20,  46, 108, "#0f172a"],
-          [72,  58, 152, "#1e293b"],
-          [138, 44, 124, "#0f172a"],
-          [190, 52, 86,  "#1e293b"],
-        ];
-        for (const [tx, tw, th, col] of towers) {
-          ctx.fillStyle = col; ctx.fillRect(x + tx, groundY - th, tw, th - 32);
-          ctx.fillStyle = "#38bdf8";
-          for (let wy = groundY - th + 12; wy < groundY - 40; wy += 13) {
-            ctx.fillRect(x + tx + 6, wy, tw - 12, 4);
-          }
-          // Subtle red aviation beacon
-          ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(x + tx + tw / 2, groundY - th - 3, 2.5, 0, Math.PI * 2); ctx.fill();
+        // Inspired by images_(1).jpeg: bright sunny sky, wide Christina River, modern glass/concrete Wilmington skyline, teal-blue metal boardwalk railing & black double-globe lamppost with navy RIVERFRONT banner!
+        // Distant Christina River
+        ctx.fillStyle = "#7ea6c4"; ctx.fillRect(x, groundY - 52, tileW, 30);
+        ctx.fillStyle = "rgba(255,255,255,0.38)";
+        for (const wx of [40, 180, 330]) ctx.fillRect(x + wx, groundY - 40, 62, 2.5);
+
+        // Modern Wilmington Riverfront skyline across the river
+        ctx.fillStyle = "#64748b"; ctx.fillRect(x + 216, groundY - 94, 48, 42);
+        ctx.fillStyle = "#475569"; ctx.fillRect(x + 276, groundY - 112, 64, 60);
+        ctx.fillStyle = "#94a3b8"; ctx.fillRect(x + 280, groundY - 106, 56, 46);
+        // Distinctive sloped-roof glass tower on the right
+        ctx.fillStyle = "#64748b";
+        ctx.beginPath(); ctx.moveTo(x + 356, groundY - 52); ctx.lineTo(x + 356, groundY - 122); ctx.lineTo(x + 382, groundY - 134); ctx.lineTo(x + 408, groundY - 122); ctx.lineTo(x + 408, groundY - 52); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#bae6fd";
+        for (let wy = groundY - 114; wy < groundY - 62; wy += 12) ctx.fillRect(x + 362, wy, 40, 4);
+        // Lush leafy green riverside tree cluster on left
+        ctx.fillStyle = "#4d7c0f"; ctx.beginPath(); ctx.arc(x + 56, groundY - 78, 48, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#65a30d"; ctx.beginPath(); ctx.arc(x + 98, groundY - 62, 38, 0, Math.PI * 2); ctx.fill();
+
+        // Iconic TEAL-BLUE metal grid railing bordering the boardwalk!
+        ctx.fillStyle = "rgba(14,165,233,0.18)"; ctx.fillRect(x, groundY - 26, tileW, 26);
+        ctx.strokeStyle = "#0891b2"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x, groundY - 26); ctx.lineTo(x + tileW, groundY - 26); ctx.stroke();
+        ctx.lineWidth = 2;
+        for (let rx = 0; rx < tileW; rx += 38) {
+          ctx.beginPath(); ctx.moveTo(x + rx, groundY - 26); ctx.lineTo(x + rx, groundY); ctx.stroke();
         }
-        // Iconic Kalmar Nyckel tall ship moored along the Riverwalk!
-        ctx.fillStyle = "#78350f"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(x + 266, groundY - 46); ctx.lineTo(x + 412, groundY - 46); ctx.lineTo(x + 392, groundY - 22); ctx.lineTo(x + 286, groundY - 22); ctx.closePath(); ctx.fill(); ctx.stroke();
-        // Bowsprit & golden masts + square sails
-        ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.moveTo(x + 412, groundY - 42); ctx.lineTo(x + 448, groundY - 62); ctx.stroke();
-        for (const [mx, mh] of [[304, 118], [342, 138], [378, 110]]) {
-          ctx.beginPath(); ctx.moveTo(x + mx, groundY - 46); ctx.lineTo(x + mx, groundY - mh); ctx.stroke();
-          ctx.fillStyle = "rgba(255,250,235,0.88)";
-          ctx.fillRect(x + mx - 14, groundY - mh + 16, 28, 22);
-          ctx.fillRect(x + mx - 16, groundY - mh + 44, 32, 20);
-        }
+        // Black double-globe lamppost with navy RIVERFRONT vertical banner!
+        ctx.fillStyle = "#18181b"; ctx.fillRect(x + 158, groundY - 148, 6, 128);
+        ctx.fillStyle = "#1e3a8a"; ctx.fillRect(x + 140, groundY - 116, 16, 38);
+        ctx.fillStyle = "#fff"; ctx.font = "800 6px 'DM Sans', sans-serif";
+        ctx.save(); ctx.translate(x + 149, groundY - 96); ctx.rotate(-Math.PI / 2); ctx.textAlign = "center"; ctx.fillText("RIVERFRONT", 0, 2); ctx.restore();
+        ctx.fillStyle = "#fef9c3"; ctx.strokeStyle = "#18181b"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x + 152, groundY - 148, 7, 0, Math.PI * 2); ctx.arc(x + 170, groundY - 148, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
       } else if (lm.id === "rehoboth") {
-        // Atlantic Ocean with rolling white-capped waves & golden sand!
-        ctx.fillStyle = "#0284c7"; ctx.fillRect(x, groundY - 42, tileW, 42);
-        ctx.fillStyle = "rgba(255,255,255,0.55)";
-        for (const wx of [20, 120, 260, 380]) { ctx.fillRect(x + wx, groundY - 34, 42, 3); }
-        ctx.fillStyle = "#fde68a"; ctx.fillRect(x, groundY - 18, tileW, 18);
+        // Inspired by images_(2).jpeg: sunny blue sky, wide boardwalk, classic shops with red shingled sloped awnings, white storefront with teal trim, and towering iconic cursive orange "Dolle's SALT WATER TAFFY" rooftop sign!
+        // Background tall condo/beach buildings
+        ctx.fillStyle = "#e2e8f0"; ctx.fillRect(x + 286, groundY - 150, 152, 150);
+        ctx.fillStyle = "#0ea5e9";
+        for (let wy = groundY - 138; wy < groundY - 68; wy += 24) for (const wx of [302, 344, 386]) ctx.fillRect(x + wx, wy, 26, 14);
 
-        // Classic White Rehoboth Bandstand Pavilion!
-        ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
-        ctx.fillRect(x + 48, groundY - 70, 96, 52); ctx.strokeRect(x + 48, groundY - 70, 96, 52);
-        ctx.fillStyle = "#0369a1"; ctx.beginPath(); ctx.moveTo(x + 32, groundY - 68); ctx.lineTo(x + 96, groundY - 108); ctx.lineTo(x + 160, groundY - 68); ctx.closePath(); ctx.fill(); ctx.stroke();
-        // Bandstand sign & pillars
-        ctx.fillStyle = "#fbbf24"; ctx.fillRect(x + 62, groundY - 62, 68, 15);
-        ctx.fillStyle = "#1e293b"; ctx.font = "800 8px 'DM Sans', sans-serif"; ctx.textAlign = "center";
-        ctx.fillText("BANDSTAND", x + 96, groundY - 51);
-        ctx.fillStyle = "#e2e8f0";
-        for (const px of [58, 82, 110, 134]) ctx.fillRect(x + px, groundY - 44, 5, 26);
+        // Left classic boardwalk shop with dark wood shingle sloped awning
+        ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 12, groundY - 82, 134, 82); ctx.strokeRect(x + 12, groundY - 82, 134, 82);
+        ctx.fillStyle = "#78350f";
+        ctx.beginPath(); ctx.moveTo(x + 4, groundY - 78); ctx.lineTo(x + 26, groundY - 108); ctx.lineTo(x + 148, groundY - 108); ctx.lineTo(x + 156, groundY - 78); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Teal awning windows
+        ctx.fillStyle = "#0284c7"; ctx.fillRect(x + 24, groundY - 62, 110, 44);
 
-        // Striped umbrellas along the sand
-        for (const [ux, col] of [[218, "#ef4444"], [286, "#06b6d4"]]) {
-          ctx.strokeStyle = "#78350f"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + ux, groundY - 50); ctx.lineTo(x + ux, groundY - 14); ctx.stroke();
-          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + ux, groundY - 50, 26, Math.PI, 0); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(x + ux, groundY - 76); ctx.lineTo(x + ux - 10, groundY - 50); ctx.lineTo(x + ux + 10, groundY - 50); ctx.closePath(); ctx.fill();
-        }
-        // Distant Funland-style Ferris Wheel!
-        ctx.strokeStyle = "#f43f5e"; ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.arc(x + 382, groundY - 78, 52, 0, Math.PI * 2); ctx.stroke();
-        for (let a = 0; a < 10; a++) {
-          const ang = a * (Math.PI / 5) + scrollX * 0.006;
-          ctx.beginPath(); ctx.moveTo(x + 382, groundY - 78); ctx.lineTo(x + 382 + Math.cos(ang)*52, groundY - 78 + Math.sin(ang)*52); ctx.stroke();
-        }
+        // Terracotta red-roofed tower shop
+        ctx.fillStyle = "#fef3c7"; ctx.fillRect(x + 148, groundY - 108, 108, 108); ctx.strokeRect(x + 148, groundY - 108, 108, 108);
+        ctx.fillStyle = "#c2410c";
+        ctx.beginPath(); ctx.moveTo(x + 140, groundY - 106); ctx.lineTo(x + 178, groundY - 140); ctx.lineTo(x + 226, groundY - 140); ctx.lineTo(x + 262, groundY - 106); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#db2777"; ctx.fillRect(x + 154, groundY - 78, 96, 18);
+
+        // White Dolle's building with bright teal fascia trim!
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(x + 256, groundY - 114, 154, 114); ctx.strokeRect(x + 256, groundY - 114, 154, 114);
+        ctx.fillStyle = "#06b6d4"; ctx.fillRect(x + 252, groundY - 118, 162, 14);
+        ctx.fillStyle = "#0284c7"; ctx.fillRect(x + 272, groundY - 64, 122, 10);
+
+        // ICONIC TOWERING ORANGE "Dolle's" ROOFTOP NEON SIGN!
+        ctx.save();
+        ctx.strokeStyle = "#14121d"; ctx.lineWidth = 4;
+        ctx.font = "italic 900 32px Georgia, serif"; ctx.textAlign = "center";
+        ctx.strokeText("Dolle's", x + 332, groundY - 142);
+        ctx.fillStyle = "#f97316"; ctx.fillText("Dolle's", x + 332, groundY - 142);
+        ctx.font = "800 8.5px 'DM Sans', sans-serif";
+        ctx.fillStyle = "#ea580c"; ctx.fillText("SALT WATER TAFFY", x + 332, groundY - 127);
+        ctx.restore();
 
       } else if (lm.id === "gettysburg") {
-        // Golden-hour rolling meadows
-        ctx.fillStyle = "#94a978"; ctx.beginPath(); ctx.ellipse(x + 120, groundY, 210, 56, 0, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = "#a3b18a"; ctx.beginPath(); ctx.ellipse(x + 350, groundY, 180, 46, 0, Math.PI, 0); ctx.fill();
+        // Inspired by images_(3).jpeg: crisp blue sky, grassy battlefield berm, low pale granite balustrade terrace wall, lush green tree cluster, and towering slender limestone Obelisk Monument!
+        // Distant gently rolling green battlefield lawn
+        ctx.fillStyle = "#65a30d"; ctx.fillRect(x, groundY - 26, tileW, 26);
+        // Dark green mature tree cluster right of monument
+        ctx.fillStyle = "#166534"; ctx.beginPath(); ctx.arc(x + 314, groundY - 56, 36, 0, Math.PI * 2); ctx.arc(x + 360, groundY - 46, 30, 0, Math.PI * 2); ctx.arc(x + 278, groundY - 40, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#14532d"; ctx.beginPath(); ctx.arc(x + 332, groundY - 38, 24, 0, Math.PI * 2); ctx.fill();
 
-        // Iconic State of Pennsylvania Monument (rotunda + classical arches + dome + golden Victory statue!)
-        ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
-        ctx.fillRect(x + 148, groundY - 88, 96, 88); ctx.strokeRect(x + 148, groundY - 88, 96, 88);
-        // Upper colonnade drum
-        ctx.fillRect(x + 162, groundY - 108, 68, 20); ctx.strokeRect(x + 162, groundY - 108, 68, 20);
-        // Dome + golden statue
-        ctx.fillStyle = "#94a3b8"; ctx.beginPath(); ctx.arc(x + 196, groundY - 108, 34, Math.PI, 0); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#eab308"; ctx.fillRect(x + 192, groundY - 162, 8, 20);
-        ctx.beginPath(); ctx.arc(x + 196, groundY - 165, 5, 0, Math.PI * 2); ctx.fill();
-        // Classical arches
-        ctx.fillStyle = "#334155";
-        for (const ax of [166, 196, 226]) { ctx.beginPath(); ctx.arc(x + ax, groundY - 46, 10, Math.PI, 0); ctx.fillRect(x + ax - 10, groundY - 46, 20, 46); ctx.fill(); }
+        // Low pale-stone balustrade terrace wall framing the obelisk
+        ctx.fillStyle = "#f1f5f9"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.8;
+        ctx.fillRect(x + 62, groundY - 34, 174, 18); ctx.strokeRect(x + 62, groundY - 34, 174, 18);
+        ctx.fillStyle = "#cbd5e1";
+        for (let px = 72; px <= 222; px += 18) ctx.fillRect(x + px, groundY - 30, 6, 10);
 
-        // Iconic wooden split-rail battlefield fence + distant observation tower
-        ctx.strokeStyle = "#78350f"; ctx.lineWidth = 3.5;
+        // Granite pedestal base with dark bronze plaque
+        ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 122, groundY - 68, 54, 52); ctx.strokeRect(x + 122, groundY - 68, 54, 52);
+        ctx.fillStyle = "#44403c"; ctx.fillRect(x + 132, groundY - 56, 34, 22);
+        // Tapered tall pale-limestone Obelisk shaft!
+        ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2;
         ctx.beginPath();
-        for (let fx = 282; fx < 432; fx += 44) {
-          ctx.moveTo(x + fx, groundY - 26); ctx.lineTo(x + fx + 44, groundY - 26);
-          ctx.moveTo(x + fx, groundY - 13); ctx.lineTo(x + fx + 44, groundY - 13);
-          ctx.moveTo(x + fx, groundY - 30); ctx.lineTo(x + fx, groundY);
-        }
-        ctx.stroke();
-        ctx.fillStyle = "#334155"; ctx.fillRect(x + 48, groundY - 118, 12, 118);
-        ctx.fillStyle = "#64748b"; ctx.fillRect(x + 42, groundY - 126, 24, 10);
+        ctx.moveTo(x + 134, groundY - 68);
+        ctx.lineTo(x + 142, groundY - 198);
+        ctx.lineTo(x + 149, groundY - 210);
+        ctx.lineTo(x + 156, groundY - 198);
+        ctx.lineTo(x + 164, groundY - 68);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Sunlight shadow split along center edge of obelisk
+        ctx.fillStyle = "rgba(148,163,184,0.32)";
+        ctx.beginPath(); ctx.moveTo(x + 149, groundY - 210); ctx.lineTo(x + 156, groundY - 198); ctx.lineTo(x + 164, groundY - 68); ctx.lineTo(x + 149, groundY - 68); ctx.closePath(); ctx.fill();
 
       } else {
-        // Hersheypark: White sooperdooperLooper loop + Chocolate Candymonium hills + 250-ft Kissing Tower + Giant Wheel!
-        // White vertical coaster loop with truss supports
-        ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(x + 44, groundY); ctx.lineTo(x + 88, groundY - 112); ctx.lineTo(x + 132, groundY); ctx.stroke();
-        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 8;
-        ctx.beginPath(); ctx.arc(x + 88, groundY - 68, 48, 0, Math.PI * 2); ctx.stroke();
+        // Inspired by Hersheypark_Characters_Front+Gate.webp: bright sunny plaza, iconic steel Front Gate canopy with bold "HERSHEYPARK" letters + colorful 7-petal pinwheel logo, distant yellow coaster loop, and waving candy character quartet!
+        // Distant peeking yellow coaster loop on left
+        ctx.strokeStyle = "#eab308"; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(x + 56, groundY - 110, 26, Math.PI * 0.9, Math.PI * 2.1); ctx.stroke();
 
-        // Chocolate-brown Candymonium camelback coaster hill!
-        ctx.strokeStyle = "#5c2f14"; ctx.lineWidth = 8;
-        ctx.beginPath(); ctx.moveTo(x + 128, groundY); ctx.quadraticCurveTo(x + 210, groundY - 140, x + 292, groundY); ctx.stroke();
-        ctx.strokeStyle = "#a16207"; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(x + 128, groundY - 3); ctx.quadraticCurveTo(x + 210, groundY - 143, x + 292, groundY - 3); ctx.stroke();
+        // Dark-steel Front Gate entrance canopy & turnstile lanes
+        ctx.fillStyle = "#52525b"; ctx.strokeStyle = "#18181b"; ctx.lineWidth = 2.5;
+        ctx.fillRect(x + 76, groundY - 98, 336, 18); ctx.strokeRect(x + 76, groundY - 98, 336, 18);
+        ctx.fillStyle = "#3f3f46";
+        for (const px of [96, 186, 296, 386]) ctx.fillRect(x + px, groundY - 80, 12, 80);
+        ctx.fillStyle = "#d4d4d8"; ctx.fillRect(x + 96, groundY - 40, 302, 40);
 
-        // Iconic 250-ft Kissing Tower with observation cabin ring!
-        ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
-        ctx.fillRect(x + 256, groundY - 154, 20, 154); ctx.strokeRect(x + 256, groundY - 154, 20, 154);
-        ctx.fillStyle = "#ec4899"; rr(x + 236, groundY - 126, 60, 22, 6); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#fef08a";
-        for (let wx = 244; wx <= 284; wx += 12) ctx.fillRect(x + wx, groundY - 120, 7, 9);
-        ctx.fillStyle = "#7c3aed"; ctx.beginPath(); ctx.moveTo(x + 242, groundY - 154); ctx.lineTo(x + 266, groundY - 172); ctx.lineTo(x + 290, groundY - 154); ctx.closePath(); ctx.fill();
+        // Colorful 7-petal Hersheypark pinwheel logo left of lettering!
+        const pColors = ["#ec4899","#f97316","#facc15","#22c55e","#06b6d4","#3b82f6","#a855f7"];
+        pColors.forEach((col, i) => {
+          const ang = (i / 7) * Math.PI * 2;
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.ellipse(x + 114 + Math.cos(ang)*10, groundY - 122 + Math.sin(ang)*10, 6.5, 4, ang, 0, Math.PI * 2); ctx.fill();
+        });
+        // Giant bold HERSHEYPARK front gate sign!
+        ctx.save();
+        ctx.fillStyle = "#312e81"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4;
+        ctx.font = "900 32px 'DM Sans', sans-serif"; ctx.textAlign = "left";
+        ctx.strokeText("HERSHEYPARK", x + 136, groundY - 110);
+        ctx.fillText("HERSHEYPARK", x + 136, groundY - 110);
+        ctx.restore();
 
-        // Giant Ferris Wheel with glowing pink/gold gondolas
-        ctx.strokeStyle = "#db2777"; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(x + 382, groundY - 76, 54, 0, Math.PI * 2); ctx.stroke();
-        for (let a = 0; a < 10; a++) {
-          const ang = a * (Math.PI / 5) + scrollX * 0.008;
-          const gx = x + 382 + Math.cos(ang) * 54, gy = groundY - 76 + Math.sin(ang) * 54;
-          ctx.beginPath(); ctx.moveTo(x + 382, groundY - 76); ctx.lineTo(gx, gy); ctx.stroke();
-          ctx.fillStyle = a % 2 === 0 ? "#fde047" : "#38bdf8"; ctx.beginPath(); ctx.arc(gx, gy, 4.5, 0, Math.PI * 2); ctx.fill();
-        }
+        // Cute candy mascot quartet waving out front!
+        // Red Twizzlers, Brown Hershey's Bar, Orange Reese's Cup, Purple Jolly Rancher
+        const drawMascot = (mx, bodyCol, headCol, w, h, shades) => {
+          ctx.fillStyle = "#18181b"; ctx.fillRect(mx - 6, groundY - 16, 4, 16); ctx.fillRect(mx + 2, groundY - 16, 4, 16);
+          ctx.fillStyle = bodyCol; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
+          rr(mx - w / 2, groundY - h - 14, w, h, 5); ctx.fill(); ctx.stroke();
+          if (headCol) { ctx.fillStyle = headCol; ctx.beginPath(); ctx.arc(mx, groundY - h - 14, w * 0.45, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+          ctx.fillStyle = shades ? "#0f172a" : "#ffffff";
+          if (shades) ctx.fillRect(mx - 9, groundY - h - 12, 18, 6);
+          else { ctx.beginPath(); ctx.arc(mx - 5, groundY - h - 4, 2.5, 0, Math.PI * 2); ctx.arc(mx + 5, groundY - h - 4, 2.5, 0, Math.PI * 2); ctx.fill(); }
+        };
+        drawMascot(x + 150, "#dc2626", null, 20, 38, false);
+        drawMascot(x + 206, "#5c2f14", null, 28, 42, false);
+        drawMascot(x + 266, "#f97316", "#78350f", 26, 36, false);
+        drawMascot(x + 324, "#9333ea", null, 26, 30, true);
       }
     }
     ctx.restore();
@@ -630,26 +603,22 @@
     ctx.fillStyle = lm.stripe; ctx.fillRect(0, groundY, W, 6);
     ctx.fillStyle = "#14121d"; ctx.fillRect(0, groundY - 2, W, 3);
     const off = -(scrollX % 76);
-    ctx.fillStyle = "rgba(255,255,255,0.6)";
+    ctx.fillStyle = "rgba(255,255,255,0.58)";
     for (let x = off; x < W; x += 76) { rr(x, groundY + 25, 38, 5, 3); ctx.fill(); }
   }
 
-  // 1 unmistakable, oversized bold comic obstacle per landmark!
   function drawObstacle(o) {
     ctx.save(); ctx.translate(o.x, o.y); ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.8;
-    // Crisp contact shadow on ground
     ctx.fillStyle = "rgba(20,18,29,0.22)";
     ctx.beginPath(); ctx.ellipse(o.w / 2, o.h + 2, o.w * 0.48, 5, 0, 0, Math.PI * 2); ctx.fill();
 
     if (o.kind === "bench") {
-      // Classic wooden park bench with dark iron frame
       ctx.fillStyle = "#1e293b"; ctx.fillRect(8, 22, 7, 20); ctx.fillRect(57, 22, 7, 20);
       ctx.fillStyle = "#b45309";
       rr(2, 20, 68, 9, 3); ctx.fill(); ctx.stroke();
       rr(4, 2, 64, 12, 3); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#d97706"; ctx.fillRect(8, 5, 56, 3);
     } else if (o.kind === "hydrant") {
-      // Bold red Downtown Fire Hydrant
       ctx.fillStyle = "#dc2626";
       rr(8, 12, 22, 36, 4); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.arc(19, 12, 11, Math.PI, 0); ctx.fill(); ctx.stroke();
@@ -659,7 +628,6 @@
       ctx.fillRect(15, 0, 8, 6); ctx.strokeRect(15, 0, 8, 6);
       ctx.fillStyle = "#991b1b"; ctx.fillRect(4, 44, 30, 8); ctx.strokeRect(4, 44, 30, 8);
     } else if (o.kind === "boat") {
-      // Glowing Solstice Sailboat
       ctx.fillStyle = "#ffffff";
       ctx.beginPath(); ctx.moveTo(2, 36); ctx.lineTo(70, 36); ctx.lineTo(58, 52); ctx.lineTo(14, 52); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#ef4444";
@@ -669,13 +637,11 @@
       ctx.fillStyle = "#fde047";
       for (const lx of [20, 36, 52]) { ctx.beginPath(); ctx.arc(lx, 44, 3.2, 0, Math.PI * 2); ctx.fill(); }
     } else if (o.kind === "piling") {
-      // Weathered wooden pier piling wrapped in nautical rope
       ctx.fillStyle = "#78350f"; rr(4, 4, 30, 48, 5); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#d97706"; ctx.fillRect(4, 4, 30, 8); ctx.strokeRect(4, 4, 30, 8);
       ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 4.5;
       ctx.beginPath(); ctx.moveTo(3, 20); ctx.lineTo(35, 24); ctx.moveTo(3, 28); ctx.lineTo(35, 32); ctx.stroke();
     } else if (o.kind === "umbrella") {
-      // Classic red-and-white striped Beach Umbrella
       ctx.strokeStyle = "#78350f"; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.moveTo(31, 24); ctx.lineTo(31, 54); ctx.stroke();
       ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.6;
@@ -684,7 +650,6 @@
       ctx.fillStyle = "#ffffff";
       ctx.beginPath(); ctx.moveTo(31, -2); ctx.lineTo(19, 26); ctx.lineTo(43, 26); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (o.kind === "cannon") {
-      // Gettysburg Civil War Cannon
       ctx.fillStyle = "#334155";
       ctx.beginPath(); ctx.moveTo(6, 12); ctx.lineTo(66, 8); ctx.lineTo(66, 26); ctx.lineTo(6, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#78350f";
@@ -696,7 +661,6 @@
       }
       ctx.fillStyle = "#cbd5e1"; ctx.beginPath(); ctx.arc(30, 29, 4.5, 0, Math.PI * 2); ctx.fill();
     } else {
-      // Giant sparkling silver Hershey's Kiss with white plume!
       ctx.fillStyle = "#ffffff";
       ctx.beginPath(); ctx.moveTo(24, 12); ctx.quadraticCurveTo(42, 0, 46, 8); ctx.lineTo(28, 16); ctx.closePath(); ctx.fill(); ctx.stroke();
       const fg = ctx.createLinearGradient(0, 12, 48, 52);
@@ -709,7 +673,7 @@
     ctx.restore();
   }
 
-  function drawPlayer(nowSec) {
+  function drawPlayer() {
     const pedalBob = running && player.onGround ? Math.sin(pedalAngle * 2) * 3.5 : 0;
     const tilt = !player.onGround ? Math.max(-0.24, Math.min(0.20, player.vy * 0.00038)) : Math.sin(pedalAngle) * 0.03;
 
@@ -725,7 +689,6 @@
     ctx.rotate(tilt);
     ctx.scale(1 + player.squash, 1 - player.squash);
 
-    // Spinning wheel spoke arcs
     if (running) {
       ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 2.8;
       for (const wx of [-player.w * 0.30, player.w * 0.28]) {
@@ -741,7 +704,6 @@
       ctx.drawImage(bikeImg, -player.w / 2, -player.h / 2, player.w, player.h);
     }
 
-    // Active rotating crankset & pedals
     const crankX = -player.w * 0.04, crankY = player.h * 0.27, rad = player.w * 0.095;
     const px1 = crankX + Math.cos(pedalAngle) * rad, py1 = crankY + Math.sin(pedalAngle) * rad;
     const px2 = crankX - Math.cos(pedalAngle) * rad, py2 = crankY - Math.sin(pedalAngle) * rad;
@@ -755,15 +717,13 @@
     ctx.restore();
   }
 
-  function render(nowMs) {
+  function render() {
     const lm = curLandmark();
     ctx.save();
     if (shakeTime > 0) {
       const m = shakeTime * 16;
       ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m);
     }
-
-    // Smooth crossfade between previous & current landmark!
     if (transitionAlpha < 1 && prevLandmarkIdx !== landmarkIdx) {
       drawLandmarkLayer(LANDMARKS[prevLandmarkIdx], 1);
       drawLandmarkLayer(lm, transitionAlpha);
@@ -772,7 +732,7 @@
     }
     drawGround(lm);
     for (const o of obstacles) drawObstacle(o);
-    drawPlayer(nowMs * 0.001);
+    drawPlayer();
 
     for (const pt of particles) {
       ctx.save(); ctx.globalAlpha = 1 - pt.age / pt.life;
@@ -799,7 +759,7 @@
     if (!lastTime) lastTime = nowMs;
     const dt = Math.min(0.05, (nowMs - lastTime) * 0.001);
     lastTime = nowMs;
-    step(dt); render(nowMs);
+    step(dt); render();
     rafId = requestAnimationFrame(loop);
   }
 
@@ -848,12 +808,11 @@
     },
     previewLandmark(idx) {
       const i = Math.max(0, Math.min(LANDMARKS.length - 1, idx));
-      score = i * STAGE_SPAN + 10;
-      distance = score;
+      score = i * STAGE_SPAN + 10; distance = score;
       landmarkIdx = i; prevLandmarkIdx = i; transitionAlpha = 1;
-      obstacles = [];
-      spawnObstacle();
+      obstacles = []; spawnObstacle();
       if (obstacles[0]) obstacles[0].x = Math.round(W * 0.62);
+      bannerTimer = 0;
       updateHUD();
     },
   };

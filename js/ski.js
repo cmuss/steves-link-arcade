@@ -34,10 +34,26 @@
 
   let score = 0, bonus = 0, distM = 0, cheers = 0, elapsed = 0;
   let speedY = 195, scrollY = 0, shakeTime = 0;
-  let stridePhase = 0, dustTimer = 0;
+  let stridePhase = 0, dustTimer = 0, quoteTimer = 2.8;
+  let coachBubble = "", coachBubbleTimer = 0;
   let turboEnergy = 1.0, turboActive = 0, stumbleTimer = 0;
   let lastZone = "";
   let bannerText = "", bannerTimer = 0;
+
+  const COACH_QUOTES = [
+    "EYES UP, RELAX YOUR SHOULDERS!",
+    "RUN THE MILE YOU'RE IN!",
+    "TRUST YOUR TRAINING!",
+    "QUICK FEET, STRONG ARMS!",
+    "BREATHE EASY — FIND YOUR RHYTHM!",
+    "STAY TOGETHER, PACK UP!",
+    "DRIVE THOSE ARMS UP THE HILL!",
+    "YOU'RE STRONGER THAN YOU THINK!",
+    "LIGHT ON YOUR FEET!",
+    "ONE STEP AT A TIME — KEEP PUSHING!",
+    "CONFIDENT PACE, FINISH STRONG!",
+    "EMPTY THE TANK AT THE LINE!",
+  ];
 
   const coach = { x: 320, vx: 0, targetX: null, angle: 0 };
   const monster = { active: false, x: 320, y: -120, gap: 235, anim: 0, alertTimer: 0 };
@@ -91,7 +107,12 @@
   }
 
   function addFloater(x, y, text, color = "#fff") {
-    floaters.push({ x, y, text, color, age: 0, life: 0.9 });
+    floaters.push({ x, y, text, color, age: 0, life: 0.95 });
+  }
+
+  function shoutCoaching(custom) {
+    coachBubble = custom || COACH_QUOTES[Math.floor(Math.random() * COACH_QUOTES.length)];
+    coachBubbleTimer = 2.6;
   }
 
   function triggerSprint() {
@@ -102,12 +123,11 @@
     turboEnergy = Math.max(0, turboEnergy - 0.42);
     window.SFX.shield();
     burst(coach.x, getCoachY() + 28, "#ffc629", 10);
-    addFloater(coach.x, getCoachY() - 52, "WHISTLE SPRINT!", "#ffc629");
+    shoutCoaching("KICK IT INTO HIGH GEAR!!");
     if (monster.active) monster.gap = Math.min(285, monster.gap + 56);
     updateHUD();
   }
 
-  // 1 unmistakable hazard per setting: Cone (Field) -> Hurdle (Track) -> Pine Tree (Wooded Trail)!
   function spawnObstacle() {
     const z = curZone();
     const pad = 42;
@@ -124,13 +144,14 @@
   function spawnRunner() {
     const pad = 44;
     const x = pad + Math.random() * Math.max(40, W - pad * 2);
-    const cues = ["PACE!", "KICK!", "STRONG!", "GREAT FORM!"];
+    const cues = ["STRONG STRIDE!", "KEEP PUSHING!", "GREAT FORM!", "STAY TALL!", "TRUST IT!"];
     runners.push({ x, y: H + 76, vy: 42 + Math.random() * 24, cheered: false, cue: cues[Math.floor(Math.random() * cues.length)], phase: Math.random() * 6 });
   }
 
   function resetState() {
     score = 0; bonus = 0; distM = 0; cheers = 0; elapsed = 0;
     speedY = 195; scrollY = 0; shakeTime = 0; stridePhase = 0; dustTimer = 0;
+    quoteTimer = 2.6; coachBubble = ""; coachBubbleTimer = 0;
     turboEnergy = 1.0; turboActive = 0; stumbleTimer = 0;
     caughtFreeze = 0; caughtDone = false;
     coach.x = W / 2; coach.vx = 0; coach.targetX = null; coach.angle = 0;
@@ -160,7 +181,7 @@
 
   function step(dt) {
     if (!running) {
-      stridePhase += dt * 7; // subtle idle breathing/jog on start screen
+      stridePhase += dt * 5;
       return;
     }
     if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
@@ -178,9 +199,17 @@
 
     elapsed += dt;
     if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
+    if (coachBubbleTimer > 0) coachBubbleTimer = Math.max(0, coachBubbleTimer - dt);
     if (stumbleTimer > 0) stumbleTimer = Math.max(0, stumbleTimer - dt);
     if (turboActive > 0) turboActive = Math.max(0, turboActive - dt);
     else turboEnergy = Math.min(1, turboEnergy + dt * 0.18);
+
+    // Periodic motivating coaching advice while running!
+    quoteTimer -= dt;
+    if (quoteTimer <= 0 && !monster.active) {
+      shoutCoaching();
+      quoteTimer = 5.2 + Math.random() * 2.0;
+    }
 
     const baseTarget = 195 + Math.min(125, distM * 0.062);
     let curSpeed = baseTarget;
@@ -190,17 +219,16 @@
 
     const dy = speedY * dt;
     scrollY += dy;
-    distM += dy * 0.195; // ~48s cruising to 2,000m (authentic 1991 SkiFree timing!)
+    distM += dy * 0.195;
     score = distM * 0.5 + bonus;
-    stridePhase += dt * (stumbleTimer > 0 ? 3.5 : turboActive > 0 ? 17 : 11.2);
+    stridePhase += dt * (stumbleTimer > 0 ? 3.5 : turboActive > 0 ? 15 : 10);
 
-    // Footstep dust puffs alternating left & right
     dustTimer -= dt;
     if (dustTimer <= 0 && stumbleTimer <= 0) {
-      dustTimer = turboActive > 0 ? 0.07 : 0.15;
+      dustTimer = turboActive > 0 ? 0.07 : 0.16;
       const side = Math.sin(stridePhase) >= 0 ? -9 : 9;
-      const puffCol = curZone().id === "track" ? "rgba(210,120,90,0.68)" : curZone().id === "xc" ? "rgba(180,145,105,0.68)" : "rgba(235,245,230,0.68)";
-      particles.push({ x: coach.x + side, y: getCoachY() + 38, vx: (Math.random() - 0.5) * 22, vy: -34 - Math.random() * 18, r: 3.5 + Math.random() * 3, color: puffCol, life: 0.36, age: 0, noStroke: true });
+      const puffCol = curZone().id === "track" ? "rgba(210,120,90,0.65)" : curZone().id === "xc" ? "rgba(180,145,105,0.65)" : "rgba(235,245,230,0.65)";
+      particles.push({ x: coach.x + side, y: getCoachY() + 40, vx: (Math.random() - 0.5) * 22, vy: -34 - Math.random() * 18, r: 3.5 + Math.random() * 3, color: puffCol, life: 0.36, age: 0, noStroke: true });
     }
 
     const z = curZone();
@@ -208,6 +236,7 @@
       lastZone = z.id;
       bannerText = z.id === "track" ? "NEXT: OUTDOOR RED-CLAY TRACK" : "NEXT: WOODED CROSS-COUNTRY TRAIL";
       bannerTimer = 2.6;
+      shoutCoaching(z.id === "track" ? "HIT THE TRACK — HOLD YOUR FORM!" : "INTO THE WOODS — SHORTEN YOUR STRIDE!");
       window.SFX.coin();
     }
 
@@ -246,7 +275,6 @@
       spawnRunTimer = 1.9 + Math.random() * 1.4;
     }
 
-    // Surprise reveal at 2,000m!
     if (!monster.active && distM >= SURPRISE_TRIGGER_M) {
       monster.active = true;
       monster.x = coach.x;
@@ -254,7 +282,7 @@
       monster.alertTimer = 4.2;
       shakeTime = 0.32;
       window.SFX.oops();
-      addFloater(W / 2, 118, "WAIT… WHAT IS THAT?!", "#dc2626");
+      shoutCoaching("UH… RUN FASTER!! NEW PR RIGHT NOW!!");
     }
 
     if (monster.active) {
@@ -501,39 +529,23 @@
     ctx.restore();
   }
 
-  // Animated XC Runner with clipped upper body + real swinging athletic legs!
+  // Full static illustrated sprites with subtle motion bob (clean, authentic proportions!)
   function drawRunner(rn) {
-    const p = stridePhase * 0.92 + rn.phase;
-    const bob = Math.abs(Math.sin(p)) * -4.5;
+    const bob = Math.sin(stridePhase * 0.9 + rn.phase) * 2.5;
     ctx.save();
     ctx.translate(rn.x, rn.y);
     if (!rn.cheered) {
       ctx.fillStyle = "rgba(34, 197, 94, 0.22)";
       ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.ellipse(0, 36, 24, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 34, 24, 8.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     } else {
       ctx.fillStyle = "rgba(20,18,29,0.2)";
-      ctx.beginPath(); ctx.ellipse(0, 36, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 34, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
     }
-
     ctx.translate(0, bob);
-    const legOpts = {
-      thighLen: 15, shinLen: 14, strideX: 11, liftY: 9, thickness: 6,
-      legCol: "#f2c19b", legColDark: "#dca57c", sockCol: "#ffffff",
-      shoeCol: "#f8fafc", shoeColDark: "#cbd5e1", shoeW: 6.5, shoeH: 7.5, stripeCol: "#2563eb",
-    };
-    const drawOrder = Math.cos(p) < 0 ? [[ -5, p], [5, p + Math.PI]] : [[5, p + Math.PI], [-5, p]];
-    drawOrder.forEach(([hx, ph]) => drawLeg(hx, 3, ph, legOpts));
-
-    // Upper body clipped cleanly at the red shorts hem (~53.5% of runner.webp!)
-    ctx.save();
-    ctx.rotate(Math.sin(p) * 0.06);
     if (runnerImg.complete && runnerImg.naturalWidth > 0) {
-      const sh = runnerImg.naturalHeight * 0.545;
-      ctx.drawImage(runnerImg, 0, 0, runnerImg.naturalWidth, sh, -20, -39, 40, 46);
+      ctx.drawImage(runnerImg, -19, -38, 38, 72);
     }
-    ctx.restore();
-
     if (!rn.cheered) {
       ctx.fillStyle = "#16a34a"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.8;
       rr(-18, -56, 36, 15, 7); ctx.fill(); ctx.stroke();
@@ -543,68 +555,57 @@
     ctx.restore();
   }
 
-  // Animated Coach Steve with clipped upper body + real swinging ASICS running legs!
   function drawCoach(nowSec) {
     const cy = getCoachY();
-    const s = Math.sin(stridePhase);
-    const bob = Math.abs(s) * -5;
+    const bob = Math.sin(stridePhase) * 2.8;
     ctx.save();
     ctx.translate(coach.x, cy);
-    // Ground shadow pulses with footfalls
-    const shScale = 1 - Math.abs(s) * 0.14;
     ctx.fillStyle = "rgba(20,18,29,0.26)";
-    ctx.beginPath(); ctx.ellipse(0, 41, 24 * shScale, 7 * shScale, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 41, 23, 6.5, 0, 0, Math.PI * 2); ctx.fill();
 
     if (turboActive > 0) {
       ctx.strokeStyle = "#ffc629"; ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.arc(0, -4, 44 + Math.sin(nowSec * 20) * 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -2, 46 + Math.sin(nowSec * 20) * 4, 0, Math.PI * 2); ctx.stroke();
     }
 
     ctx.translate(0, bob);
-    ctx.rotate(stumbleTimer > 0 ? Math.sin(nowSec * 28) * 0.28 : coach.angle * 0.14 + s * 0.045);
-
-    // Draw articulated swinging legs underneath Coach Steve's blue shorts hem!
-    const legOpts = {
-      thighLen: 16, shinLen: 15, strideX: 13, liftY: 11, thickness: 9,
-      legCol: "#f1be96", legColDark: "#d8a178", sockCol: "#3f3a38",
-      shoeCol: "#1e2d4a", shoeColDark: "#151f33", shoeW: 8.5, shoeH: 9.5, stripeCol: "#60a5fa",
-    };
-    const drawOrder = Math.cos(stridePhase) < 0 ? [[-7, stridePhase], [6, stridePhase + Math.PI]] : [[6, stridePhase + Math.PI], [-7, stridePhase]];
-    drawOrder.forEach(([hx, ph]) => drawLeg(hx, 8, ph, legOpts));
-
-    // Upper body (hat, sunglasses, red vest, stopwatch, phone, blue shorts!) clipped seamlessly at shorts hem (~64.5%)
+    ctx.rotate(stumbleTimer > 0 ? Math.sin(nowSec * 28) * 0.25 : coach.angle * 0.14);
     if (coachImg.complete && coachImg.naturalWidth > 0) {
-      const sh = coachImg.naturalHeight * 0.648;
-      ctx.drawImage(coachImg, 0, 0, coachImg.naturalWidth, sh, -29, -54, 58, 66);
+      ctx.drawImage(coachImg, -27, -50, 54, 96);
     }
     ctx.restore();
+
+    // Crisp comic speech bubble showing Coach Steve's inspiring advice!
+    if (coachBubbleTimer > 0 && coachBubble && running) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, coachBubbleTimer * 2);
+      ctx.font = "800 10.5px 'DM Sans', sans-serif";
+      const padX = 12;
+      const bw = Math.min(W - 24, Math.max(150, ctx.measureText(coachBubble).width + padX * 2));
+      const bx = Math.max(12, Math.min(W - bw - 12, coach.x - bw / 2));
+      const by = Math.max(38, cy - 88);
+      ctx.fillStyle = "#fffdf7";
+      ctx.strokeStyle = "#14121d";
+      ctx.lineWidth = 2.5;
+      rr(bx, by, bw, 26, 13); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#14121d";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(coachBubble, bx + bw / 2, by + 13.5);
+      ctx.restore();
+    }
   }
 
-  // Animated Bigfoot with massive stomping hairy legs & muddy bare feet!
   function drawMonster(nowSec) {
     if (!monster.active) return;
     const closeScale = monster.gap < 115 ? 1.18 : 1.0;
-    const stomp = Math.abs(Math.sin(monster.anim)) * -6.5;
+    const stomp = Math.sin(nowSec * 12) * 3.5;
     ctx.save();
-    ctx.translate(monster.x, monster.y);
+    ctx.translate(monster.x, monster.y + stomp);
     ctx.scale(closeScale, closeScale);
     ctx.fillStyle = "rgba(20,18,29,0.28)";
     ctx.beginPath(); ctx.ellipse(0, 44, 34, 9, 0, 0, Math.PI * 2); ctx.fill();
-
-    ctx.translate(0, stomp);
-    ctx.rotate(Math.sin(monster.anim) * 0.065);
-
-    const bfLegs = {
-      thighLen: 18, shinLen: 16, strideX: 16, liftY: 13, thickness: 15,
-      legCol: "#8b542b", legColDark: "#6a3d1c", barefoot: true,
-    };
-    const bfOrder = Math.cos(monster.anim) < 0 ? [[-13, monster.anim], [13, monster.anim + Math.PI]] : [[13, monster.anim + Math.PI], [-13, monster.anim]];
-    bfOrder.forEach(([hx, ph]) => drawLeg(hx, 6, ph, bfLegs));
-
-    // Upper torso & both wide swinging hairy arms clipped cleanly above pelvis!
     if (surpriseImg.complete && surpriseImg.naturalWidth > 0) {
-      const sh = surpriseImg.naturalHeight * 0.61;
-      ctx.drawImage(surpriseImg, 0, 0, surpriseImg.naturalWidth, sh, -52, -52, 104, 65);
+      ctx.drawImage(surpriseImg, -46, -50, 92, 95);
     }
     if (monster.gap < 130 && caughtFreeze <= 0) {
       ctx.fillStyle = "#dc2626"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.5;

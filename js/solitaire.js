@@ -43,25 +43,46 @@
     10: [[28, 17, 0], [72, 17, 0], [50, 30, 0], [28, 39, 0], [72, 39, 0], [28, 61, 1], [72, 61, 1], [50, 70, 1], [28, 83, 1], [72, 83, 1]],
   };
 
-  // Nameless framed portrait cards!
+  // Queens = Sherry, Candice, Courtney, April · Kings = ALL Steve · Jacks = ALL Colin · Aces = Christmas holiday themed!
   const FACE_MAP = {
-    "QH": { img: "assets/family/candice.webp",       alt: "Queen of Hearts portrait" },
-    "QD": { img: "assets/family/courtney.webp",      alt: "Queen of Diamonds portrait" },
-    "QC": { img: "assets/family/sherry.webp",        alt: "Queen of Clubs portrait" },
-    "QS": { img: "assets/family/april.webp",         alt: "Queen of Spades portrait" },
-    "KH": { img: "assets/sprites/steve-bike.webp",   alt: "King of Hearts portrait" },
-    "KD": { img: "assets/sprites/steve-car.webp",    alt: "King of Diamonds portrait" },
-    "KC": { img: "assets/sprites/steve-coach.webp",  alt: "King of Clubs portrait" },
-    "KS": { img: "assets/sprites/steve-shoes.webp",  alt: "King of Spades portrait" },
-    "JS": { img: "assets/family/colin.webp",         alt: "Jack of Spades portrait" },
-    "JH": { img: "assets/sprites/steve-gym.webp",    alt: "Jack of Hearts portrait" },
-    "JD": { img: "assets/sprites/steve-rug.webp",    alt: "Jack of Diamonds portrait" },
-    "JC": { img: "assets/family/steve.webp",         alt: "Jack of Clubs portrait" },
-    "AH": { img: "assets/links/rehoboth.webp",       alt: "Ace of Hearts illustration" },
-    "AD": { img: "assets/links/catdad.svg",          alt: "Ace of Diamonds illustration" },
-    "AC": { img: "assets/links/boats.svg",           alt: "Ace of Clubs illustration" },
-    "AS": { img: "assets/links/bear.webp",           alt: "Ace of Spades illustration" },
+    "QC": { img: "assets/family/sherry.webp",        alt: "Queen of Clubs" },
+    "QH": { img: "assets/family/candice.webp",       alt: "Queen of Hearts" },
+    "QD": { img: "assets/family/courtney.webp",      alt: "Queen of Diamonds" },
+    "QS": { img: "assets/family/april.webp",         alt: "Queen of Spades" },
+    "KH": { img: "assets/sprites/steve-bike.webp",   alt: "King of Hearts" },
+    "KD": { img: "assets/sprites/steve-car.webp",    alt: "King of Diamonds" },
+    "KC": { img: "assets/sprites/steve-coach.webp",  alt: "King of Clubs" },
+    "KS": { img: "assets/sprites/steve-shoes.webp",  alt: "King of Spades" },
+    "JH": { img: "assets/family/colin.webp",         alt: "Jack of Hearts" },
+    "JD": { img: "assets/family/colin.webp",         alt: "Jack of Diamonds" },
+    "JC": { img: "assets/family/colin.webp",         alt: "Jack of Clubs" },
+    "JS": { img: "assets/family/colin.webp",         alt: "Jack of Spades" },
+    "AH": { img: "assets/cards/ace-h.svg",           alt: "Holiday Wreath Ace of Hearts" },
+    "AD": { img: "assets/cards/ace-d.svg",           alt: "Holiday Ornament Ace of Diamonds" },
+    "AC": { img: "assets/cards/ace-c.svg",           alt: "Christmas Tree Ace of Clubs" },
+    "AS": { img: "assets/cards/ace-s.svg",           alt: "Santa Hat Ace of Spades" },
   };
+
+  const HOLIDAY_SCENES = [
+    { id: "fireplace", label: "Scene: Cozy Fireplace" },
+    { id: "snowy",     label: "Scene: Snowy Pines" },
+    { id: "candy",     label: "Scene: Candy Cane" },
+    { id: "midnight",  label: "Scene: Midnight Lights" },
+  ];
+  const SCENE_KEY = "steve_sol_holiday_scene_v1";
+  let sceneIdx = 0;
+  try {
+    const saved = localStorage.getItem(SCENE_KEY);
+    const foundI = HOLIDAY_SCENES.findIndex((x) => x.id === saved);
+    if (foundI >= 0) sceneIdx = foundI;
+  } catch (_) {}
+  const sceneBtn = document.getElementById("btn-sol-scene");
+  function applyHolidayScene() {
+    const sc = HOLIDAY_SCENES[sceneIdx];
+    tableEl.setAttribute("data-holiday-scene", sc.id);
+    if (sceneBtn) sceneBtn.textContent = sc.label;
+    try { localStorage.setItem(SCENE_KEY, sc.id); } catch (_) {}
+  }
 
   const FX_MODES = [
     { id: "cascade",  name: "Classic Card Cascade" },
@@ -1038,6 +1059,14 @@
     cardBack = cardBack === "neon" ? "cloud" : "neon";
     window.SFX.tap(); render();
   });
+  if (sceneBtn) {
+    sceneBtn.addEventListener("click", () => {
+      sceneIdx = (sceneIdx + 1) % HOLIDAY_SCENES.length;
+      applyHolidayScene();
+      window.SFX.tap();
+    });
+  }
+  applyHolidayScene();
 
   window.addEventListener("resize", () => { if (activeView && !fxActive) render(); });
 
@@ -1063,6 +1092,10 @@
     },
     debugStockDraw() {
       drawFromStock();
+    },
+    setSceneForTest(id) {
+      const i = HOLIDAY_SCENES.findIndex((x) => x.id === id);
+      if (i >= 0) { sceneIdx = i; applyHolidayScene(); }
     },
   };
 })();

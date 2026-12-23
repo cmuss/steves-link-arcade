@@ -41,20 +41,29 @@
   const overQuote = document.getElementById("match-over-quote");
 
   const MODE_INFO = {
+    full: {
+      pairs: 12,
+      timed: true,
+      seconds: 120,
+      streakBonus: 6,
+      label: "4×6 Full 12 (12 pairs · 120s Timer)",
+      desc: "Default full archive: all 24 shoeboxes (all 12 featured 2026 links) with an extended 2-minute timer before a customer interrupts! 2 matches in a row earns +6s (clock pauses during pop-ups).",
+    },
     quick: {
       pairs: 8,
+      timed: false,
+      seconds: 0,
+      streakBonus: 0,
       label: "4×4 Quick (8 pairs · Untimed)",
       desc: "Relaxed warm-up: 16 shoeboxes (8 random 2026 link pairs). No clock—great for phones & quick breaks.",
     },
-    full: {
-      pairs: 12,
-      label: "4×6 Full 12 (12 pairs · Untimed)",
-      desc: "The whole archive: all 24 shoeboxes (every single one of Steve's 12 featured 2026 links) with no timer.",
-    },
     rush: {
       pairs: 8,
+      timed: true,
+      seconds: 60,
+      streakBonus: 5,
       label: "60s Rush (8 pairs · Timed)",
-      desc: "Beat the manager! 16 shoeboxes on a 60-second clock. Match 2 pairs in a row for +5 bonus seconds (clock pauses while reading pop-ups).",
+      desc: "Fast sprint: 16 shoeboxes on a 60-second clock. Match 2 pairs in a row for +5 bonus seconds (clock pauses while reading pop-ups).",
     },
   };
 
@@ -76,15 +85,15 @@
     },
   ];
 
-  let mode = "quick";
+  let mode = "full";
   let deck = [];
   let flipped = [];
   let locked = false;
   let matchedPairs = 0;
-  let totalPairs = 8;
+  let totalPairs = 12;
   let moves = 0;
   let streak = 0;
-  let timeLeft = 60;
+  let timeLeft = 120;
   let timerId = null;
   let pausedForPopup = false;
   let won = false;
@@ -178,17 +187,19 @@
   }
 
   function updateHUD() {
+    const info = MODE_INFO[mode] || MODE_INFO.full;
     pairsEl.textContent = `${matchedPairs}/${totalPairs}`;
     movesEl.textContent = String(moves);
-    timerWrap.hidden = mode !== "rush";
+    timerWrap.hidden = !info.timed;
     timerEl.textContent = `${Math.max(0, Math.ceil(timeLeft))}s`;
     bestEl.textContent = String(window.ArcadeApp.getBest("match"));
   }
 
   function computeScore() {
+    const info = MODE_INFO[mode] || MODE_INFO.full;
     const base = matchedPairs * 80;
     const efficiency = Math.max(0, (totalPairs * 3 - moves) * 14);
-    const timeBonus = mode === "rush" ? Math.ceil(Math.max(0, timeLeft)) * 6 : 0;
+    const timeBonus = info.timed ? Math.ceil(Math.max(0, timeLeft)) * 5 : 0;
     return Math.max(matchedPairs * 25, base + efficiency + timeBonus);
   }
 
@@ -219,20 +230,23 @@
     const score = computeScore();
     const isBest = window.ArcadeApp.recordBest("match", score);
     if (isWin) window.SFX.gold(); else window.SFX.over();
-    overKicker.textContent = isWin ? (isBest ? "NEW PERSONAL BEST!" : "ALL SHOEBOXES MATCHED!") : "MANAGER CHECKED IN!";
+    overKicker.textContent = isWin
+      ? (isBest ? "NEW PERSONAL BEST!" : "ALL SHOEBOXES MATCHED!")
+      : "INTERRUPTED BY A CUSTOMER!";
     overScore.textContent = String(score);
     overMoves.textContent = String(moves);
     overBest.textContent = String(window.ArcadeApp.getBest("match"));
     overQuote.textContent = isWin
       ? `Found all ${totalPairs} of Steve's 2026 link pairs in ${moves} flips!`
-      : `Time ran out in the stockroom at ${matchedPairs}/${totalPairs} pairs!`;
+      : `"Excuse me, do you still have that Men's 11?" Interrupted at ${matchedPairs}/${totalPairs} pairs!`;
     overOverlay.hidden = false;
     updateHUD();
   }
 
   function buildBoard() {
+    const info = MODE_INFO[mode] || MODE_INFO.full;
     const all = window.STEVE_DATA.matchLinks;
-    totalPairs = MODE_INFO[mode] ? MODE_INFO[mode].pairs : 8;
+    totalPairs = info.pairs;
     const chosen = shuffle(all).slice(0, totalPairs);
     deck = shuffle(chosen.concat(chosen).map((item, idx) => ({ uid: idx, item, matched: false })));
 
@@ -243,7 +257,7 @@
     matchedPairs = 0;
     moves = 0;
     streak = 0;
-    timeLeft = 60;
+    timeLeft = info.timed ? info.seconds : 0;
     won = false;
     pausedForPopup = false;
 
@@ -280,7 +294,14 @@
     });
 
     updateHUD();
-    say(mode === "rush" ? "60s Rush! Manager's walking back!" : "Pull two lids off the Size 11 shelf!", "");
+    say(
+      mode === "full"
+        ? "12 pairs · 120s before a customer checks in!"
+        : mode === "rush"
+          ? "60s Rush! Manager's walking back!"
+          : "Pull two lids off the Size 11 shelf!",
+      ""
+    );
   }
 
   function flipCard(idx, el) {
@@ -304,8 +325,9 @@
         b.matched = true;
         matchedPairs += 1;
         streak += 1;
-        if (mode === "rush" && streak >= 2) {
-          timeLeft = Math.min(90, timeLeft + 5);
+        const info = MODE_INFO[mode] || MODE_INFO.full;
+        if (info.timed && streak >= 2) {
+          timeLeft = Math.min(info.seconds + 30, timeLeft + info.streakBonus);
         }
         a.el.classList.add("is-matched");
         b.el.classList.add("is-matched");
@@ -345,7 +367,8 @@
     popupOverlay.hidden = true;
     buildBoard();
 
-    if (mode === "rush") {
+    const info = MODE_INFO[mode] || MODE_INFO.full;
+    if (info.timed) {
       timerId = setInterval(() => {
         if (!activeView || pausedForPopup || won) return;
         timeLeft -= 0.25;

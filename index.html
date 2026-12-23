@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bungee&family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,500&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <div class="app-shell">
@@ -158,7 +158,7 @@
             </div>
             <div class="game-card-body">
               <h3>Cozy Rug Solitaire</h3>
-              <p>Draw-3 Klondike with drag-and-drop, glowing move highlights, portrait face cards &amp; 3 festive win animations!</p>
+              <p>Christmas-themed Klondike with selectable holiday scenes, Steve Kings, Colin Jacks, family Queens &amp; holiday Aces!</p>
               <div class="game-card-foot">
                 <span class="control-hint">Cozy Rug Steve · Drag or Tap</span>
                 <span class="play-arrow">PLAY →</span>
@@ -254,9 +254,9 @@
         <button type="button" class="btn btn-sm btn-ghost" data-back>← Arcade</button>
         <div class="game-title-inline dsg-title">DICK'S · SHOE STORE MATCH</div>
         <div class="hud-pills">
-          <span class="hud-pill">PAIRS <strong id="match-pairs">0/8</strong></span>
+          <span class="hud-pill">PAIRS <strong id="match-pairs">0/12</strong></span>
           <span class="hud-pill">FLIPS <strong id="match-moves">0</strong></span>
-          <span class="hud-pill hud-gold" id="match-timer-wrap" hidden>TIME <strong id="match-timer">60s</strong></span>
+          <span class="hud-pill hud-gold" id="match-timer-wrap">TIME <strong id="match-timer">120s</strong></span>
           <span class="hud-pill hud-gold">BEST <strong id="match-best">0</strong></span>
         </div>
       </div>
@@ -274,7 +274,7 @@
           <div class="shoe-speech" id="match-steve-speech">Pull two lids off the Size 11 shelf!</div>
         </div>
 
-        <div id="match-board" class="match-board grid-4x4" aria-label="Memory match shoebox grid"></div>
+        <div id="match-board" class="match-board grid-4x6" aria-label="Memory match shoebox grid"></div>
 
         <!-- Start Overlay with Clear Mode Explanations -->
         <div id="match-start-overlay" class="stage-overlay">
@@ -284,21 +284,21 @@
             <h2>Shoe Store Match</h2>
             <p>Walk back to the stockroom &amp; open <strong>ASICS Men's 11</strong> shoeboxes to match Steve's real 2026 link art. Every pair pops up the recap &amp; live link!</p>
             <div class="mode-cards" role="group" aria-label="Select match mode">
-              <button type="button" class="mode-pill selected" data-match-mode="quick">
+              <button type="button" class="mode-pill selected" data-match-mode="full">
+                <strong>4×6 Full 12</strong>
+                <small>12 pairs · 120s Timer</small>
+              </button>
+              <button type="button" class="mode-pill" data-match-mode="quick">
                 <strong>4×4 Quick</strong>
                 <small>8 pairs · No timer</small>
               </button>
-              <button type="button" class="mode-pill" data-match-mode="full">
-                <strong>4×6 Full 12</strong>
-                <small>All 12 pairs · Relaxed</small>
-              </button>
               <button type="button" class="mode-pill" data-match-mode="rush">
                 <strong>60s Rush</strong>
-                <small>8 pairs · Beat clock</small>
+                <small>8 pairs · Fast sprint</small>
               </button>
             </div>
             <div id="match-mode-desc" class="mode-desc-box">
-              Relaxed warm-up: 16 shoeboxes (8 random 2026 link pairs). No clock—great for phones &amp; quick breaks.
+              Default full archive: all 24 shoeboxes (all 12 featured 2026 links) with an extended 2-minute timer before a customer interrupts! 2 matches in a row earns +6s (clock pauses during pop-ups).
             </div>
             <button type="button" id="btn-match-start" class="btn dsg-btn btn-lg">Head to Stockroom →</button>
           </div>
@@ -468,6 +468,7 @@
         <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-tapmode">Tap: Highlight</button>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-draw">Draw 3</button>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-back">Back: Neon</button>
+        <button type="button" class="btn btn-sm btn-secondary" id="btn-sol-scene">Scene: Cozy Fireplace</button>
         <button type="button" class="btn btn-sm btn-primary" id="btn-sol-autofinish" hidden>Auto-Finish ✨</button>
       </div>
 
@@ -528,12 +529,12 @@
     <div id="global-toast" class="global-toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script src="js/data.js?v=7"></script>
-  <script src="js/sound.js?v=7"></script>
-  <script src="js/hop.js?v=7"></script>
-  <script src="js/match.js?v=7"></script>
-  <script src="js/ski.js?v=7"></script>
-  <script src="js/solitaire.js?v=7"></script>
-  <script src="js/app.js?v=7"></script>
+  <script src="js/data.js?v=8"></script>
+  <script src="js/sound.js?v=8"></script>
+  <script src="js/hop.js?v=8"></script>
+  <script src="js/match.js?v=8"></script>
+  <script src="js/ski.js?v=8"></script>
+  <script src="js/solitaire.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>

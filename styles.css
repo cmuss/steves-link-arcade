@@ -2812,3 +2812,80 @@ button,
     bottom: 2px;
   }
 }
+
+/* =====================================================================
+   V8: Christmas Holiday Board Themes for Solitaire + Crisp Holiday Cast
+   ===================================================================== */
+
+.sol-room[data-holiday-scene="fireplace"] {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 198, 92, 0.34) 0%, transparent 52%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0 18px, transparent 18px 36px),
+    linear-gradient(180deg, #5c2a24 0%, #3b1c18 118px, #214e34 118px, #163824 100%) !important;
+}
+.sol-room[data-holiday-scene="fireplace"]::before {
+  content: "🎄 ✨ 🕯️ ✨ 🎄 ✨ 🕯️ ✨ 🎄";
+  position: absolute;
+  top: 2px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.72rem;
+  letter-spacing: 0.65em;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.sol-room[data-holiday-scene="snowy"] {
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.85) 1.6px, transparent 1.7px),
+    radial-gradient(rgba(255, 255, 255, 0.65) 1.1px, transparent 1.2px),
+    linear-gradient(180deg, #1d4e89 0%, #4b86b4 130px, #dbeafe 130px, #bfdbfe 100%) !important;
+  background-size: 46px 46px, 28px 28px, 100% 100% !important;
+  background-position: 0 0, 14px 20px, 0 0 !important;
+}
+
+.sol-room[data-holiday-scene="candy"] {
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(220, 38, 38, 0.14) 0 18px,
+      rgba(255, 255, 255, 0.45) 18px 36px
+    ),
+    linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%) !important;
+}
+
+.sol-room[data-holiday-scene="midnight"] {
+  background:
+    radial-gradient(circle at 12% 16px, rgba(250, 204, 21, 0.85) 0 4px, transparent 12px),
+    radial-gradient(circle at 30% 16px, rgba(239, 68, 68, 0.85) 0 4px, transparent 12px),
+    radial-gradient(circle at 50% 16px, rgba(34, 197, 94, 0.85) 0 4px, transparent 12px),
+    radial-gradient(circle at 70% 16px, rgba(56, 189, 248, 0.85) 0 4px, transparent 12px),
+    radial-gradient(circle at 88% 16px, rgba(244, 114, 182, 0.85) 0 4px, transparent 12px),
+    radial-gradient(rgba(255, 255, 255, 0.5) 1px, transparent 1.5px),
+    linear-gradient(180deg, #0f172a 0%, #1e293b 125px, #134e4a 125px, #0b3330 100%) !important;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 40px 40px, 100% 100% !important;
+}
+
+.sol-room[data-holiday-scene="fireplace"] .sol-slot,
+.sol-room[data-holiday-scene="midnight"] .sol-slot {
+  border-color: rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.14);
+}
+.sol-room[data-holiday-scene="fireplace"] .sol-slot-icon,
+.sol-room[data-holiday-scene="midnight"] .sol-slot-icon {
+  color: rgba(255, 255, 255, 0.78);
+  opacity: 0.75;
+}
+.sol-room[data-holiday-scene="fireplace"] .sol-slot-icon.red,
+.sol-room[data-holiday-scene="midnight"] .sol-slot-icon.red {
+  color: #fca5a5;
+}
+
+/* Give Baker Park & Gettysburg spelled-out progress labels comfortable mobile room */
+@media (max-width: 480px) {
+  .hop-stop-label {
+    font-size: 0.43rem;
+    letter-spacing: -0.02em;
+  }
+}
