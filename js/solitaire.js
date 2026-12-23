@@ -15,7 +15,6 @@
   const undoBtn = document.getElementById("btn-sol-undo");
   const redoBtn = document.getElementById("btn-sol-redo");
   const restartBtn = document.getElementById("btn-sol-restart");
-  const tapModeBtn = document.getElementById("btn-sol-tapmode");
   const autoBtn = document.getElementById("btn-sol-autofinish");
   const winOverlay = document.getElementById("sol-win-overlay");
   const winStats = document.getElementById("sol-win-stats");
@@ -76,11 +75,11 @@
     const foundI = HOLIDAY_SCENES.findIndex((x) => x.id === saved);
     if (foundI >= 0) sceneIdx = foundI;
   } catch (_) {}
-  const sceneBtn = document.getElementById("btn-sol-scene");
+  const scenePickerBtns = Array.from(document.querySelectorAll("[data-sol-scene]"));
   function applyHolidayScene() {
     const sc = HOLIDAY_SCENES[sceneIdx];
     tableEl.setAttribute("data-holiday-scene", sc.id);
-    if (sceneBtn) sceneBtn.textContent = sc.label;
+    scenePickerBtns.forEach((b) => b.classList.toggle("active", b.getAttribute("data-sol-scene") === sc.id));
     try { localStorage.setItem(SCENE_KEY, sc.id); } catch (_) {}
   }
 
@@ -96,7 +95,6 @@
   let redoStack = [];
   let drawCount = 3;
   let cardBack = "neon";
-  let smartTap = false; // false = click highlights legal spots; true = single click auto-moves
   let moves = 0, secs = 0, timerId = null;
   let selected = null;
   let hintTarget = null;
@@ -499,15 +497,6 @@
     window.SFX.unlock();
     if (src.zone === "tab" && !tab[src.col][src.idx]?.up) return;
 
-    // Smart Tap mode sends any tapped card directly to its best legal destination!
-    if (smartTap) {
-      if (smartAutoMove(src)) return;
-      recordDeadClick();
-      if (!showPlayableGlow) cheer("No legal moves for that card.", "shrug");
-      render();
-      return;
-    }
-
     // If something is already selected and tapped card is a legal target: move there!
     if (selected && !isSameSrc(selected, src)) {
       if (src.zone === "tab") {
@@ -907,7 +896,6 @@
     winsEl.textContent = String(loadStats().wins);
     drawBtn.textContent = `Draw ${drawCount}`;
     backBtn.textContent = cardBack === "neon" ? "Back: Neon" : "Back: Cloud";
-    if (tapModeBtn) tapModeBtn.textContent = smartTap ? "Tap: Smart" : "Tap: Highlight";
     if (undoBtn) undoBtn.disabled = undoStack.length === 0;
     if (redoBtn) redoBtn.disabled = redoStack.length === 0;
     if (autoBtn) autoBtn.hidden = !isSolvableNow() || won;
@@ -1042,15 +1030,6 @@
     });
   }
   document.getElementById("btn-sol-hint").addEventListener("click", triggerHint);
-  if (tapModeBtn) {
-    tapModeBtn.addEventListener("click", () => {
-      smartTap = !smartTap;
-      selected = null;
-      window.SFX.tap();
-      cheer(smartTap ? "Smart Tap ON: one tap sends cards automatically!" : "Highlight Mode: tap a card to see legal spots.", "");
-      render();
-    });
-  }
   drawBtn.addEventListener("click", () => {
     drawCount = drawCount === 3 ? 1 : 3;
     window.SFX.tap(); newDeal(true);
@@ -1059,13 +1038,17 @@
     cardBack = cardBack === "neon" ? "cloud" : "neon";
     window.SFX.tap(); render();
   });
-  if (sceneBtn) {
-    sceneBtn.addEventListener("click", () => {
-      sceneIdx = (sceneIdx + 1) % HOLIDAY_SCENES.length;
-      applyHolidayScene();
-      window.SFX.tap();
+  scenePickerBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-sol-scene");
+      const i = HOLIDAY_SCENES.findIndex((x) => x.id === id);
+      if (i >= 0) {
+        sceneIdx = i;
+        applyHolidayScene();
+        window.SFX.tap();
+      }
     });
-  }
+  });
   applyHolidayScene();
 
   window.addEventListener("resize", () => { if (activeView && !fxActive) render(); });

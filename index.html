@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bungee&family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,500&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <div class="app-shell">
@@ -125,9 +125,9 @@
             </div>
             <div class="game-card-body">
               <h3>Shoe Store Match</h3>
-              <p>Step into the Dick's stockroom! Flip Size 11 cardboard shoeboxes to match Steve's real 2026 link art &amp; recaps.</p>
+              <p>Step into the Dick's stockroom! Race the clock to match 8 pairs of Steve's real 2026 links—watch out for repeat-flip penalties!</p>
               <div class="game-card-foot">
-                <span class="control-hint">Shoe Store Steve · 3 Modes</span>
+                <span class="control-hint">Shoe Store Steve · Speed 4×4</span>
                 <span class="play-arrow">PLAY →</span>
               </div>
             </div>
@@ -219,7 +219,7 @@
             <h2>Mid-Atlantic Bike Trail</h2>
             <p>Just <strong>tap anywhere</strong> (or hit <strong>Space / ↑</strong>) to bunny-hop over 1 clear iconic obstacle per landmark. Gradual pace across all 7 scenic stops!</p>
             <div class="mini-legend">
-              <span>🚲 7 Iconic Landmarks</span>
+              <span>🚲 Tap Any Stop Above</span>
               <span>▲ One-Tap Jump</span>
             </div>
             <button type="button" id="btn-hop-start" class="btn btn-primary btn-lg">Start Riding</button>
@@ -254,10 +254,10 @@
         <button type="button" class="btn btn-sm btn-ghost" data-back>← Arcade</button>
         <div class="game-title-inline dsg-title">DICK'S · SHOE STORE MATCH</div>
         <div class="hud-pills">
-          <span class="hud-pill">PAIRS <strong id="match-pairs">0/12</strong></span>
-          <span class="hud-pill">FLIPS <strong id="match-moves">0</strong></span>
-          <span class="hud-pill hud-gold" id="match-timer-wrap">TIME <strong id="match-timer">120s</strong></span>
-          <span class="hud-pill hud-gold">BEST <strong id="match-best">0</strong></span>
+          <span class="hud-pill">PAIRS <strong id="match-pairs">0/8</strong></span>
+          <span class="hud-pill">PENALTY <strong id="match-penalties">0</strong></span>
+          <span class="hud-pill hud-gold" id="match-timer-wrap">TIME <strong id="match-timer">0.0s</strong></span>
+          <span class="hud-pill hud-gold">BEST <strong id="match-best">—</strong></span>
         </div>
       </div>
 
@@ -271,34 +271,20 @@
 
         <div class="shoe-wall-strip">
           <img id="match-steve-avatar" src="assets/sprites-full/shoes.webp" alt="Full-body Shoe Store Steve" class="shoe-steve-full" />
-          <div class="shoe-speech" id="match-steve-speech">Pull two lids off the Size 11 shelf!</div>
+          <div class="shoe-speech" id="match-steve-speech">Race the clock! Repeat-flip miss = +3s!</div>
         </div>
 
-        <div id="match-board" class="match-board grid-4x6" aria-label="Memory match shoebox grid"></div>
+        <div id="match-board" class="match-board grid-4x4" aria-label="Memory match shoebox grid"></div>
 
         <!-- Start Overlay with Clear Mode Explanations -->
         <div id="match-start-overlay" class="stage-overlay">
           <div class="overlay-card dsg-overlay-card">
             <div class="dsg-chip">DICK'S SPORTING GOODS · STOCKROOM</div>
             <img src="assets/sprites-full/shoes.webp" alt="Shoe Store Steve" class="overlay-full-sprite tall" />
-            <h2>Shoe Store Match</h2>
-            <p>Walk back to the stockroom &amp; open <strong>ASICS Men's 11</strong> shoeboxes to match Steve's real 2026 link art. Every pair pops up the recap &amp; live link!</p>
-            <div class="mode-cards" role="group" aria-label="Select match mode">
-              <button type="button" class="mode-pill selected" data-match-mode="full">
-                <strong>4×6 Full 12</strong>
-                <small>12 pairs · 120s Timer</small>
-              </button>
-              <button type="button" class="mode-pill" data-match-mode="quick">
-                <strong>4×4 Quick</strong>
-                <small>8 pairs · No timer</small>
-              </button>
-              <button type="button" class="mode-pill" data-match-mode="rush">
-                <strong>60s Rush</strong>
-                <small>8 pairs · Fast sprint</small>
-              </button>
-            </div>
-            <div id="match-mode-desc" class="mode-desc-box">
-              Default full archive: all 24 shoeboxes (all 12 featured 2026 links) with an extended 2-minute timer before a customer interrupts! 2 matches in a row earns +6s (clock pauses during pop-ups).
+            <h2>Shoe Store Match · 4×4 Race</h2>
+            <p>Open all <strong>16 ASICS Men's 11</strong> shoeboxes to match <strong>8 real 2026 link pairs</strong> in the fastest time! Clock pauses while you read each link pop-up.</p>
+            <div class="mode-desc-box penalty-info">
+              ⏱️ <strong>Fastest time wins!</strong> Guessing wrong on a shoebox you already flipped adds a <strong>+3s penalty</strong>.
             </div>
             <button type="button" id="btn-match-start" class="btn dsg-btn btn-lg">Head to Stockroom →</button>
           </div>
@@ -365,9 +351,9 @@
             <div class="over-kicker" id="match-over-kicker">ALL SHOEBOXES MATCHED!</div>
             <img src="assets/scenes/steve-shoes.webp" alt="Shoe Store Steve" class="over-scene" />
             <div class="over-score-row">
-              <div><small>SCORE</small><strong id="match-final-score">0</strong></div>
-              <div><small>FLIPS</small><strong id="match-final-moves">0</strong></div>
-              <div><small>BEST</small><strong id="match-final-best">0</strong></div>
+              <div><small>FINAL TIME</small><strong id="match-final-time">0.0s</strong></div>
+              <div><small>PENALTIES</small><strong id="match-final-penalties">0 (+0s)</strong></div>
+              <div><small>BEST TIME</small><strong id="match-final-best">—</strong></div>
             </div>
             <p id="match-over-quote" class="over-quote"></p>
             <div class="over-actions">
@@ -465,10 +451,8 @@
         <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-undo">Undo</button>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-redo">Redo</button>
         <button type="button" class="btn btn-sm btn-secondary" id="btn-sol-hint">Hint</button>
-        <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-tapmode">Tap: Highlight</button>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-draw">Draw 3</button>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-back">Back: Neon</button>
-        <button type="button" class="btn btn-sm btn-secondary" id="btn-sol-scene">Scene: Cozy Fireplace</button>
         <button type="button" class="btn btn-sm btn-primary" id="btn-sol-autofinish" hidden>Auto-Finish ✨</button>
       </div>
 
@@ -524,17 +508,40 @@
           </div>
         </div>
       </div>
+
+      <!-- Festive Christmas Theme Selector BELOW the game board! -->
+      <div class="sol-scene-bar" role="group" aria-label="Choose Christmas holiday board theme">
+        <span class="sol-scene-title">🎄 Holiday Theme:</span>
+        <div class="sol-scene-grid">
+          <button type="button" class="sol-scene-card active" data-sol-scene="fireplace">
+            <span class="swatch sw-fireplace"></span>
+            <strong>Cozy Fireplace</strong>
+          </button>
+          <button type="button" class="sol-scene-card" data-sol-scene="snowy">
+            <span class="swatch sw-snowy"></span>
+            <strong>Snowy Pines</strong>
+          </button>
+          <button type="button" class="sol-scene-card" data-sol-scene="candy">
+            <span class="swatch sw-candy"></span>
+            <strong>Candy Cane</strong>
+          </button>
+          <button type="button" class="sol-scene-card" data-sol-scene="midnight">
+            <span class="swatch sw-midnight"></span>
+            <strong>Midnight Lights</strong>
+          </button>
+        </div>
+      </div>
     </section>
 
     <div id="global-toast" class="global-toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script src="js/data.js?v=8"></script>
-  <script src="js/sound.js?v=8"></script>
-  <script src="js/hop.js?v=8"></script>
-  <script src="js/match.js?v=8"></script>
-  <script src="js/ski.js?v=8"></script>
-  <script src="js/solitaire.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/data.js?v=9"></script>
+  <script src="js/sound.js?v=9"></script>
+  <script src="js/hop.js?v=9"></script>
+  <script src="js/match.js?v=9"></script>
+  <script src="js/ski.js?v=9"></script>
+  <script src="js/solitaire.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>
