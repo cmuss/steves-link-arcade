@@ -1,4 +1,4 @@
-/* Game 03: Coach Steve's XC Run v10 — Pure distance goal (farthest meters!), coaching speech bubbles, crisp static full-body sprites, surprise at 2,000m! */
+/* Game 03: Coach Steve's XC Run v11 — 4-stage progression (HS Field → Outdoor Track → Indoor Track → Wooded XC Trail), GTA-style top stage banners, pure distance goal (farthest meters!), coaching speech bubbles, crisp static full-body sprites, surprise at 2,000m! */
 (function () {
   const stage = document.getElementById("ski-stage");
   const canvas = document.getElementById("ski-canvas");
@@ -38,9 +38,10 @@
   let stridePhase = 0, dustTimer = 0, quoteTimer = 2.8;
   let coachBubble = "", coachBubbleTimer = 0;
   let turboEnergy = 1.0, turboActive = 0, stumbleTimer = 0, mudTimer = 0;
-  let xcCycle = 0, fieldCycle = 0;
+  let xcCycle = 0, fieldCycle = 0, indoorCycle = 0;
   let lastZone = "";
-  let bannerText = "", bannerTimer = 0;
+  let bannerKey = "field", bannerTimer = 0, bannerForceShow = false;
+  const BANNER_DURATION = 3.6;
 
   function getBestDist() {
     try {
@@ -96,26 +97,29 @@
   const surpriseImg = new Image(); surpriseImg.src = "assets/sprites-full/bigfoot.webp";
 
   function curZone() {
-    if (distM < 700) return { id: "field", name: "HS Athletic Field", hazard: "cone" };
-    if (distM < 1400) return { id: "track", name: "Outdoor Track", hazard: "hurdle" };
+    if (distM < 500) return { id: "field", name: "HS Athletic Field", hazard: "cone" };
+    if (distM < 1000) return { id: "track", name: "Outdoor Track", hazard: "hurdle" };
+    if (distM < 1500) return { id: "indoor", name: "Indoor Track", hazard: "indoor" };
     return { id: "xc", name: "Wooded XC Trail", hazard: "pine" };
   }
 
   function getCourseHalfW(z = curZone()) {
     if (z.id === "xc") return Math.min((W - 96) * 0.5, W * 0.29);
+    if (z.id === "indoor") return Math.min((W - 88) * 0.5, W * 0.34);
     if (z.id === "track") return Math.min((W - 84) * 0.5, W * 0.36);
     return Math.min((W - 44) * 0.5, W * 0.43);
   }
 
   function getCourseCurveAt(worldY, z = curZone()) {
-    // Organic winding S-bends: gentle on HS Field, sweeping oval turns on Track,
-    // bold unmistakable curving trails through the Wooded XC Trail!
+    // Organic winding S-bends: gentle on HS Field, sweeping oval turns on Outdoor Track,
+    // tight banked bends on Indoor Track, bold unmistakable curves on Wooded XC Trail!
     const hw = getCourseHalfW(z);
     const maxSafe = Math.max(12, W * 0.5 - hw - 18);
     const amp = z.id === "xc" ? Math.min(maxSafe, Math.min(108, W * 0.165))
+              : z.id === "indoor" ? Math.min(maxSafe, Math.min(88, W * 0.145))
               : z.id === "track" ? Math.min(maxSafe, Math.min(72, W * 0.12))
               : Math.min(maxSafe, Math.min(34, W * 0.06));
-    const s = worldY * (z.id === "xc" ? 0.0062 : z.id === "track" ? 0.0046 : 0.0032);
+    const s = worldY * (z.id === "xc" ? 0.0062 : z.id === "indoor" ? 0.0056 : z.id === "track" ? 0.0046 : 0.0032);
     return (Math.sin(s) * 0.72 + Math.sin(s * 0.53 + 1.4) * 0.28) * amp;
   }
 
@@ -237,6 +241,32 @@
         const y = H + (waterPit ? 82 : 52);
         obstacles.push({ kind: "hurdle", relX, x: getCourseCenter(y, z) + relX, y, r: 24, w: 56, waterPit });
       }
+    } else if (z.hazard === "indoor") {
+      // Banked Indoor Fieldhouse Track: starting blocks, red/white landing mats, indoor hurdles (no water pit!), team duffel bag, split tripod!
+      indoorCycle += 1;
+      const slot = indoorCycle % 8;
+      if (slot === 2 || slot === 6) {
+        const y = H + 52;
+        obstacles.push({ kind: "blocks", relX, x: getCourseCenter(y, z) + relX, y, r: 22 });
+      } else if (slot === 3) {
+        const y = H + 60;
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const mRel = side * Math.max(20, hw - 44);
+        obstacles.push({ kind: "mat", relX: mRel, x: getCourseCenter(y, z) + mRel, y, r: 34, w: 66 });
+      } else if (slot === 5) {
+        const y = H + 54;
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const dRel = side * Math.max(22, hw - 36);
+        obstacles.push({ kind: "duffel", relX: dRel, x: getCourseCenter(y, z) + dRel, y, r: 24 });
+      } else if (slot === 7) {
+        const y = H + 52;
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const tRel = side * Math.max(22, hw - 28);
+        obstacles.push({ kind: "tripod", relX: tRel, x: getCourseCenter(y, z) + tRel, y, r: 20 });
+      } else {
+        const y = H + 52;
+        obstacles.push({ kind: "hurdle", relX, x: getCourseCenter(y, z) + relX, y, r: 24, w: 56, waterPit: false, indoor: true });
+      }
     } else {
       // Wooded XC Trail: pine trees + all 7 requested XC hazards (NO fallen log!)
       xcCycle += 1;
@@ -316,14 +346,15 @@
     quoteTimer = 2.6; coachBubble = ""; coachBubbleTimer = 0;
     turboEnergy = 1.0; turboActive = 0; stumbleTimer = 0; mudTimer = 0;
     caughtFreeze = 0; caughtDone = false;
-    lastRunnerVariant = -1; steepleCounter = 0; xcCycle = 0; fieldCycle = 0; dewBarToggle = 0;
+    lastRunnerVariant = -1; steepleCounter = 0; xcCycle = 0; fieldCycle = 0; indoorCycle = 0; dewBarToggle = 0;
     coach.x = W / 2; coach.vx = 0; coach.targetX = null; coach.angle = 0;
     monster.active = false; monster.x = W / 2; monster.y = -120; monster.gap = 235; monster.anim = 0; monster.alertTimer = 0;
     obstacles = []; runners = []; powerups = []; prints = []; particles = []; floaters = [];
     spawnObsTimer = 0.85; spawnRunTimer = 0.95; spawnPowerupTimer = 3.8;
     lastZone = "field";
-    bannerText = "START: HIGH SCHOOL ATHLETIC FIELD";
-    bannerTimer = 2.4;
+    bannerKey = "field";
+    bannerTimer = BANNER_DURATION;
+    bannerForceShow = false;
     if (overImgEl) overImgEl.src = "assets/sprites-full/coach.webp";
     updateHUD();
   }
@@ -397,16 +428,23 @@
     if (dustTimer <= 0 && stumbleTimer <= 0) {
       dustTimer = turboActive > 0 ? 0.07 : 0.16;
       const side = Math.sin(stridePhase) >= 0 ? -9 : 9;
-      const puffCol = offCourse ? "rgba(74,222,128,0.55)" : curZone().id === "track" ? "rgba(210,120,90,0.65)" : curZone().id === "xc" ? "rgba(180,145,105,0.65)" : "rgba(235,245,230,0.65)";
+      const puffCol = offCourse
+        ? (curZone().id === "indoor" ? "rgba(217,179,115,0.62)" : "rgba(74,222,128,0.55)")
+        : curZone().id === "indoor" ? "rgba(191,219,254,0.65)"
+        : curZone().id === "track" ? "rgba(210,120,90,0.65)"
+        : curZone().id === "xc" ? "rgba(180,145,105,0.65)"
+        : "rgba(235,245,230,0.65)";
       particles.push({ x: coach.x + side, y: cy + 40, vx: (Math.random() - 0.5) * 22, vy: -34 - Math.random() * 18, r: 3.5 + Math.random() * 3, color: puffCol, life: 0.36, age: 0, noStroke: true });
     }
 
     const z = curZone();
     if (z.id !== lastZone) {
       lastZone = z.id;
-      bannerText = z.id === "track" ? "NEXT: OUTDOOR RED-CLAY TRACK" : "NEXT: WOODED CROSS-COUNTRY TRAIL";
-      bannerTimer = 2.6;
-      shoutCoaching(z.id === "track" ? "HIT THE TRACK — HOLD YOUR FORM!" : "INTO THE WOODS — FOLLOW THE CURVES!");
+      bannerKey = z.id;
+      bannerTimer = BANNER_DURATION;
+      if (z.id === "track") shoutCoaching("HIT THE TRACK — HOLD YOUR FORM!");
+      else if (z.id === "indoor") shoutCoaching("INDOOR FIELDHOUSE — LEAN INTO THE BANK!");
+      else shoutCoaching("INTO THE WOODS — FOLLOW THE CURVES!");
       window.SFX.coin();
     }
 
@@ -660,9 +698,13 @@
           : o.kind === "bench" ? 44
           : o.kind === "cart" ? 26
           : o.kind === "soccer" ? 20
+          : o.kind === "mat" ? 36
+          : o.kind === "blocks" ? 24
+          : o.kind === "duffel" ? 26
+          : o.kind === "tripod" ? 22
           : o.r + 12;
         const hitPit = o.waterPit && Math.abs(o.x - coach.x) < 34 && (cy + 16) > o.y + 10 && (cy + 16) < o.y + 56;
-        const hitMain = Math.abs(o.x - coach.x) < hitW && Math.abs(o.y - (cy + 16)) < (o.kind === "flags" ? 14 : 18);
+        const hitMain = Math.abs(o.x - coach.x) < hitW && Math.abs(o.y - (cy + 16)) < (o.kind === "flags" ? 14 : o.kind === "mat" ? 22 : 18);
         if (hitMain || hitPit) {
           stumbleTimer = 0.65;
           shakeTime = 0.2;
@@ -684,6 +726,22 @@
             burst(o.x, o.y, "#ffffff", 12);
             burst(o.x, o.y, "#dc2626", 5);
             addFloater(coach.x, cy - 42, "PAINT CART!", "#f8fafc");
+          } else if (o.kind === "blocks") {
+            burst(o.x, o.y, "#fb923c", 8);
+            burst(o.x, o.y, "#e2e8f0", 6);
+            addFloater(coach.x, cy - 42, "BLOCKS!", "#fb923c");
+          } else if (o.kind === "mat") {
+            burst(o.x, o.y, "#ef4444", 10);
+            burst(o.x, o.y, "#ffffff", 6);
+            addFloater(coach.x, cy - 42, "BOING!", "#fca5a5");
+          } else if (o.kind === "duffel") {
+            burst(o.x, o.y, "#1e3a8a", 8);
+            burst(o.x, o.y, "#facc15", 6);
+            addFloater(coach.x, cy - 42, "GEAR BAG!", "#facc15");
+          } else if (o.kind === "tripod") {
+            burst(o.x, o.y, "#facc15", 8);
+            burst(o.x, o.y, "#1e293b", 5);
+            addFloater(coach.x, cy - 42, "TIMER!", "#facc15");
           } else if (o.kind === "roots") {
             burst(o.x, o.y, "#78350f", 10);
             addFloater(coach.x, cy - 42, "TRIP!", "#f59e0b");
@@ -955,6 +1013,64 @@
         ctx.fillRect(cx - hw, y, 12, 3);
         ctx.fillRect(cx + hw - 12, y, 12, 3);
       }
+      drawTurnChevrons(hw, z);
+    } else if (z.id === "indoor") {
+      // Polished maple gymnasium / fieldhouse hardwood infield & shoulders
+      ctx.fillStyle = "#cfa068"; ctx.fillRect(0, 0, W, H);
+      const plankW = 34;
+      for (let x = 0; x < W; x += plankW) {
+        ctx.fillStyle = ((x / plankW) % 2 === 0) ? "#d5a76e" : "#c6965d";
+        ctx.fillRect(x, 0, plankW, H);
+      }
+      const seamOff = -(scrollY % 64);
+      ctx.fillStyle = "rgba(120,76,34,0.16)";
+      for (let y = seamOff; y < H + 64; y += 64) ctx.fillRect(0, y, W, 1.5);
+      // Soft navy padded arena border mats hugging outside the banked oval
+      ctx.fillStyle = "#0f172a";
+      traceRibbon(hw + 14); ctx.fill();
+      ctx.fillStyle = "#1e3a5f";
+      traceRibbon(hw + 9); ctx.fill();
+      // Signature banked Royal Blue Mondo indoor track surface!
+      ctx.fillStyle = "#172554";
+      traceRibbon(hw + 4); ctx.fill();
+      ctx.fillStyle = "#2563eb";
+      traceRibbon(hw); ctx.fill();
+      // Gleaming sky-blue banked sheen along outer lane highlight
+      ctx.strokeStyle = "rgba(125,211,252,0.34)";
+      ctx.lineWidth = Math.max(18, hw * 0.24);
+      strokeCurveLine(hw * 0.72);
+      strokeCurveLine(-hw * 0.72);
+      // 6 crisp white painted lanes + bright amber break-line dashes
+      ctx.strokeStyle = "rgba(255,255,255,0.92)";
+      ctx.lineWidth = 2.4;
+      for (let i = 0; i <= 5; i++) {
+        const laneOff = -hw + (hw * 2 / 5) * i;
+        strokeCurveLine(laneOff);
+      }
+      // Subtle yellow-gold exchange zone/break-line ticks every 110px
+      const bOff = -(scrollY % 110);
+      ctx.fillStyle = "#facc15";
+      for (let y = bOff; y < H + 110; y += 110) {
+        const cx = getCourseCenter(y, z);
+        ctx.fillRect(cx - hw + 3, y, 16, 3.2);
+        ctx.fillRect(cx + hw - 19, y, 16, 3.2);
+        // Subtle dashed white lane-pad dividers along the outer navy wall mat
+        ctx.fillStyle = "rgba(255,255,255,0.35)";
+        ctx.fillRect(cx - hw - 9, y + 40, 4, 10);
+        ctx.fillRect(cx + hw + 5, y + 40, 4, 10);
+        ctx.fillStyle = "#facc15";
+      }
+      // Overhead arched steel fieldhouse ceiling rafters & fluorescent light pools gliding smoothly!
+      const beamStep = 190;
+      const beamOff = -((scrollY * 1.18) % beamStep);
+      ctx.save();
+      for (let y = beamOff; y < H + beamStep; y += beamStep) {
+        ctx.fillStyle = "rgba(15,23,42,0.08)";
+        ctx.fillRect(0, y, W, 16);
+        ctx.fillStyle = "rgba(254,249,195,0.10)";
+        ctx.fillRect(0, y + 24, W, 38);
+      }
+      ctx.restore();
       drawTurnChevrons(hw, z);
     } else {
       ctx.fillStyle = "#3f8d4e"; ctx.fillRect(0, 0, W, H);
@@ -1556,7 +1672,7 @@
     ctx.fillStyle = "rgba(239, 68, 68, 0.22)";
     ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.2; ctx.setLineDash([5, 4]);
     ctx.beginPath();
-    ctx.ellipse(0, 10, o.kind === "hurdle" ? 32 : o.kind === "pine" ? 26 : 22, o.kind === "hurdle" ? 13 : 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 10, o.kind === "mat" ? 40 : o.kind === "hurdle" ? 32 : o.kind === "pine" ? 26 : 24, o.kind === "mat" ? 18 : o.kind === "hurdle" ? 13 : 11, 0, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
     ctx.restore();
 
@@ -1567,13 +1683,50 @@
       ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(13, 8); ctx.lineTo(-13, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#ffffff";
       ctx.beginPath(); ctx.moveTo(-6, -7); ctx.lineTo(6, -7); ctx.lineTo(8, 0); ctx.lineTo(-8, 0); ctx.closePath(); ctx.fill();
+    } else if (o.kind === "blocks") {
+      // Chrome center rail + twin angled orange/black starting pedals!
+      ctx.fillStyle = "#cbd5e1"; rr(-4, -14, 8, 30, 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#1e293b"; rr(-20, -4, 15, 16, 3); ctx.fill(); ctx.stroke();
+      rr(5, -1, 15, 16, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f97316"; rr(-18, -2, 11, 10, 2); ctx.fill();
+      rr(7, 1, 11, 10, 2); ctx.fill();
+      ctx.fillStyle = "#14121d"; rr(-16, -24, 32, 10, 4); ctx.fill();
+      ctx.fillStyle = "#fde68a"; ctx.font = "900 5.5px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("BLOCKS", 0, -18.8);
+    } else if (o.kind === "mat") {
+      // Chunky red & white cushioned high-jump / vault landing mat!
+      ctx.fillStyle = "#b91c1c"; rr(-33, -12, 66, 30, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ef4444"; rr(-33, -18, 66, 24, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; rr(-27, -13, 54, 14, 3); ctx.fill();
+      ctx.fillStyle = "#b91c1c"; ctx.font = "900 8px 'Bungee', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("LANDING MAT", 0, -6);
+    } else if (o.kind === "duffel") {
+      // Varsity navy & gold track gear bag + bright yellow foam roller!
+      ctx.fillStyle = "#1e3a8a"; rr(-21, -8, 42, 22, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#facc15"; ctx.fillRect(-10, -8, 20, 22); ctx.strokeRect(-10, -8, 20, 22);
+      ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, -10, 9, Math.PI, 0); ctx.stroke();
+      ctx.fillStyle = "#22d3ee"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
+      rr(-24, 8, 20, 8, 4); ctx.fill(); ctx.stroke();
+    } else if (o.kind === "tripod") {
+      // Bright yellow FAT meet timer tripod stand!
+      ctx.strokeStyle = "#334155"; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, -8); ctx.lineTo(-15, 16);
+      ctx.moveTo(0, -8); ctx.lineTo(15, 16);
+      ctx.moveTo(0, -8); ctx.lineTo(0, 17);
+      ctx.stroke();
+      ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.2;
+      rr(-13, -24, 26, 17, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(0, -15.5, 5.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(-1.5, -17, 1.8, 0, Math.PI * 2); ctx.fill();
     } else if (o.kind === "hurdle") {
-      // Classic red-and-white striped track hurdle (or sturdy steeplechase barrier!)
+      // Classic red-and-white striped outdoor hurdle, or gold/black indoor meet hurdle, or blue steeplechase barrier!
       ctx.fillStyle = "#1e293b";
       ctx.fillRect(-25, -10, 5, 24); ctx.fillRect(20, -10, 5, 24);
       ctx.fillRect(-28, 12, 12, 4); ctx.fillRect(16, 12, 12, 4);
-      ctx.fillStyle = "#ffffff"; rr(-28, -14, 56, 11, 3); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = o.waterPit ? "#0284c7" : "#dc2626";
+      ctx.fillStyle = o.indoor ? "#facc15" : "#ffffff"; rr(-28, -14, 56, 11, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = o.indoor ? "#0f172a" : o.waterPit ? "#0284c7" : "#dc2626";
       ctx.fillRect(-16, -13, 12, 9); ctx.fillRect(4, -13, 12, 9);
     } else {
       // Iconic multi-tier evergreen pine tree!
@@ -1671,11 +1824,183 @@
       ctx.drawImage(surpriseImg, -46, -50, 92, 95);
     }
     if (monster.gap < 130 && caughtFreeze <= 0) {
-      ctx.fillStyle = "#dc2626"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.5;
-      rr(-40, -70, 80, 18, 9); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.font = "800 9.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("BIGFOOT!", 0, -58);
+      if (monster.alertTimer <= 0) {
+        ctx.fillStyle = "#dc2626"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.5;
+        rr(-40, -70, 80, 18, 9); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.font = "800 9.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("BIGFOOT!", 0, -58);
+      }
     }
+    ctx.restore();
+  }
+
+  const STAGE_BANNER_STYLES = {
+    field: {
+      title: "HS ATHLETIC FIELD",
+      kicker: "STAGE 1 · WARM-UP",
+      sub: "0M · VARSITY TURF · WATCH THE CONES",
+      font: (sz) => `900 ${Math.round(sz * 0.90)}px 'Bungee', Impact, sans-serif`,
+      c1: "#fefce8", c2: "#86efac", stroke: "#14532d", glow: "rgba(34,197,94,0.62)",
+      accent: "#facc15", scrim: "rgba(8,36,18,0.70)", motif: "yardlines",
+    },
+    track: {
+      title: "OUTDOOR TRACK",
+      kicker: "STAGE 2 · NOW ENTERING",
+      sub: "500M · RED-CLAY OVAL · HURDLES & JAVELINS",
+      font: (sz) => `900 ${Math.round(sz * 1.12)}px 'Anton', Impact, sans-serif`,
+      c1: "#fff7ed", c2: "#fb923c", stroke: "#7c2d12", glow: "rgba(234,88,12,0.72)",
+      accent: "#fbbf24", scrim: "rgba(48,14,10,0.72)", motif: "lanes",
+    },
+    indoor: {
+      title: "INDOOR TRACK",
+      kicker: "STAGE 3 · NOW ENTERING",
+      sub: "1,000M · BANKED BLUE OVAL · FIELDHOUSE",
+      font: (sz) => `italic 900 ${Math.round(sz * 1.00)}px 'DM Sans', sans-serif`,
+      c1: "#e0f2fe", c2: "#38bdf8", stroke: "#172554", glow: "rgba(56,189,248,0.78)",
+      accent: "#facc15", scrim: "rgba(10,24,58,0.74)", motif: "banked",
+    },
+    xc: {
+      title: "WOODED XC TRAIL",
+      kicker: "FINAL STAGE · NOW ENTERING",
+      sub: "1,500M · PINE HOLLOW · FOLLOW THE CURVES",
+      font: (sz) => `italic 900 ${Math.round(sz * 0.96)}px Georgia, serif`,
+      c1: "#fef9c3", c2: "#f59e0b", stroke: "#1c1917", glow: "rgba(217,119,6,0.68)",
+      accent: "#fbbf24", scrim: "rgba(18,30,18,0.74)", motif: "chevrons",
+    },
+    surprise: {
+      title: "BIGFOOT ON COURSE!",
+      kicker: "SURPRISE AT 2,000M",
+      sub: "SPRINT (F / SPACE) TO ESCAPE!",
+      font: (sz) => `900 ${Math.round(sz * 0.92)}px 'Bungee', Impact, sans-serif`,
+      c1: "#fef2f2", c2: "#f87171", stroke: "#450a0a", glow: "rgba(239,68,68,0.88)",
+      accent: "#fde047", scrim: "rgba(69,10,10,0.82)", motif: "danger",
+    },
+  };
+
+  function drawStageBanner(overrideKey, overrideTimer, overrideDur) {
+    const key = overrideKey || bannerKey;
+    const st = STAGE_BANNER_STYLES[key] || STAGE_BANNER_STYLES.field;
+    const dur = overrideDur || BANNER_DURATION;
+    const rem = typeof overrideTimer === "number" ? overrideTimer : bannerTimer;
+    const age = Math.max(0, dur - rem);
+    const enterT = Math.min(1, age / 0.42);
+    const easeOut = 1 - Math.pow(1 - enterT, 3);
+    const exitA = rem < 0.65 ? Math.max(0, rem / 0.65) : 1;
+    const alpha = Math.min(1, enterT * 1.8) * exitA;
+    if (alpha <= 0.01) return;
+
+    const compact = W < 520;
+    const baseSz = compact ? Math.max(20, Math.round(W * 0.068)) : Math.min(42, Math.round(W * 0.048));
+    const bandH = compact ? 96 : 114;
+    const dropY = (1 - easeOut) * -28;
+    const scale = 1.08 - easeOut * 0.08;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // 1. Atmospheric top-edge gradient scrim (matching Link Hop!)
+    const sg = ctx.createLinearGradient(0, 0, 0, bandH);
+    const topScrim = key === "surprise" && Math.sin(elapsed * 14) > 0
+      ? "rgba(153,27,27,0.88)" : st.scrim;
+    sg.addColorStop(0, topScrim);
+    sg.addColorStop(0.7, topScrim.replace(/0\.\d+\)/, "0.28)"));
+    sg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, W, bandH);
+
+    ctx.translate(W / 2, (compact ? 42 : 48) + dropY);
+    ctx.scale(scale, scale);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    // 2. Kicker flanked by crisp stylized accent rules
+    const ruleHalf = compact ? Math.min(W * 0.38, 136) : Math.min(W * 0.34, 215);
+    ctx.font = `800 ${compact ? 8.5 : 10}px 'DM Sans', sans-serif`;
+    ctx.fillStyle = st.accent;
+    ctx.fillText(st.kicker, 0, compact ? -21 : -26);
+    const kW = ctx.measureText(st.kicker).width * 0.5 + 10;
+    ctx.strokeStyle = st.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-ruleHalf, compact ? -21 : -26); ctx.lineTo(-kW, compact ? -21 : -26);
+    ctx.moveTo(kW, compact ? -21 : -26); ctx.lineTo(ruleHalf, compact ? -21 : -26);
+    ctx.stroke();
+
+    // 3. Bespoke stylized main stage title (clamped so it never clips narrow phones!)
+    ctx.font = st.font(baseSz);
+    const maxTitleW = W - 28;
+    const rawW = ctx.measureText(st.title).width;
+    const titleScale = rawW > maxTitleW ? maxTitleW / rawW : 1;
+    ctx.save();
+    ctx.scale(titleScale, titleScale);
+    const grad = ctx.createLinearGradient(0, -baseSz * 0.55, 0, baseSz * 0.55);
+    grad.addColorStop(0, st.c1);
+    grad.addColorStop(1, st.c2);
+    ctx.shadowColor = st.glow;
+    ctx.shadowBlur = compact ? 14 : 22;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = st.stroke;
+    ctx.lineWidth = compact ? 6 : 8;
+    ctx.strokeText(st.title, 0, 2);
+    ctx.fillStyle = grad;
+    ctx.fillText(st.title, 0, 2);
+    if (st.motif === "banked" || st.motif === "lanes") {
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(255,255,255,0.48)";
+      ctx.lineWidth = 1.2;
+      ctx.strokeText(st.title, 0, 1);
+    }
+    ctx.restore();
+
+    // 4. Motif accent bar underneath + crisp subtitle
+    const barY = compact ? 21 : 27;
+    if (st.motif === "yardlines") {
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fillRect(-ruleHalf * 0.85, barY - 1, ruleHalf * 1.7, 2);
+      for (let i = -6; i <= 6; i++) {
+        const tx = i * (ruleHalf * 0.8 / 6);
+        const tall = i % 2 === 0 ? 6 : 3.5;
+        ctx.fillStyle = i % 2 === 0 ? "#ffffff" : "#facc15";
+        ctx.fillRect(tx - 1, barY - tall * 0.5, 2, tall);
+      }
+    } else if (st.motif === "lanes") {
+      ctx.fillStyle = "#dc2626"; ctx.fillRect(-ruleHalf * 0.82, barY - 3, ruleHalf * 1.64, 2.2);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(-ruleHalf * 0.82, barY - 0.5, ruleHalf * 1.64, 1.5);
+      ctx.fillStyle = "#fbbf24"; ctx.fillRect(-ruleHalf * 0.82, barY + 1.5, ruleHalf * 1.64, 2.2);
+    } else if (st.motif === "banked") {
+      const bg = ctx.createLinearGradient(-ruleHalf, 0, ruleHalf, 0);
+      bg.addColorStop(0, "rgba(56,189,248,0)");
+      bg.addColorStop(0.25, "#38bdf8");
+      bg.addColorStop(0.5, "#ffffff");
+      bg.addColorStop(0.75, "#facc15");
+      bg.addColorStop(1, "rgba(250,204,21,0)");
+      ctx.fillStyle = bg;
+      ctx.fillRect(-ruleHalf, barY - 2, ruleHalf * 2, 3.6);
+      ctx.fillStyle = "#1d4ed8";
+      ctx.fillRect(-ruleHalf * 0.72, barY + 2, ruleHalf * 1.44, 1.6);
+    } else if (st.motif === "chevrons") {
+      ctx.fillStyle = "rgba(250,204,21,0.35)";
+      ctx.fillRect(-ruleHalf * 0.78, barY - 1, ruleHalf * 1.56, 2);
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      for (let i = -3; i <= 3; i++) {
+        const cx = i * (compact ? 28 : 38);
+        ctx.beginPath();
+        ctx.moveTo(cx - 3.5, barY - 3.5); ctx.lineTo(cx + 2.5, barY); ctx.lineTo(cx - 3.5, barY + 3.5);
+        ctx.stroke();
+      }
+    } else if (st.motif === "danger") {
+      for (let i = -7; i <= 7; i++) {
+        ctx.fillStyle = Math.abs(i) % 2 === 0 ? "#fde047" : "#ef4444";
+        ctx.fillRect(i * (compact ? 17 : 24) - 6, barY - 2, 12, 4);
+      }
+    }
+
+    ctx.shadowBlur = 6;
+    ctx.shadowColor = "rgba(0,0,0,0.65)";
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = `700 ${compact ? 8 : 9.5}px 'DM Sans', sans-serif`;
+    ctx.fillText(st.sub, 0, barY + (compact ? 11 : 13));
+
     ctx.restore();
   }
 
@@ -1717,18 +2042,9 @@
     }
 
     if (monster.active && monster.alertTimer > 0) {
-      ctx.fillStyle = Math.sin(elapsed * 14) > 0 ? "#dc2626" : "#991b1b";
-      ctx.fillRect(0, 0, W, 30);
-      ctx.fillStyle = "#14121d"; ctx.fillRect(0, 29, W, 3);
-      ctx.fillStyle = "#fff"; ctx.font = "800 11px 'DM Sans', sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText("SURPRISE AT 2,000M — BIGFOOT IS ON THE COURSE! SPRINT (F / SPACE)!", W / 2, 15);
-    } else if (bannerTimer > 0 && running) {
-      ctx.save(); ctx.globalAlpha = Math.min(1, bannerTimer * 1.5);
-      ctx.fillStyle = "#14121d"; rr(W / 2 - 148, 12, 296, 26, 13); ctx.fill();
-      ctx.fillStyle = "#ffc629"; ctx.font = "800 10.5px 'DM Sans', sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(bannerText, W / 2, 25);
-      ctx.restore();
+      drawStageBanner("surprise", monster.alertTimer, 4.2);
+    } else if (bannerTimer > 0 && (running || bannerForceShow)) {
+      drawStageBanner();
     }
     ctx.restore();
   }
@@ -1830,7 +2146,7 @@
       render(performance.now());
     },
     previewTrackSteeplechase() {
-      distM = 950;
+      distM = 680;
       lastZone = "track";
       monster.active = false;
       running = false;
@@ -1852,7 +2168,7 @@
       render(performance.now());
     },
     previewTrackJavelin() {
-      distM = 1050;
+      distM = 780;
       lastZone = "track";
       monster.active = false;
       running = false;
@@ -1867,6 +2183,36 @@
       ];
       runners = [
         { x: Math.round(W * 0.62), y: cy + 125, vy: 0, cheered: false, cue: "DUCK!", phase: 0.4, variant: 1 },
+      ];
+      updateHUD();
+      render(performance.now());
+    },
+    previewIndoor() {
+      distM = 1220;
+      lastZone = "indoor";
+      scrollY = 230;
+      monster.active = false;
+      running = false;
+      bannerForceShow = false;
+      startOverlay.hidden = true;
+      overOverlay.hidden = true;
+      const z = curZone();
+      const hw = getCourseHalfW(z);
+      const cy = getCoachY();
+      coach.x = getCourseCenter(cy, z);
+      runners = [
+        { relX: -54, x: getCourseCenter(cy + 34, z) - 54, y: cy + 34, vy: 0, cheered: false, cue: "PACE!", phase: 0.3, variant: 0 },
+        { relX: 58,  x: getCourseCenter(cy + 148, z) + 58, y: cy + 148, vy: 0, cheered: false, cue: "PACE!", phase: 1.6, variant: 2 },
+      ];
+      obstacles = [
+        { kind: "blocks", relX: -32, x: getCourseCenter(cy + 112, z) - 32, y: cy + 112, r: 22 },
+        { kind: "mat",    relX: hw - 44, x: getCourseCenter(cy + 64, z) + hw - 44, y: cy + 64, r: 34, w: 66 },
+        { kind: "hurdle", relX: 18,  x: getCourseCenter(cy + 168, z) + 18, y: cy + 168, r: 24, w: 56, waterPit: false, indoor: true },
+        { kind: "duffel", relX: -hw + 36, x: getCourseCenter(cy + 166, z) - hw + 36, y: cy + 166, r: 24 },
+        { kind: "tripod", relX: hw - 28, x: getCourseCenter(cy - 34, z) + hw - 28, y: cy - 34, r: 20 },
+      ];
+      powerups = [
+        { kind: "dew", relX: -72, x: getCourseCenter(cy - 52, z) - 72, y: cy - 52, phase: 0.5 },
       ];
       updateHUD();
       render(performance.now());
@@ -1934,7 +2280,7 @@
       render(performance.now());
     },
     previewTrackCurve() {
-      distM = 1020;
+      distM = 740;
       lastZone = "track";
       scrollY = 260;
       monster.active = false;
@@ -1959,7 +2305,9 @@
     previewMonster() {
       distM = 2050;
       lastZone = "xc";
+      bannerForceShow = false;
       monster.active = true;
+      monster.alertTimer = 3.2;
       monster.gap = 128;
       monster.x = coach.x - 16;
       monster.y = getCoachY() - 128;
@@ -1967,6 +2315,29 @@
       runners = [{ x: coach.x + 90, y: getCoachY() + 120, vy: 50, cheered: false, cue: "PACE!", phase: 0.6 }];
       obstacles = [{ kind: "pine", x: coach.x - 115, y: getCoachY() + 75, r: 20, scale: 1 }];
       updateHUD();
+      render(performance.now());
+    },
+    previewBanner(key = "field") {
+      if (key === "surprise") {
+        this.previewMonster();
+        return;
+      }
+      distM = key === "track" ? 720 : key === "indoor" ? 1220 : key === "xc" ? 1680 : 120;
+      lastZone = key;
+      scrollY = 220;
+      bannerKey = key;
+      bannerTimer = BANNER_DURATION - 0.7;
+      bannerForceShow = true;
+      monster.active = false;
+      monster.alertTimer = 0;
+      running = false;
+      startOverlay.hidden = true;
+      overOverlay.hidden = true;
+      obstacles = []; runners = []; powerups = [];
+      const z = curZone();
+      coach.x = getCourseCenter(getCoachY(), z);
+      updateHUD();
+      render(performance.now());
     },
   };
 })();
