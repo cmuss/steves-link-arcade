@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,500&family=Yellowtail&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body>
   <div class="app-shell">
@@ -246,6 +246,7 @@
         <div class="hud-pills">
           <span class="hud-pill">SCORE <strong id="hop-score">0</strong></span>
           <span class="hud-pill hud-gold">BEST <strong id="hop-best">0</strong></span>
+          <button type="button" id="btn-hop-pause" class="hud-pause-btn" aria-pressed="false" disabled>⏸ Pause</button>
         </div>
       </div>
 
@@ -270,6 +271,18 @@
               <span>↻ Mid-Air Tap = Backflip</span>
             </div>
             <button type="button" id="btn-hop-start" class="btn btn-primary btn-lg">Start Riding</button>
+          </div>
+        </div>
+
+        <div id="hop-pause-overlay" class="stage-overlay" hidden>
+          <div class="overlay-card">
+            <div class="over-kicker">RIDE PAUSED</div>
+            <h2>Taking a Breather</h2>
+            <p>Press <strong>Resume</strong> (or <strong>P</strong> / <strong>Esc</strong>) whenever you're ready to keep pedaling!</p>
+            <div class="over-actions">
+              <button type="button" id="btn-hop-resume" class="btn btn-primary btn-lg">▶ Resume</button>
+              <button type="button" id="btn-hop-pause-restart" class="btn btn-secondary">Restart</button>
+            </div>
           </div>
         </div>
 
@@ -503,13 +516,11 @@
       </div>
 
       <div class="sol-toolbar">
-        <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-new">New Deal</button>
-        <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-restart" title="Replay the exact same hand">Restart</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-restart" title="Restart hand">Restart</button>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-undo">Undo</button>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-redo">Redo</button>
         <button type="button" class="btn btn-sm btn-secondary" id="btn-sol-hint">Hint</button>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-draw">Draw 3</button>
-        <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-back">Back: Neon</button>
         <button type="button" class="btn btn-sm btn-primary" id="btn-sol-autofinish" hidden>Auto-Finish ✨</button>
       </div>
 
@@ -595,10 +606,10 @@
 
   <script src="js/data.js?v=10"></script>
   <script src="js/sound.js?v=10"></script>
-  <script src="js/hop.js?v=12"></script>
+  <script src="js/hop.js?v=13"></script>
   <script src="js/match.js?v=10"></script>
-  <script src="js/ski.js?v=10"></script>
-  <script src="js/solitaire.js?v=10"></script>
+  <script src="js/ski.js?v=13"></script>
+  <script src="js/solitaire.js?v=13"></script>
   <script src="js/app.js?v=10"></script>
 </body>
 </html>

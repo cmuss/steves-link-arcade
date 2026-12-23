@@ -83,7 +83,14 @@
   const keys = { left: false, right: false };
 
   const coachImg = new Image(); coachImg.src = "assets/sprites-full/coach.webp";
-  const runnerImg = new Image(); runnerImg.src = "assets/sprites-full/runner.webp";
+  const runnerImgs = [
+    "assets/sprites-full/runner.webp",
+    "assets/sprites-full/runner-2.webp",
+    "assets/sprites-full/runner-3.webp",
+    "assets/sprites-full/runner-4.webp",
+  ].map((src) => { const im = new Image(); im.src = src; return im; });
+  let lastRunnerVariant = -1;
+  let steepleCounter = 0;
   const surpriseImg = new Image(); surpriseImg.src = "assets/sprites-full/bigfoot.webp";
 
   function curZone() {
@@ -154,7 +161,10 @@
     if (z.hazard === "cone") {
       obstacles.push({ kind: "cone", x, y: H + 52, r: 17 });
     } else if (z.hazard === "hurdle") {
-      obstacles.push({ kind: "hurdle", x, y: H + 52, r: 24, w: 56 });
+      // Roughly half of track hurdles include a steeplechase water pit right after the barrier!
+      steepleCounter += 1;
+      const waterPit = (steepleCounter % 2 === 0);
+      obstacles.push({ kind: "hurdle", x, y: H + (waterPit ? 82 : 52), r: 24, w: 56, waterPit });
     } else {
       obstacles.push({ kind: "pine", x, y: H + 68, r: 20, scale: 0.95 + Math.random() * 0.2 });
     }
@@ -164,7 +174,16 @@
     const pad = 44;
     const x = pad + Math.random() * Math.max(40, W - pad * 2);
     const cues = ["STRONG STRIDE!", "KEEP PUSHING!", "GREAT FORM!", "STAY TALL!", "TRUST IT!"];
-    runners.push({ x, y: H + 76, vy: 42 + Math.random() * 24, cheered: false, cue: cues[Math.floor(Math.random() * cues.length)], phase: Math.random() * 6 });
+    let variant = Math.floor(Math.random() * runnerImgs.length);
+    if (runnerImgs.length > 1 && variant === lastRunnerVariant) {
+      variant = (variant + 1 + Math.floor(Math.random() * (runnerImgs.length - 1))) % runnerImgs.length;
+    }
+    lastRunnerVariant = variant;
+    runners.push({
+      x, y: H + 76, vy: 42 + Math.random() * 24,
+      cheered: false, cue: cues[Math.floor(Math.random() * cues.length)],
+      phase: Math.random() * 6, variant,
+    });
   }
 
   function resetState() {
@@ -173,6 +192,7 @@
     quoteTimer = 2.6; coachBubble = ""; coachBubbleTimer = 0;
     turboEnergy = 1.0; turboActive = 0; stumbleTimer = 0;
     caughtFreeze = 0; caughtDone = false;
+    lastRunnerVariant = -1; steepleCounter = 0;
     coach.x = W / 2; coach.vx = 0; coach.targetX = null; coach.angle = 0;
     monster.active = false; monster.x = W / 2; monster.y = -120; monster.gap = 235; monster.anim = 0; monster.alertTimer = 0;
     obstacles = []; runners = []; prints = []; particles = []; floaters = [];
@@ -342,16 +362,24 @@
     for (let i = obstacles.length - 1; i >= 0; i--) {
       const o = obstacles[i];
       o.y -= dy;
-      if (o.y < -80) { obstacles.splice(i, 1); continue; }
+      if (o.y < -110) { obstacles.splice(i, 1); continue; }
       if (stumbleTimer <= 0) {
-        const hitW = o.kind === "hurdle" ? 28 : o.r + 12;
-        if (Math.abs(o.x - coach.x) < hitW && Math.abs(o.y - (cy + 16)) < 18) {
+        const hitW = o.kind === "hurdle" ? (o.waterPit ? 32 : 28) : o.r + 12;
+        const hitPit = o.waterPit && Math.abs(o.x - coach.x) < 34 && (cy + 16) > o.y + 10 && (cy + 16) < o.y + 56;
+        const hitMain = Math.abs(o.x - coach.x) < hitW && Math.abs(o.y - (cy + 16)) < 18;
+        if (hitMain || hitPit) {
           stumbleTimer = 0.65;
           shakeTime = 0.2;
           turboActive = 0;
           window.SFX.hit();
-          burst(o.x, o.y, o.kind === "pine" ? "#166534" : "#ff5c35", 10);
-          addFloater(coach.x, cy - 42, "STUMBLE!", "#ef4444");
+          if (hitPit && !hitMain) {
+            burst(coach.x, cy + 20, "#38bdf8", 12);
+            burst(coach.x, cy + 20, "#e0f2fe", 6);
+            addFloater(coach.x, cy - 42, "SPLASH!", "#0ea5e9");
+          } else {
+            burst(o.x, o.y, o.kind === "pine" ? "#166534" : "#ff5c35", 10);
+            addFloater(coach.x, cy - 42, "STUMBLE!", "#ef4444");
+          }
           obstacles.splice(i, 1);
         }
       }
@@ -508,6 +536,28 @@
   function drawObstacle(o, nowSec) {
     ctx.save(); ctx.translate(o.x, o.y);
     const pulse = 1 + Math.sin(nowSec * 7 + o.x * 0.05) * 0.04;
+    if (o.kind === "hurdle" && o.waterPit) {
+      // Steeplechase concrete-rimmed blue water jump pit directly behind the hurdle!
+      ctx.save();
+      ctx.fillStyle = "#cbd5e1"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
+      rr(-33, 12, 66, 44, 5); ctx.fill(); ctx.stroke();
+      const wg = ctx.createLinearGradient(0, 15, 0, 52);
+      wg.addColorStop(0, "#38bdf8"); wg.addColorStop(0.55, "#0ea5e9"); wg.addColorStop(1, "#0284c7");
+      ctx.fillStyle = wg;
+      rr(-29, 16, 58, 36, 3); ctx.fill();
+      // Animated white water ripples & splash glint
+      ctx.strokeStyle = "rgba(240,249,255,0.78)"; ctx.lineWidth = 1.6;
+      const rOff = Math.sin(nowSec * 5 + o.x * 0.04) * 3;
+      ctx.beginPath();
+      ctx.moveTo(-20 + rOff, 26); ctx.lineTo(-4 + rOff, 26);
+      ctx.moveTo(4 - rOff, 34); ctx.lineTo(20 - rOff, 34);
+      ctx.moveTo(-14 + rOff, 43); ctx.lineTo(10 + rOff, 43);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.88)";
+      ctx.font = "900 6.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("WATER PIT", 0, 50);
+      ctx.restore();
+    }
     ctx.save();
     ctx.scale(pulse, pulse);
     ctx.fillStyle = "rgba(239, 68, 68, 0.22)";
@@ -525,12 +575,12 @@
       ctx.fillStyle = "#ffffff";
       ctx.beginPath(); ctx.moveTo(-6, -7); ctx.lineTo(6, -7); ctx.lineTo(8, 0); ctx.lineTo(-8, 0); ctx.closePath(); ctx.fill();
     } else if (o.kind === "hurdle") {
-      // Classic red-and-white striped track hurdle
+      // Classic red-and-white striped track hurdle (or sturdy steeplechase barrier!)
       ctx.fillStyle = "#1e293b";
       ctx.fillRect(-25, -10, 5, 24); ctx.fillRect(20, -10, 5, 24);
       ctx.fillRect(-28, 12, 12, 4); ctx.fillRect(16, 12, 12, 4);
       ctx.fillStyle = "#ffffff"; rr(-28, -14, 56, 11, 3); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#dc2626";
+      ctx.fillStyle = o.waterPit ? "#0284c7" : "#dc2626";
       ctx.fillRect(-16, -13, 12, 9); ctx.fillRect(4, -13, 12, 9);
     } else {
       // Iconic multi-tier evergreen pine tree!
@@ -546,7 +596,7 @@
     ctx.restore();
   }
 
-  // Full static illustrated sprites with subtle motion bob (clean, authentic proportions!)
+  // Full static illustrated sprites with subtle motion bob (4 diverse XC athletes!)
   function drawRunner(rn) {
     const bob = Math.sin(stridePhase * 0.9 + rn.phase) * 2.5;
     ctx.save();
@@ -560,8 +610,11 @@
       ctx.beginPath(); ctx.ellipse(0, 34, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
     }
     ctx.translate(0, bob);
-    if (runnerImg.complete && runnerImg.naturalWidth > 0) {
-      ctx.drawImage(runnerImg, -19, -38, 38, 72);
+    const img = runnerImgs[(rn.variant || 0) % runnerImgs.length] || runnerImgs[0];
+    if (img && img.complete && img.naturalWidth > 0) {
+      const targetH = 74;
+      const targetW = Math.round(targetH * (img.naturalWidth / img.naturalHeight));
+      ctx.drawImage(img, -targetW / 2, -38, targetW, targetH);
     }
     if (!rn.cheered) {
       ctx.fillStyle = "#16a34a"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.8;
@@ -755,6 +808,28 @@
       activeView = false; running = false;
       keys.left = false; keys.right = false;
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    },
+    previewTrackSteeplechase() {
+      distM = 950;
+      lastZone = "track";
+      monster.active = false;
+      running = false;
+      startOverlay.hidden = true;
+      overOverlay.hidden = true;
+      const cy = getCoachY();
+      coach.x = Math.round(W * 0.5);
+      obstacles = [
+        { kind: "hurdle", x: Math.round(W * 0.25), y: cy + 125, r: 24, w: 56, waterPit: true },
+        { kind: "hurdle", x: Math.round(W * 0.74), y: cy + 130, r: 24, w: 56, waterPit: false },
+      ];
+      runners = [
+        { x: Math.round(W * 0.16), y: cy + 12,  vy: 0, cheered: false, cue: "PACE!", phase: 0.2, variant: 0 },
+        { x: Math.round(W * 0.36), y: cy + 54,  vy: 0, cheered: false, cue: "PACE!", phase: 1.1, variant: 1 },
+        { x: Math.round(W * 0.65), y: cy + 48,  vy: 0, cheered: false, cue: "PACE!", phase: 2.0, variant: 2 },
+        { x: Math.round(W * 0.84), y: cy + 14,  vy: 0, cheered: false, cue: "PACE!", phase: 2.8, variant: 3 },
+      ];
+      updateHUD();
+      render(performance.now());
     },
     previewMonster() {
       distM = 2050;

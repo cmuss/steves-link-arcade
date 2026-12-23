@@ -2435,6 +2435,42 @@ button,
   background: rgba(255, 198, 41, 0.24);
 }
 
+/* Extra-clear pulsing highlight when tapping an Ace to send it to its top foundation slot! */
+.sol-room .sol-slot.drop-valid.ace-target,
+.sol-slot.drop-valid.ace-target {
+  border-style: solid !important;
+  border-width: 3px !important;
+  border-color: #ffc629 !important;
+  background: rgba(255, 198, 41, 0.34) !important;
+  box-shadow: 0 0 0 4px #22c55e, 0 0 22px rgba(255, 198, 41, 0.95) !important;
+  animation: aceTargetPulse 0.72s ease-in-out infinite alternate;
+  z-index: 5;
+}
+
+.sol-slot.drop-valid.ace-target::after {
+  content: "↑ ACE";
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1.8px solid #14121d;
+  background: #ffc629;
+  color: #14121d;
+  font-family: var(--font-display);
+  font-size: 0.56rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 1px 1px 0 #14121d;
+  pointer-events: none;
+}
+
+@keyframes aceTargetPulse {
+  from { transform: scale(1); }
+  to   { transform: scale(1.06); }
+}
+
 .sol-card {
   background: linear-gradient(165deg, #fffefb 0%, #f9f3e6 100%);
   border: 2px solid var(--ink);
@@ -3648,6 +3684,42 @@ button.hop-stop:focus-visible {
   .shortcut-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Link Hop Pause / Resume HUD Button */
+.hud-pause-btn {
+  padding: 5px 11px;
+  background: var(--surface);
+  border: var(--border-sm);
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+
+.hud-pause-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.hud-pause-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.hud-pause-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.hud-pause-btn.is-paused {
+  background: var(--gold);
+  color: var(--ink);
 }
 
 
