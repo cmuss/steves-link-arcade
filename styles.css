@@ -1832,10 +1832,13 @@ button,
 .sol-card.black { color: #14121d; }
 
 .sol-card.selected {
-  box-shadow: 0 0 0 3px #ffc629, 0 0 0 5px #14121d, 0 8px 16px rgba(0, 0, 0, 0.34);
-  transform: translateY(-6px) scale(1.03);
+  outline: 3.5px solid #ffc629;
+  outline-offset: 2px;
+  border-color: #14121d !important;
+  box-shadow: 0 0 0 2px #14121d, 0 12px 24px rgba(0, 0, 0, 0.42);
+  transform: translateY(-9px) scale(1.045);
   transition: transform 0.14s cubic-bezier(0.22, 1.25, 0.36, 1), box-shadow 0.14s ease;
-  z-index: 25 !important;
+  z-index: 28 !important;
 }
 
 #sol-waste .sol-card.selected {
@@ -1845,6 +1848,20 @@ button,
   box-shadow: 0 0 0 2px #14121d, 0 14px 26px rgba(0, 0, 0, 0.44);
   transform: translateY(-10px) scale(1.05);
   z-index: 30 !important;
+}
+
+.sol-card.sol-shake {
+  animation: solCardShake 0.42s ease-in-out !important;
+  outline-color: #ef4444 !important;
+  box-shadow: 0 0 0 3px #ef4444, 0 10px 20px rgba(239, 68, 68, 0.42) !important;
+}
+
+@keyframes solCardShake {
+  0%, 100% { transform: translateY(-9px) translateX(0) scale(1.045); }
+  18%      { transform: translateY(-9px) translateX(-7px) rotate(-2.5deg) scale(1.045); }
+  36%      { transform: translateY(-9px) translateX(7px) rotate(2.5deg) scale(1.045); }
+  54%      { transform: translateY(-9px) translateX(-5px) rotate(-1.5deg) scale(1.045); }
+  74%      { transform: translateY(-9px) translateX(5px) rotate(1.5deg) scale(1.045); }
 }
 
 #sol-waste.has-selection .sol-card.covered-waste {
@@ -2508,8 +2525,10 @@ button,
   z-index: 5;
 }
 
-.sol-slot.drop-valid.ace-target::after {
-  content: "↑ ACE";
+.sol-slot.drop-valid.ace-target::after,
+.sol-col.drop-valid.move-target::after,
+.sol-card.drop-valid.move-target::after {
+  content: attr(data-drop-badge);
   position: absolute;
   bottom: -10px;
   left: 50%;
@@ -2525,6 +2544,15 @@ button,
   white-space: nowrap;
   box-shadow: 1px 1px 0 #14121d;
   pointer-events: none;
+  z-index: 35;
+}
+
+.sol-col.drop-valid.move-target,
+.sol-card.drop-valid.move-target {
+  border-color: #ffc629 !important;
+  box-shadow: 0 0 0 3px #ffc629, 0 0 0 5px #22c55e, 0 0 20px rgba(34, 197, 94, 0.85) !important;
+  animation: aceTargetPulse 0.72s ease-in-out infinite alternate;
+  z-index: 26 !important;
 }
 
 @keyframes aceTargetPulse {
@@ -2632,10 +2660,103 @@ button,
   z-index: 18;
 }
 
+.sol-autofinish-btn:not([hidden]) {
+  background: linear-gradient(135deg, #22c55e, #16a34a) !important;
+  color: #ffffff !important;
+  border-color: #14121d !important;
+  box-shadow: 0 0 0 2px #ffc629, 2px 2px 0 #14121d !important;
+  animation: autoFinishPulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes autoFinishPulse {
+  from { transform: scale(1); }
+  to   { transform: scale(1.06); }
+}
+
+.sol-flying-card {
+  position: fixed;
+  margin: 0 !important;
+  pointer-events: none !important;
+  z-index: 9999 !important;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4) !important;
+}
+
 .sol-win-overlay {
-  background: rgba(14, 11, 34, 0.28);
-  backdrop-filter: none;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: 10px 10px 12px !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  pointer-events: none !important;
   z-index: 22;
+}
+
+.sol-win-dock {
+  pointer-events: auto;
+  width: min(100%, 460px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 2.5px solid #14121d;
+  background: rgba(255, 253, 245, 0.94);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 24px rgba(14, 11, 34, 0.35), 3px 3px 0 #14121d;
+  animation: winDockSlideUp 0.35s cubic-bezier(0.22, 1.15, 0.36, 1);
+}
+
+@keyframes winDockSlideUp {
+  from { opacity: 0; transform: translateY(20px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.sol-win-dock-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.sol-win-mini-sprite {
+  width: 44px;
+  height: auto;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.22));
+}
+
+.sol-win-dock-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.sol-win-dock-title {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  line-height: 1.15;
+  color: #14121d;
+}
+
+.sol-win-dock-stats {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #475569;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sol-win-dock-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sol-win-dock-actions .btn {
+  padding: 5px 10px;
+  font-size: 0.74rem;
 }
 
 .fx-pill-row {
@@ -2647,12 +2768,37 @@ button,
 }
 
 .fx-label {
-  padding: 4px 10px;
+  padding: 3px 8px;
   background: var(--gold-soft);
   border: 2px solid var(--ink);
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.65rem;
   font-weight: 800;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .sol-win-dock {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .sol-win-dock-top {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .sol-win-mini-sprite {
+    width: 36px;
+  }
+  .sol-win-dock-title {
+    font-size: 0.8rem;
+  }
+  .sol-win-dock-stats {
+    white-space: normal;
+    font-size: 0.66rem;
+  }
+  .sol-win-dock-actions {
+    justify-content: space-between;
+  }
 }
 
 /* ---------- TABLET & PHONE REFINEMENTS ---------- */

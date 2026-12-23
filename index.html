@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,500&family=Yellowtail&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=17" />
 </head>
 <body>
   <div class="app-shell">
@@ -563,7 +563,7 @@
         <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-redo">Redo</button>
         <button type="button" class="btn btn-sm btn-secondary" id="btn-sol-hint">Hint</button>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-draw">Draw 3</button>
-        <button type="button" class="btn btn-sm btn-primary" id="btn-sol-autofinish" hidden>Auto-Finish ✨</button>
+        <button type="button" class="btn btn-sm btn-primary sol-autofinish-btn" id="btn-sol-autofinish" hidden>Finish &amp; Stack! ✨</button>
       </div>
 
       <!-- Living room sofa + rug stage -->
@@ -602,18 +602,19 @@
 
         <!-- Win Overlay -->
         <div id="sol-win-overlay" class="stage-overlay sol-win-overlay" hidden>
-          <div class="overlay-card">
-            <div class="over-kicker">SOLITAIRE CHAMPION!</div>
-            <img src="assets/sprites-full/rug.webp" alt="Cozy Rug Steve celebrating" class="overlay-full-sprite" />
-            <h2>You Cleared the Rug!</h2>
-            <p id="sol-win-stats" class="over-quote"></p>
-            <div class="fx-pill-row">
+          <div class="sol-win-dock">
+            <div class="sol-win-dock-top">
+              <img src="assets/sprites-full/rug.webp" alt="Cozy Rug Steve celebrating" class="sol-win-mini-sprite" />
+              <div class="sol-win-dock-meta">
+                <div class="sol-win-dock-title">🏆 You Cleared the Rug!</div>
+                <div id="sol-win-stats" class="sol-win-dock-stats"></div>
+              </div>
               <span id="sol-fx-name" class="fx-label">Classic Card Cascade</span>
-              <button type="button" id="btn-sol-next-fx" class="btn btn-sm btn-ghost">Next FX ✨</button>
             </div>
-            <div class="over-actions">
-              <button type="button" id="btn-sol-win-new" class="btn btn-primary">Deal Again</button>
-              <button type="button" id="btn-sol-win-share" class="btn btn-secondary">Brag in Chat</button>
+            <div class="sol-win-dock-actions">
+              <button type="button" id="btn-sol-next-fx" class="btn btn-sm btn-ghost">Next FX ✨</button>
+              <button type="button" id="btn-sol-win-new" class="btn btn-sm btn-primary">Deal Again</button>
+              <button type="button" id="btn-sol-win-share" class="btn btn-sm btn-secondary">Brag</button>
             </div>
           </div>
         </div>
@@ -651,7 +652,7 @@
   <script src="js/hop.js?v=23"></script>
   <script src="js/match.js?v=10"></script>
   <script src="js/ski.js?v=22"></script>
-  <script src="js/solitaire.js?v=16"></script>
+  <script src="js/solitaire.js?v=17"></script>
   <script src="js/app.js?v=14"></script>
 </body>
 </html>
