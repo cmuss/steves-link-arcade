@@ -67,7 +67,7 @@
     piling:   { w: 38, h: 52, label: "Pier Piling" },
     umbrella: { w: 62, h: 54, label: "Beach Umbrella" },
     cannon:   { w: 72, h: 46, label: "Cannon" },
-    kiss:     { w: 48, h: 54, label: "Hershey's Kiss" },
+    kiss:     { w: 54, h: 66, label: "Hershey's Kiss Mascot" },
     ramp:     { w: 90, h: 38, label: "Jump Ramp" },
   };
 
@@ -375,11 +375,17 @@
     const lm = curLandmark();
     const kind = lm.obstacle;
     const d = OBSTACLE_DIMS[kind];
-    obstacles.push({
+    const obs = {
       kind, w: d.w, h: d.h, label: d.label,
       x: W + 34, y: groundY - d.h,
       reason: `HIT A ${d.label.toUpperCase()} AT ${lm.name.toUpperCase()}!`,
-    });
+    };
+    if (kind === "kiss") {
+      obs.phase = Math.random() * Math.PI * 2;
+      obs.walkMode = Math.random() < 0.5 ? "charge" : "pace"; // "charge" strides steadily closer, "pace" oscillates forward/back!
+      obs.walkSpeed = obs.walkMode === "charge" ? (36 + Math.random() * 28) : (48 + Math.random() * 26);
+    }
+    obstacles.push(obs);
   }
 
   function getPlayerBox() {
@@ -523,7 +529,23 @@
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
       spawnObstacle();
-      spawnTimer = Math.max(1.18, 2.35 - (speed - 210) * 0.0038) + Math.random() * 0.65;
+      const baseGap = Math.max(1.06, 2.28 - (speed - 210) * 0.0038);
+      if (landmarkIdx <= 1) {
+        // Early stages (Baker Park, Downtown Frederick): steady, welcoming cadence
+        spawnTimer = baseGap + Math.random() * 0.45;
+      } else if (landmarkIdx <= 4) {
+        // Mid stages (Carroll Creek, Wilmington, Rehoboth): noticeable pacing swings
+        const r = Math.random();
+        if (r < 0.28) spawnTimer = Math.max(0.84, baseGap * 0.72);
+        else if (r < 0.72) spawnTimer = baseGap + Math.random() * 0.55;
+        else spawnTimer = baseGap * 1.32 + Math.random() * 0.45;
+      } else {
+        // Late stages (Gettysburg, Hersheypark): truly unpredictable timing — quick hitters & breathers!
+        const r = Math.random();
+        if (r < 0.36) spawnTimer = Math.max(0.74, baseGap * (0.58 + Math.random() * 0.16));
+        else if (r < 0.70) spawnTimer = baseGap * (0.85 + Math.random() * 0.45);
+        else spawnTimer = baseGap * (1.35 + Math.random() * 0.65);
+      }
     }
 
     for (const c of clouds) {
@@ -534,7 +556,16 @@
     const pBox = getPlayerBox();
     for (let i = obstacles.length - 1; i >= 0; i--) {
       const o = obstacles[i];
-      o.x -= speed * dt;
+      let moveX = speed;
+      if (o.kind === "kiss") {
+        o.phase = (o.phase || 0) + dt * 8.5;
+        // Walking mascot actively alters horizontal approach speed, shifting jump timing!
+        const extraVx = o.walkMode === "charge"
+          ? o.walkSpeed * (0.65 + 0.35 * Math.sin(o.phase * 0.5))
+          : Math.sin(o.phase * 0.38) * o.walkSpeed;
+        moveX += extraVx;
+      }
+      o.x -= moveX * dt;
       if (o.x + o.w < -40) { obstacles.splice(i, 1); continue; }
       if (o.kind === "ramp") {
         // Generous launch trigger on the wooden kicker ramp!
@@ -561,7 +592,9 @@
         }
         continue;
       }
-      const oBox = { x: o.x + 8, y: o.y + 8, w: o.w - 16, h: o.h - 10 };
+      const oBox = o.kind === "kiss"
+        ? { x: o.x + 10, y: o.y + 16, w: o.w - 20, h: o.h - 18 }
+        : { x: o.x + 8, y: o.y + 8, w: o.w - 16, h: o.h - 10 };
       if (hits(pBox, oBox)) {
         lastHitReason = o.reason;
         burst(pBox.x + pBox.w / 2, pBox.y + pBox.h / 2, "#ff5c35", 18);
@@ -2354,12 +2387,85 @@
       }
       ctx.fillStyle = "#cbd5e1"; ctx.beginPath(); ctx.arc(30, 29, 4.5, 0, Math.PI * 2); ctx.fill();
     } else {
+      // Walking Hershey's Kiss mascot (silver foil body, waving paper plume, friendly face, white gloves, animated walking legs!)
+      const ph = o.phase || 0;
+      const stride = Math.sin(ph);
+      const bob = Math.abs(Math.cos(ph)) * 2.5;
+      ctx.save();
+      ctx.translate(o.w / 2, o.h);
+      // Animated dark-brown mascot legs + chunky shoes (stepping cleanly along the sidewalk!)
+      const legStroke = "#14121d";
+      const drawMascotLeg = (sideX, swing) => {
+        const footX = sideX + swing * 9;
+        const footY = -Math.max(0, swing * sideX > 0 ? 4 : 1.5);
+        ctx.strokeStyle = legStroke; ctx.lineWidth = 6.5; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(sideX * 0.7, -15 - bob); ctx.lineTo(footX, footY - 4); ctx.stroke();
+        ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(sideX * 0.7, -15 - bob); ctx.lineTo(footX, footY - 4); ctx.stroke();
+        // Cute chunky brown shoe
+        ctx.fillStyle = "#5c3420"; ctx.strokeStyle = legStroke; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(footX - 3, footY - 2.5, 8, 4.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      };
+      drawMascotLeg(-7, -stride);
+      drawMascotLeg(7, stride);
+
+      // Gentle mascot body bob & forward lean
+      ctx.translate(0, -14 - bob);
+      ctx.rotate(o.walkMode === "charge" ? -0.07 : stride * 0.06);
+
+      // Swinging cartoon arms & white mascot gloves!
+      const drawArm = (side, swing) => {
+        const hx = side * 19 + swing * 5;
+        const hy = -15 + Math.abs(swing) * 4;
+        ctx.strokeStyle = "#14121d"; ctx.lineWidth = 5.5; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(side * 12, -20); ctx.lineTo(hx, hy); ctx.stroke();
+        ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(side * 12, -20); ctx.lineTo(hx, hy); ctx.stroke();
+        ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(hx, hy, 4.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      };
+      drawArm(-1, stride);
+      drawArm(1, -stride);
+
+      // Waving white paper Kiss plume ribbon fluttering at the top!
+      const plumeWag = Math.sin(ph * 1.4) * 4;
+      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -40);
+      ctx.quadraticCurveTo(10, -54 + plumeWag, 21, -46 + plumeWag);
+      ctx.lineTo(18, -39 + plumeWag);
+      ctx.quadraticCurveTo(8, -46 + plumeWag, 2, -37);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#1d4ed8"; ctx.font = "900 4px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("KISS", 12, -43.5 + plumeWag * 0.9);
+
+      // Classic shiny metallic silver foil teardrop body!
+      const fg = ctx.createLinearGradient(-22, -42, 22, 0);
+      fg.addColorStop(0, "#f8fafc"); fg.addColorStop(0.42, "#cbd5e1"); fg.addColorStop(0.75, "#94a3b8"); fg.addColorStop(1, "#64748b");
+      ctx.fillStyle = fg; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -43);
+      ctx.bezierCurveTo(6, -24, 24, -18, 22, -2);
+      ctx.quadraticCurveTo(0, 5, -22, -2);
+      ctx.bezierCurveTo(-24, -18, -6, -24, 0, -43);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Glossy foil highlight streak
+      ctx.fillStyle = "rgba(255,255,255,0.68)";
+      ctx.beginPath(); ctx.moveTo(-4, -33); ctx.quadraticCurveTo(-13, -18, -11, -5); ctx.lineTo(-5, -5); ctx.quadraticCurveTo(-7, -18, -1, -30); ctx.closePath(); ctx.fill();
+
+      // Cheerful mascot face (eyes + rosy cheeks + big smile!)
+      ctx.fillStyle = "#14121d";
+      ctx.beginPath(); ctx.arc(-6, -15, 2.3, 0, Math.PI * 2); ctx.arc(4, -15, 2.3, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.beginPath(); ctx.moveTo(24, 12); ctx.quadraticCurveTo(42, 0, 46, 8); ctx.lineTo(28, 16); ctx.closePath(); ctx.fill(); ctx.stroke();
-      const fg = ctx.createLinearGradient(0, 12, 48, 52);
-      fg.addColorStop(0, "#f1f5f9"); fg.addColorStop(0.5, "#cbd5e1"); fg.addColorStop(1, "#64748b");
-      ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(24, 10); ctx.lineTo(46, 52); ctx.lineTo(2, 52); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "rgba(255,255,255,0.65)"; ctx.beginPath(); ctx.moveTo(22, 16); ctx.lineTo(14, 48); ctx.lineTo(22, 48); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(-6.8, -15.8, 0.8, 0, Math.PI * 2); ctx.arc(3.2, -15.8, 0.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(244,63,94,0.45)";
+      ctx.beginPath(); ctx.ellipse(-10.5, -11.5, 2.6, 1.4, 0, 0, Math.PI * 2); ctx.ellipse(8.5, -11.5, 2.6, 1.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.9; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(-1, -11.5, 5.2, 0.2, Math.PI - 0.2); ctx.stroke();
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -2594,6 +2700,24 @@
       floaters = [];
       addFloater(Math.round(W * 0.42), Math.max(54, player.y - player.h - 6), "BIG AIR! RAMP!", "#fbbf24");
       addFloater(Math.round(W * 0.66), Math.max(76, player.y - player.h + 24), "2× BACKFLIP!", "#ffc629");
+      updateJumpMeter();
+      updatePauseUI();
+      render();
+    },
+    previewKissMascot() {
+      running = true; paused = false; startOverlay.hidden = true; overOverlay.hidden = true;
+      if (pauseOverlay) pauseOverlay.hidden = true;
+      jumpToLandmark(6);
+      transitionAlpha = 1;
+      bannerTimer = 0;
+      const d = OBSTACLE_DIMS.kiss;
+      obstacles = [
+        { kind: "kiss", w: d.w, h: d.h, label: d.label, x: Math.round(W * 0.50), y: groundY - d.h, phase: 0.9, walkMode: "charge", walkSpeed: 50, reason: "" },
+        { kind: "kiss", w: d.w, h: d.h, label: d.label, x: Math.round(W * 0.76), y: groundY - d.h, phase: 2.8, walkMode: "pace", walkSpeed: 56, reason: "" },
+      ];
+      player.onGround = true;
+      player.y = groundY;
+      floaters = [];
       updateJumpMeter();
       updatePauseUI();
       render();
