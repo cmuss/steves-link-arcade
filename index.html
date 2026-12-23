@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bungee&family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,500&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <div class="app-shell">
@@ -217,11 +217,10 @@
           <div class="overlay-card">
             <img src="assets/sprites-full/bike.webp" alt="Full-body Bike Trail Steve with bicyclist gloves" class="overlay-full-sprite" />
             <h2>Mid-Atlantic Bike Trail</h2>
-            <p>Just <strong>tap anywhere</strong> (or hit <strong>Space / ↑</strong>) to bunny-hop over trail obstacles across all 7 real Mid-Atlantic landmarks. No ducking needed!</p>
+            <p>Just <strong>tap anywhere</strong> (or hit <strong>Space / ↑</strong>) to bunny-hop over 1 clear iconic obstacle per landmark. Gradual pace across all 7 scenic stops!</p>
             <div class="mini-legend">
-              <span>🏖️ Permit Shield</span>
-              <span>⭐ +50</span>
-              <span>🚲 7 Landmarks</span>
+              <span>🚲 7 Iconic Landmarks</span>
+              <span>▲ One-Tap Jump</span>
             </div>
             <button type="button" id="btn-hop-start" class="btn btn-primary btn-lg">Start Riding</button>
           </div>
@@ -414,10 +413,10 @@
               <img src="assets/sprites-full/runner.webp" alt="XC Athlete" />
             </div>
             <h2>Coach Steve's XC Run</h2>
-            <p>Steer Coach Steve down <strong>HS Field → Red-Clay Track → Wooded XC Trail</strong>. Run past green-ringed athletes &amp; pickups while dodging red-ringed hazards!</p>
+            <p>Steer Coach Steve down <strong>HS Field → Red-Clay Track → Wooded XC Trail</strong>. Pass green-ringed athletes to cheer them on while dodging one clear hazard per zone!</p>
             <div class="mini-legend">
-              <span class="leg-good">🟢 Athlete / 💧 / ⏱️</span>
-              <span class="leg-bad">🔴 Cone / Hurdle / Mud</span>
+              <span class="leg-good">🟢 XC Athletes (+40)</span>
+              <span class="leg-bad">🔴 Cone · Hurdle · Pine</span>
             </div>
             <button type="button" id="btn-ski-start" class="btn btn-primary btn-lg">Start Coaching</button>
           </div>
@@ -462,10 +461,14 @@
 
       <div class="sol-toolbar">
         <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-new">New Deal</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-restart" title="Replay the exact same hand">Restart</button>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-undo">Undo</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-redo">Redo</button>
         <button type="button" class="btn btn-sm btn-secondary" id="btn-sol-hint">Hint</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-tapmode">Tap: Highlight</button>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-draw">Draw 3</button>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-back">Back: Neon</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-sol-autofinish" hidden>Auto-Finish ✨</button>
       </div>
 
       <!-- Living room sofa + rug stage -->
@@ -525,12 +528,12 @@
     <div id="global-toast" class="global-toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script src="js/data.js?v=6"></script>
-  <script src="js/sound.js?v=6"></script>
-  <script src="js/hop.js?v=6"></script>
-  <script src="js/match.js?v=6"></script>
-  <script src="js/ski.js?v=6"></script>
-  <script src="js/solitaire.js?v=6"></script>
+  <script src="js/data.js?v=7"></script>
+  <script src="js/sound.js?v=7"></script>
+  <script src="js/hop.js?v=7"></script>
+  <script src="js/match.js?v=7"></script>
+  <script src="js/ski.js?v=7"></script>
+  <script src="js/solitaire.js?v=7"></script>
   <script src="js/app.js?v=7"></script>
 </body>
 </html>

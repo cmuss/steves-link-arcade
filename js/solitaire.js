@@ -1,4 +1,4 @@
-/* Game 04: Cozy Rug Solitaire — Draw 3 default, drag-and-drop + highlighted click targets, geometric pips, nameless portrait cards, re-deal animation & 3 win FX! */
+/* Game 04: Cozy Rug Solitaire v7 — Clean fanned waste pile, auto playable-card hints after 2 dead clicks, Undo/Redo, Restart Same Deal, Smart-Tap toggle, Stats & 3 Win FX! */
 (function () {
   const tableEl = document.getElementById("sol-table");
   const stockEl = document.getElementById("sol-stock");
@@ -12,6 +12,11 @@
   const winsEl = document.getElementById("sol-wins");
   const drawBtn = document.getElementById("btn-sol-draw");
   const backBtn = document.getElementById("btn-sol-back");
+  const undoBtn = document.getElementById("btn-sol-undo");
+  const redoBtn = document.getElementById("btn-sol-redo");
+  const restartBtn = document.getElementById("btn-sol-restart");
+  const tapModeBtn = document.getElementById("btn-sol-tapmode");
+  const autoBtn = document.getElementById("btn-sol-autofinish");
   const winOverlay = document.getElementById("sol-win-overlay");
   const winStats = document.getElementById("sol-win-stats");
   const fxCanvas = document.getElementById("sol-win-fx");
@@ -26,7 +31,6 @@
   ];
   const RANKS = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 
-  // Classic playing-card pip coordinates (x%, y%, flipped)
   const PIP_LAYOUTS = {
     2:  [[50, 20, 0], [50, 80, 1]],
     3:  [[50, 18, 0], [50, 50, 0], [50, 82, 1]],
@@ -39,7 +43,7 @@
     10: [[28, 17, 0], [72, 17, 0], [50, 30, 0], [28, 39, 0], [72, 39, 0], [28, 61, 1], [72, 61, 1], [50, 70, 1], [28, 83, 1], [72, 83, 1]],
   };
 
-  // Portrait image cards — NO name tags displayed on cards for clean, upscale look!
+  // Nameless framed portrait cards!
   const FACE_MAP = {
     "QH": { img: "assets/family/candice.webp",       alt: "Queen of Hearts portrait" },
     "QD": { img: "assets/family/courtney.webp",      alt: "Queen of Diamonds portrait" },
@@ -66,26 +70,48 @@
   ];
 
   let stock = [], waste = [], found = [[], [], [], []], tab = [[], [], [], [], [], [], []];
-  let history = [];
-  let drawCount = 3; // Default to classic Draw 3!
-  let cardBack = "neon"; // 'neon' | 'cloud'
+  let initialDealSnapshot = null;
+  let undoStack = [];
+  let redoStack = [];
+  let drawCount = 3;
+  let cardBack = "neon";
+  let smartTap = false; // false = click highlights legal spots; true = single click auto-moves
   let moves = 0, secs = 0, timerId = null;
-  let selected = null; // { zone: 'waste'|'tab'|'found', col/fi, idx }
+  let selected = null;
   let hintTarget = null;
+  let hintStep = 0; // 0 = show all playable, 1 = focus best single move
+  let deadClicks = 0; // auto-highlights playable cards after 2 unproductive clicks!
+  let showPlayableGlow = false;
+  let lastFlippedIds = new Set();
+
   let activeView = false;
   let won = false;
   let autoCompleting = false;
   let dealAnimating = false;
+  let dragState = null;
 
-  // Drag-and-drop state
-  let dragState = null; // { src, cards, startX, startY, active, ghost, offsetX, offsetY }
-
-  // Win FX state
   let fxRaf = null, fxCtx = null, fxModeIdx = 0, fxItems = [], fxStart = 0, fxActive = false;
 
-  const WIN_KEY = "steve_solitaire_wins_v1";
-  function getWins() { try { return Number(localStorage.getItem(WIN_KEY) || "0"); } catch (_) { return 0; } }
-  function incWins() { try { localStorage.setItem(WIN_KEY, String(getWins() + 1)); } catch (_) {} }
+  const STATS_KEY = "steve_solitaire_stats_v2";
+  function loadStats() {
+    try {
+      const raw = localStorage.getItem(STATS_KEY);
+      if (raw) return Object.assign({ wins: 0, streak: 0, bestMoves: 0, bestTime: 0 }, JSON.parse(raw));
+      const oldWins = Number(localStorage.getItem("steve_solitaire_wins_v1") || "0");
+      return { wins: oldWins, streak: 0, bestMoves: 0, bestTime: 0 };
+    } catch (_) {
+      return { wins: 0, streak: 0, bestMoves: 0, bestTime: 0 };
+    }
+  }
+  function saveWinStats(mv, tm) {
+    const st = loadStats();
+    st.wins += 1;
+    st.streak += 1;
+    if (!st.bestMoves || mv < st.bestMoves) st.bestMoves = mv;
+    if (!st.bestTime || tm < st.bestTime) st.bestTime = tm;
+    try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch (_) {}
+    return st;
+  }
 
   function cloneState() {
     const c = (arr) => arr.map((x) => ({ ...x }));
@@ -95,9 +121,16 @@
       moves,
     };
   }
+  function restoreState(snap) {
+    const c = (arr) => arr.map((x) => ({ ...x }));
+    stock = c(snap.stock); waste = c(snap.waste);
+    found = snap.found.map(c); tab = snap.tab.map(c);
+    moves = snap.moves;
+  }
   function pushUndo() {
-    history.push(cloneState());
-    if (history.length > 60) history.shift();
+    undoStack.push(cloneState());
+    if (undoStack.length > 150) undoStack.shift();
+    redoStack = [];
   }
 
   function makeDeck() {
@@ -167,9 +200,77 @@
     return { found: validFound, cols: validCols };
   }
 
+  // Finds every meaningful playable move (avoids pointless shuffling of a King from one empty column to another)
+  function findAllPlayableMoves() {
+    const list = [];
+    if (waste.length) {
+      const top = waste[waste.length - 1];
+      const fi = canGoFound(top);
+      if (fi >= 0) list.push({ src: { zone: "waste" }, dest: { zone: "found", fi }, prio: 100 });
+      for (let c = 0; c < 7; c++) {
+        if (canGoTab(top, c)) list.push({ src: { zone: "waste" }, dest: { zone: "tab", col: c }, prio: 70 });
+      }
+    }
+    for (let c = 0; c < 7; c++) {
+      const col = tab[c];
+      for (let i = 0; i < col.length; i++) {
+        const card = col[i];
+        if (!card.up) continue;
+        // Foundation move (only top card)
+        if (i === col.length - 1) {
+          const fi = canGoFound(card);
+          if (fi >= 0) list.push({ src: { zone: "tab", col: c, idx: i }, dest: { zone: "found", fi }, prio: card.rank <= 2 ? 110 : 95 });
+        }
+        // Only highlight tableau moves that either uncover a face-down card or move onto a non-empty slot meaningfully
+        const isBaseKing = card.rank === 13 && i === 0;
+        const uncoversHidden = i > 0 && !col[i - 1].up;
+        for (let d = 0; d < 7; d++) {
+          if (d === c) continue;
+          if (!canGoTab(card, d)) continue;
+          if (isBaseKing && !tab[d].length) continue; // pointless King->empty
+          if (!uncoversHidden && !tab[d].length && i === 0) continue;
+          if (uncoversHidden) {
+            list.push({ src: { zone: "tab", col: c, idx: i }, dest: { zone: "tab", col: d }, prio: 85 });
+          } else if (i > 0 && col[i - 1].up && !tab[d].length) {
+            // Skip splitting face-up runs unnecessarily in hints unless needed
+            continue;
+          } else if (i === col.length - 1 && tab[d].length) {
+            list.push({ src: { zone: "tab", col: c, idx: i }, dest: { zone: "tab", col: d }, prio: 40 });
+          }
+        }
+      }
+    }
+    list.sort((a, b) => b.prio - a.prio);
+    return list;
+  }
+
+  function hasAnyProgressInStock() {
+    if (!stock.length && !waste.length) return false;
+    // Simulate walking through stock/waste cycles at drawCount
+    const full = waste.concat(stock.slice().reverse());
+    for (let i = 0; i < full.length; i++) {
+      const c = full[i];
+      if (canGoFound(c) >= 0) return true;
+      for (let col = 0; col < 7; col++) if (canGoTab(c, col)) return true;
+    }
+    return false;
+  }
+
+  function getPlayableSrcKeySet() {
+    const set = new Set();
+    findAllPlayableMoves().forEach((m) => {
+      if (m.src.zone === "waste") set.add("waste");
+      else if (m.src.zone === "tab") set.add(`tab-${m.src.col}-${m.src.idx}`);
+    });
+    return set;
+  }
+
   function revealTop(colIdx) {
     const col = tab[colIdx];
-    if (col.length && !col[col.length - 1].up) col[col.length - 1].up = true;
+    if (col.length && !col[col.length - 1].up) {
+      col[col.length - 1].up = true;
+      lastFlippedIds.add(col[col.length - 1].id);
+    }
   }
 
   function stopWinFX() {
@@ -185,7 +286,10 @@
     stopWinFX();
     const d = makeDeck();
     stock = []; waste = []; found = [[], [], [], []]; tab = [[], [], [], [], [], [], []];
-    history = []; selected = null; hintTarget = null; moves = 0; secs = 0; won = false; autoCompleting = false;
+    undoStack = []; redoStack = [];
+    selected = null; hintTarget = null; hintStep = 0; deadClicks = 0; showPlayableGlow = false;
+    moves = 0; secs = 0; won = false; autoCompleting = false;
+    lastFlippedIds.clear();
     winOverlay.hidden = true;
     for (let c = 0; c < 7; c++) {
       for (let i = 0; i <= c; i++) {
@@ -195,13 +299,25 @@
       }
     }
     stock = d;
+    initialDealSnapshot = cloneState();
     dealAnimating = Boolean(animate);
     startTimer();
-    cheer(`Fresh Draw-${drawCount} deal! Drag cards or tap to highlight spots.`, "kick-fast");
+    cheer(`Draw-${drawCount} deal! Drag cards or tap to highlight spots.`, "kick-fast");
     render();
-    if (dealAnimating) {
-      runDealFlight();
-    }
+    if (dealAnimating) runDealFlight();
+  }
+
+  function restartSameDeal() {
+    if (!initialDealSnapshot) { newDeal(true); return; }
+    stopWinFX();
+    restoreState(initialDealSnapshot);
+    undoStack = []; redoStack = [];
+    selected = null; hintTarget = null; hintStep = 0; deadClicks = 0; showPlayableGlow = false;
+    secs = 0; won = false; autoCompleting = false; lastFlippedIds.clear();
+    winOverlay.hidden = true;
+    startTimer();
+    cheer("Restarted the same deal — good luck!", "kick-fast");
+    render();
   }
 
   function runDealFlight() {
@@ -216,11 +332,10 @@
         cardEl.style.transition = "none";
         cardEl.style.transform = `translate(${dx}px, ${dy}px) rotate(${(idx % 2 === 0 ? -1 : 1) * 14}deg) scale(0.85)`;
         cardEl.style.opacity = "0.25";
-        nodes.push({ el: cardEl, delay: idx * 24 });
+        nodes.push({ el: cardEl, delay: idx * 22 });
         idx += 1;
       });
     });
-    // Force layout flush then fly cards into the 7 columns
     void tableEl.offsetHeight;
     requestAnimationFrame(() => {
       nodes.forEach(({ el, delay }) => {
@@ -231,7 +346,7 @@
       setTimeout(() => {
         nodes.forEach(({ el }) => { el.style.transition = ""; el.style.transform = ""; });
         dealAnimating = false;
-      }, nodes.length * 24 + 420);
+      }, nodes.length * 22 + 400);
     });
   }
 
@@ -253,7 +368,7 @@
     if (won || autoCompleting) return;
     window.SFX.unlock();
     pushUndo();
-    selected = null; hintTarget = null;
+    selected = null; hintTarget = null; hintStep = 0; showPlayableGlow = false; deadClicks = 0;
     if (!stock.length) {
       if (!waste.length) return;
       stock = waste.reverse().map((c) => ({ ...c, up: false }));
@@ -271,11 +386,23 @@
     }
     moves += 1;
     render();
+    checkStuckStatus();
+  }
+
+  function checkStuckStatus() {
+    const pm = findAllPlayableMoves();
+    if (!pm.length && !hasAnyProgressInStock()) {
+      cheer("No legal moves left — try Undo or New Deal!", "shrug");
+    }
   }
 
   function moveCards(src, dest) {
     pushUndo();
     hintTarget = null;
+    hintStep = 0;
+    deadClicks = 0;
+    showPlayableGlow = false;
+    lastFlippedIds.clear();
     let moved = [];
     if (src.zone === "waste") {
       moved = [waste.pop()];
@@ -288,7 +415,7 @@
     if (dest.zone === "found") {
       found[dest.fi].push(moved[0]);
       window.SFX.gold();
-      cheer("Nice! Sent to Foundation!", "kick-fast");
+      cheer("Sent to Foundation! Nice!", "kick-fast");
     } else {
       tab[dest.col].push(...moved);
       window.SFX.tap();
@@ -333,13 +460,34 @@
     return a.col === b.col && a.idx === b.idx;
   }
 
-  // Click behavior: highlights ALL legal destinations! Tapping a legal target places; tapping same selected card again auto-moves it.
+  function recordDeadClick() {
+    deadClicks += 1;
+    if (deadClicks >= 2) {
+      const playable = findAllPlayableMoves();
+      if (playable.length > 0) {
+        showPlayableGlow = true;
+        cheer(`Tip: ${playable.length} playable move${playable.length > 1 ? "s" : ""} highlighted in gold!`, "kick-fast");
+      } else {
+        cheer(stock.length ? "Try flipping the Draw pile!" : "No moves left — try Undo or New Deal!", "shrug");
+      }
+    }
+  }
+
   function handleCardTap(src) {
     if (won || autoCompleting) return;
     window.SFX.unlock();
     if (src.zone === "tab" && !tab[src.col][src.idx]?.up) return;
 
-    // If a card is already selected and tapped card is a valid destination column: move there!
+    // Smart Tap mode sends any tapped card directly to its best legal destination!
+    if (smartTap) {
+      if (smartAutoMove(src)) return;
+      recordDeadClick();
+      if (!showPlayableGlow) cheer("No legal moves for that card.", "shrug");
+      render();
+      return;
+    }
+
+    // If something is already selected and tapped card is a legal target: move there!
     if (selected && !isSameSrc(selected, src)) {
       if (src.zone === "tab") {
         const cards = getCardsForSrc(selected);
@@ -356,10 +504,11 @@
       }
     }
 
-    // Second tap on same selected card -> convenience auto-move!
+    // Second tap on same selected card -> instant auto-move!
     if (selected && isSameSrc(selected, src)) {
       if (!smartAutoMove(src)) {
         selected = null;
+        recordDeadClick();
         render();
       }
       return;
@@ -370,8 +519,13 @@
     const valid = computeValidDrops(src);
     const total = valid.found.length + valid.cols.length;
     window.SFX.pop();
-    if (total > 0) cheer(`Highlighted ${total} legal spot${total > 1 ? "s" : ""} — drag or tap one!`, "");
-    else cheer("No legal moves for that card right now.", "shrug");
+    if (total > 0) {
+      deadClicks = 0;
+      cheer(`${total} legal spot${total > 1 ? "s" : ""} highlighted — drag or tap one!`, "");
+    } else {
+      recordDeadClick();
+      if (!showPlayableGlow) cheer("No legal moves for that card — tap another or Hint!", "shrug");
+    }
     render();
   }
 
@@ -388,17 +542,15 @@
     valid.cols.forEach((c) => tabEls[c]?.classList.add("drop-valid"));
   }
 
-  // ---------- DRAG & DROP (MOUSE + TOUCH) ----------
+  // ---------- DRAG & DROP ----------
   function findDropTarget(clientX, clientY, src) {
     const valid = computeValidDrops(src);
-    // Check Foundations first
     for (const fi of valid.found) {
       const r = foundEls[fi].getBoundingClientRect();
       if (clientX >= r.left - 10 && clientX <= r.right + 10 && clientY >= r.top - 10 && clientY <= r.bottom + 14) {
         return { zone: "found", fi, el: foundEls[fi] };
       }
     }
-    // Check Tableau columns
     for (const c of valid.cols) {
       const r = tabEls[c].getBoundingClientRect();
       const colBottom = Math.max(r.bottom, r.top + 140);
@@ -493,12 +645,8 @@
 
     if (ds.active) {
       const hit = findDropTarget(e.clientX, e.clientY, ds.src);
-      if (hit) {
-        moveCards(ds.src, hit.zone === "found" ? { zone: "found", fi: hit.fi } : { zone: "tab", col: hit.col });
-      } else {
-        // Leave card selected so player can still see valid highlights or tap a spot!
-        render();
-      }
+      if (hit) moveCards(ds.src, hit.zone === "found" ? { zone: "found", fi: hit.fi } : { zone: "tab", col: hit.col });
+      else render();
     } else {
       handleCardTap(ds.src);
     }
@@ -519,23 +667,17 @@
       originEls = Array.from(tabEls[src.col].querySelectorAll(".sol-card")).slice(src.idx);
     }
     dragState = {
-      src,
-      cards,
-      rect,
-      originEls,
-      startX: e.clientX,
-      startY: e.clientY,
-      offsetX: e.clientX - rect.left,
-      offsetY: e.clientY - rect.top,
-      active: false,
-      ghost: null,
+      src, cards, rect, originEls,
+      startX: e.clientX, startY: e.clientY,
+      offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top,
+      active: false, ghost: null,
     };
     window.addEventListener("pointermove", onPointerMoveGlobal, { passive: false });
     window.addEventListener("pointerup", onPointerUpGlobal);
     window.addEventListener("pointercancel", onPointerUpGlobal);
   }
 
-  // ---------- WIN ANIMATIONS (3 DISTINCT MODES!) ----------
+  // ---------- WIN FX ----------
   function startWinFX(forcedModeId) {
     if (!fxCanvas) return;
     if (forcedModeId) {
@@ -559,56 +701,42 @@
     fxItems = [];
     fxStart = performance.now();
     fxActive = true;
-
     const palette = ["#ff5c35", "#ffc629", "#00b8d9", "#22c55e", "#a855f7", "#ec4899"];
+
     if (mode.id === "cascade") {
-      // Spawn classic bouncing card stamps
       let spawnIdx = 0;
       const pushCard = () => {
         const s = SUITS[spawnIdx % 4];
         const rk = RANKS[13 - (Math.floor(spawnIdx / 4) % 13)];
         fxItems.push({
-          x: w * 0.25 + (spawnIdx % 4) * (w * 0.16),
-          y: 44,
+          x: w * 0.25 + (spawnIdx % 4) * (w * 0.16), y: 44,
           vx: (spawnIdx % 2 === 0 ? 1 : -1) * (2.6 + Math.random() * 2.8),
           vy: -(3 + Math.random() * 4.5),
-          sym: s.sym,
-          rank: rk,
-          color: s.color === "red" ? "#dc2626" : "#14121d",
+          sym: s.sym, rank: rk, color: s.color === "red" ? "#dc2626" : "#14121d",
         });
         spawnIdx += 1;
       };
       for (let i = 0; i < 6; i++) pushCard();
-      fxCanvas._nextSpawn = 0.22;
-      fxCanvas._pushCard = pushCard;
+      fxCanvas._nextSpawn = 0.22; fxCanvas._pushCard = pushCard;
     } else if (mode.id === "confetti") {
       for (let i = 0; i < 110; i++) {
         const burstX = (i % 3 === 0 ? 0.22 : i % 3 === 1 ? 0.5 : 0.78) * w;
         const ang = Math.random() * Math.PI * 2;
         const sp = 2.2 + Math.random() * 5.8;
         fxItems.push({
-          x: burstX,
-          y: h * 0.34,
-          vx: Math.cos(ang) * sp,
-          vy: Math.sin(ang) * sp - 2.5,
-          w: 7 + Math.random() * 7,
-          h: 4 + Math.random() * 6,
-          rot: Math.random() * 6.28,
-          vr: (Math.random() - 0.5) * 0.25,
-          col: palette[i % palette.length],
-          star: i % 9 === 0,
+          x: burstX, y: h * 0.34,
+          vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 2.5,
+          w: 7 + Math.random() * 7, h: 4 + Math.random() * 6,
+          rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.25,
+          col: palette[i % palette.length], star: i % 9 === 0,
         });
       }
     } else {
-      // Spiral pinwheel of playing cards & gold sparkles
       for (let i = 0; i < 28; i++) {
         const s = SUITS[i % 4];
         fxItems.push({
-          ang: (i / 28) * Math.PI * 2,
-          rad: 26 + (i % 7) * 18,
-          rank: RANKS[(i % 13) + 1],
-          sym: s.sym,
-          color: s.color === "red" ? "#dc2626" : "#14121d",
+          ang: (i / 28) * Math.PI * 2, rad: 26 + (i % 7) * 18,
+          rank: RANKS[(i % 13) + 1], sym: s.sym, color: s.color === "red" ? "#dc2626" : "#14121d",
         });
       }
     }
@@ -617,15 +745,9 @@
       if (!fxActive || !fxCtx) return;
       const t = (now - fxStart) * 0.001;
       if (mode.id === "cascade") {
-        // Leave classic stamped trail on canvas!
-        if (t > fxCanvas._nextSpawn && fxItems.length < 28) {
-          fxCanvas._pushCard();
-          fxCanvas._nextSpawn = t + 0.26;
-        }
+        if (t > fxCanvas._nextSpawn && fxItems.length < 28) { fxCanvas._pushCard(); fxCanvas._nextSpawn = t + 0.26; }
         fxItems.forEach((c) => {
-          c.vy += 0.34;
-          c.x += c.vx;
-          c.y += c.vy;
+          c.vy += 0.34; c.x += c.vx; c.y += c.vy;
           if (c.y > h - 62) { c.y = h - 62; c.vy = -Math.abs(c.vy) * 0.82; }
           if (c.x < 10 || c.x > w - 52) c.vx = -c.vx;
           drawMiniCard(fxCtx, c.x, c.y, 44, 62, c.rank, c.sym, c.color);
@@ -633,42 +755,21 @@
       } else if (mode.id === "confetti") {
         fxCtx.clearRect(0, 0, w, h);
         fxItems.forEach((p) => {
-          p.vy += 0.14;
-          p.x += p.vx;
-          p.y += p.vy;
-          p.rot += p.vr;
-          if (p.y > h + 20) {
-            p.y = -12;
-            p.x = Math.random() * w;
-            p.vy = 1.5 + Math.random() * 2;
-          }
-          fxCtx.save();
-          fxCtx.translate(p.x, p.y);
-          fxCtx.rotate(p.rot);
-          fxCtx.fillStyle = p.col;
-          fxCtx.strokeStyle = "#14121d";
-          fxCtx.lineWidth = 1.2;
-          if (p.star) {
-            fxCtx.font = "bold 18px sans-serif";
-            fxCtx.fillText("★", -7, 6);
-          } else {
-            fxCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-            fxCtx.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h);
-          }
+          p.vy += 0.14; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+          if (p.y > h + 20) { p.y = -12; p.x = Math.random() * w; p.vy = 1.5 + Math.random() * 2; }
+          fxCtx.save(); fxCtx.translate(p.x, p.y); fxCtx.rotate(p.rot);
+          fxCtx.fillStyle = p.col; fxCtx.strokeStyle = "#14121d"; fxCtx.lineWidth = 1.2;
+          if (p.star) { fxCtx.font = "bold 18px sans-serif"; fxCtx.fillText("★", -7, 6); }
+          else { fxCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); fxCtx.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h); }
           fxCtx.restore();
         });
       } else {
         fxCtx.clearRect(0, 0, w, h);
-        const cx = w / 2, cy = h / 2;
-        const maxR = Math.min(w, h) * 0.44;
+        const cx = w / 2, cy = h / 2, maxR = Math.min(w, h) * 0.44;
         fxItems.forEach((c, i) => {
           const a = c.ang + t * 1.45;
           const dist = Math.min(maxR, c.rad + (Math.sin(t * 2 + i * 0.4) * 0.5 + 0.5) * maxR * 0.72);
-          const px = cx + Math.cos(a) * dist;
-          const py = cy + Math.sin(a) * dist;
-          fxCtx.save();
-          fxCtx.translate(px, py);
-          fxCtx.rotate(a + Math.PI / 2);
+          fxCtx.save(); fxCtx.translate(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist); fxCtx.rotate(a + Math.PI / 2);
           drawMiniCard(fxCtx, -20, -28, 40, 56, c.rank, c.sym, c.color);
           fxCtx.restore();
         });
@@ -679,118 +780,101 @@
   }
 
   function drawMiniCard(c, x, y, w, h, rank, sym, col) {
-    c.fillStyle = "#fffdf7";
-    c.strokeStyle = "#14121d";
-    c.lineWidth = 2;
-    c.beginPath();
-    c.roundRect ? c.roundRect(x, y, w, h, 6) : c.rect(x, y, w, h);
-    c.fill();
-    c.stroke();
-    c.fillStyle = col;
-    c.font = "800 11px 'DM Sans', sans-serif";
-    c.textAlign = "left";
-    c.fillText(rank, x + 4, y + 13);
-    c.font = "18px sans-serif";
-    c.textAlign = "center";
-    c.fillText(sym, x + w / 2, y + h / 2 + 8);
+    c.fillStyle = "#fffdf7"; c.strokeStyle = "#14121d"; c.lineWidth = 2;
+    c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, 6) : c.rect(x, y, w, h);
+    c.fill(); c.stroke();
+    c.fillStyle = col; c.font = "800 11px 'DM Sans', sans-serif"; c.textAlign = "left"; c.fillText(rank, x + 4, y + 13);
+    c.font = "18px sans-serif"; c.textAlign = "center"; c.fillText(sym, x + w / 2, y + h / 2 + 8);
+  }
+
+  function runAutoComplete() {
+    if (autoCompleting || won) return;
+    autoCompleting = true;
+    cheer("Auto-finishing on the rug!!", "kick-fast");
+    const stepAuto = () => {
+      if (!activeView || won) { autoCompleting = false; return; }
+      for (let c = 0; c < 7; c++) {
+        const col = tab[c];
+        if (!col.length) continue;
+        const fi = canGoFound(col[col.length - 1]);
+        if (fi >= 0) {
+          moveCards({ zone: "tab", col: c, idx: col.length - 1 }, { zone: "found", fi });
+          setTimeout(stepAuto, 85);
+          return;
+        }
+      }
+      autoCompleting = false;
+    };
+    setTimeout(stepAuto, 120);
+  }
+
+  function isSolvableNow() {
+    return stock.length === 0 && waste.length === 0 && tab.every((col) => col.every((c) => c.up));
   }
 
   function checkWinOrAuto() {
     const totalFound = found.reduce((a, b) => a + b.length, 0);
     if (totalFound === 52) {
-      won = true;
-      autoCompleting = false;
-      incWins();
+      won = true; autoCompleting = false;
+      const st = saveWinStats(moves, secs);
       const score = Math.max(100, 1200 - moves * 4 - Math.floor(secs / 2));
       window.ArcadeApp.recordBest("sol", score);
       window.SFX.gold();
       cheer("SOLITAIRE WIN! Waving from the rug!", "kick-fast");
-      winStats.textContent = `${moves} moves · ${fmtTime(secs)} · ${getWins()} total wins`;
+      winStats.textContent = `${moves} moves · ${fmtTime(secs)} · ${st.wins} wins (Streak ${st.streak} · Best ${st.bestMoves} moves)`;
       fxModeIdx = Math.floor(Math.random() * FX_MODES.length);
       winOverlay.hidden = false;
       render();
       startWinFX();
       return;
     }
-    const allUp = tab.every((col) => col.every((c) => c.up));
-    if (!autoCompleting && allUp && stock.length === 0 && waste.length === 0) {
-      autoCompleting = true;
-      cheer("Auto-finishing on the rug!!", "kick-fast");
-      const stepAuto = () => {
-        if (!activeView || won) { autoCompleting = false; return; }
-        for (let c = 0; c < 7; c++) {
-          const col = tab[c];
-          if (!col.length) continue;
-          const top = col[col.length - 1];
-          const fi = canGoFound(top);
-          if (fi >= 0) {
-            moveCards({ zone: "tab", col: c, idx: col.length - 1 }, { zone: "found", fi });
-            setTimeout(stepAuto, 95);
-            return;
-          }
-        }
-        autoCompleting = false;
-      };
-      setTimeout(stepAuto, 180);
+    if (isSolvableNow()) {
+      if (autoBtn) autoBtn.hidden = false;
+      runAutoComplete();
     }
   }
 
-  function findHint() {
+  function triggerHint() {
     if (won || autoCompleting) return;
     window.SFX.unlock();
-    if (waste.length) {
-      const top = waste[waste.length - 1];
-      if (canGoFound(top) >= 0) {
-        hintTarget = { zone: "waste" };
-        selected = { zone: "waste" };
-        cheer("Top draw card can go right up to Foundation!", "");
-        render(); return;
-      }
-      for (let c = 0; c < 7; c++) if (canGoTab(top, c)) {
-        hintTarget = { zone: "waste" };
-        selected = { zone: "waste" };
-        cheer("Move the top draw card to a highlighted column!", "");
-        render(); return;
-      }
+    const allMoves = findAllPlayableMoves();
+    if (!allMoves.length) {
+      cheer(stock.length || waste.length ? "Try flipping the Draw pile!" : "No legal moves left — try Undo or New Deal!", "shrug");
+      showPlayableGlow = false; hintTarget = null; render();
+      return;
     }
-    for (let c = 0; c < 7; c++) {
-      const col = tab[c];
-      for (let i = 0; i < col.length; i++) {
-        if (!col[i].up) continue;
-        if (i === col.length - 1 && canGoFound(col[i]) >= 0) {
-          hintTarget = { zone: "tab", col: c, idx: i };
-          selected = { zone: "tab", col: c, idx: i };
-          cheer(`Send ${col[i].label}${col[i].sym} up top!`, "");
-          render(); return;
-        }
-        const reveals = i > 0 && !col[i - 1].up;
-        if (reveals) {
-          for (let d = 0; d < 7; d++) {
-            if (d !== c && canGoTab(col[i], d)) {
-              hintTarget = { zone: "tab", col: c, idx: i };
-              selected = { zone: "tab", col: c, idx: i };
-              cheer(`Drag ${col[i].label}${col[i].sym} to a highlighted spot!`, "");
-              render(); return;
-            }
-          }
-        }
-      }
+    if (hintStep === 0) {
+      showPlayableGlow = true;
+      hintTarget = null;
+      selected = null;
+      hintStep = 1;
+      window.SFX.pop();
+      cheer(`${allMoves.length} playable move${allMoves.length > 1 ? "s" : ""} glowing in gold! Tap Hint again for the best one.`, "kick-fast");
+    } else {
+      const best = allMoves[0];
+      hintTarget = best.src;
+      selected = best.src;
+      hintStep = 0;
+      window.SFX.gold();
+      const card = getCardsForSrc(best.src)[0];
+      cheer(best.dest.zone === "found" ? `Best move: send ${card.label}${card.sym} to Foundation!` : `Best move: move ${card.label}${card.sym} to the green spot!`, "kick-fast");
     }
-    cheer(stock.length ? "Try flipping the Draw pile!" : "No obvious moves — try Undo or New Deal!", "shrug");
+    render();
   }
 
-  function buildCardNode(card, zone, col, idx, isSelected, isHint) {
+  function buildCardNode(card, zone, col, idx, isSelected, isHint, isPlayable, isCoveredWaste) {
     const el = document.createElement("button");
     el.type = "button";
     const isFace = card.up && Boolean(FACE_MAP[`${card.label}${card.suit}`]);
-    el.className = `sol-card ${card.up ? `up ${card.color}${isFace ? " is-face" : ""}` : `down back-${cardBack}`}${isSelected ? " selected" : ""}${isHint ? " hint" : ""}`;
+    const justFlipped = lastFlippedIds.has(card.id) ? " just-flipped" : "";
+    el.className = `sol-card ${card.up ? `up ${card.color}${isFace ? " is-face" : ""}` : `down back-${cardBack}`}${isSelected ? " selected" : ""}${isHint ? " hint" : ""}${isPlayable ? " playable-card" : ""}${isCoveredWaste ? " covered-waste" : ""}${justFlipped}`;
     if (card.up) {
       el.innerHTML = buildCardInnerHTML(card);
     } else {
       el.setAttribute("aria-label", "Face down card");
     }
     const src = zone === "waste" ? { zone: "waste" } : zone === "found" ? { zone: "found", fi: col } : { zone: "tab", col, idx };
-    if (card.up) {
+    if (card.up && !isCoveredWaste) {
       el.addEventListener("pointerdown", (e) => beginCardPointer(e, src, el));
     }
     return el;
@@ -799,17 +883,26 @@
   function render() {
     movesEl.textContent = String(moves);
     timeEl.textContent = fmtTime(secs);
-    winsEl.textContent = String(getWins());
+    winsEl.textContent = String(loadStats().wins);
     drawBtn.textContent = `Draw ${drawCount}`;
     backBtn.textContent = cardBack === "neon" ? "Back: Neon" : "Back: Cloud";
+    if (tapModeBtn) tapModeBtn.textContent = smartTap ? "Tap: Smart" : "Tap: Highlight";
+    if (undoBtn) undoBtn.disabled = undoStack.length === 0;
+    if (redoBtn) redoBtn.disabled = redoStack.length === 0;
+    if (autoBtn) autoBtn.hidden = !isSolvableNow() || won;
 
-    // Compute active vertical offsets based on viewport width
     const isCompact = window.innerWidth <= 480;
     const faceUpGap = isCompact ? 22 : 28;
     const faceDownGap = isCompact ? 10 : 12;
-    const minCardH = isCompact ? 62 : 112;
+    const minCardH = isCompact ? 64 : 114;
+    const fanPx = isCompact ? 19 : 30;
 
-    // Stock
+    const playableKeys = showPlayableGlow ? getPlayableSrcKeySet() : new Set();
+
+    // Update dynamic CSS variable so the waste tray fits all 3 fanned cards cleanly inside!
+    tableEl.style.setProperty("--fan-px", `${fanPx}px`);
+
+    // Stock (move count badge to bottom-right so it never covers Steve's face!)
     stockEl.innerHTML = "";
     if (stock.length) {
       const back = document.createElement("div");
@@ -820,19 +913,19 @@
       stockEl.innerHTML = `<span class="sol-slot-icon">↻</span>`;
     }
 
-    // Waste (shows up to 3 neatly fanned cards in Draw 3!)
+    // Waste (clean fanned cards with NO colliding bottom corners on covered cards!)
     wasteEl.innerHTML = "";
     const showN = Math.min(drawCount === 3 ? 3 : 1, waste.length);
     const slice = waste.slice(waste.length - showN);
-    const fanPx = isCompact ? 15 : 24;
     slice.forEach((c, i) => {
       const realIdx = waste.length - showN + i;
       const isTop = realIdx === waste.length - 1;
       const sel = isTop && selected && selected.zone === "waste";
       const hnt = isTop && hintTarget && hintTarget.zone === "waste";
-      const node = buildCardNode(c, "waste", -1, realIdx, sel, hnt);
+      const ply = isTop && playableKeys.has("waste");
+      const node = buildCardNode(c, "waste", -1, realIdx, sel, hnt, ply, !isTop);
       node.style.left = `${i * fanPx}px`;
-      if (!isTop) node.style.pointerEvents = "none";
+      node.style.zIndex = String(i + 1);
       wasteEl.appendChild(node);
     });
 
@@ -841,13 +934,13 @@
       el.innerHTML = "";
       const pile = found[fi];
       if (pile.length) {
-        el.appendChild(buildCardNode(pile[pile.length - 1], "found", fi, pile.length - 1, false, false));
+        el.appendChild(buildCardNode(pile[pile.length - 1], "found", fi, pile.length - 1, false, false, false, false));
       } else {
         el.innerHTML = `<span class="sol-slot-icon ${SUITS[fi].color}">${SUITS[fi].sym}</span>`;
       }
     });
 
-    // Tableau columns
+    // Tableau
     tabEls.forEach((el, colIdx) => {
       el.innerHTML = "";
       const col = tab[colIdx];
@@ -855,17 +948,20 @@
       col.forEach((c, i) => {
         const sel = selected && selected.zone === "tab" && selected.col === colIdx && i >= selected.idx;
         const hnt = hintTarget && hintTarget.zone === "tab" && hintTarget.col === colIdx && i === hintTarget.idx;
-        const node = buildCardNode(c, "tab", colIdx, i, sel, hnt);
+        const ply = playableKeys.has(`tab-${colIdx}-${i}`);
+        const node = buildCardNode(c, "tab", colIdx, i, sel, hnt, ply, false);
         node.style.top = `${y}px`;
         node.style.zIndex = String(i + 1);
         el.appendChild(node);
         y += c.up ? faceUpGap : faceDownGap;
       });
-      el.style.minHeight = `${Math.max(minCardH + 24, y + minCardH)}px`;
+      el.style.minHeight = `${Math.max(minCardH + 26, y + minCardH)}px`;
     });
 
-    // Re-apply glowing legal target highlights if a card is selected!
     applyDropHighlights(selected);
+    if (lastFlippedIds.size) {
+      setTimeout(() => lastFlippedIds.clear(), 280);
+    }
   }
 
   stockEl.addEventListener("pointerdown", (e) => { e.preventDefault(); drawFromStock(); });
@@ -886,8 +982,6 @@
       if (canGoTab(cards[0], colIdx)) moveCards(selected, { zone: "tab", col: colIdx });
     });
   });
-
-  // Tap empty background on table to clear selection
   tableEl.addEventListener("pointerdown", (e) => {
     if (e.target === tableEl || e.target.classList.contains("sol-tableau") || e.target.classList.contains("sol-top-row")) {
       if (selected) { selected = null; render(); }
@@ -895,6 +989,8 @@
   });
 
   document.getElementById("btn-sol-new").addEventListener("click", () => { window.SFX.tap(); newDeal(true); });
+  if (restartBtn) restartBtn.addEventListener("click", () => { window.SFX.tap(); restartSameDeal(); });
+  if (autoBtn) autoBtn.addEventListener("click", runAutoComplete);
   document.getElementById("btn-sol-win-new").addEventListener("click", () => { window.SFX.tap(); newDeal(true); });
   if (fxBtn) {
     fxBtn.addEventListener("click", () => {
@@ -906,14 +1002,34 @@
   document.getElementById("btn-sol-win-share").addEventListener("click", () => {
     window.ArcadeApp.shareText(`Cozy Rug Solitaire (Draw ${drawCount}): won in ${moves} moves (${fmtTime(secs)})! 🃏🛋️`);
   });
-  document.getElementById("btn-sol-undo").addEventListener("click", () => {
-    if (!history.length || won) return;
-    const prev = history.pop();
-    stock = prev.stock; waste = prev.waste; found = prev.found; tab = prev.tab; moves = prev.moves;
-    selected = null; hintTarget = null;
-    window.SFX.tap(); render();
-  });
-  document.getElementById("btn-sol-hint").addEventListener("click", findHint);
+  if (undoBtn) {
+    undoBtn.addEventListener("click", () => {
+      if (!undoStack.length || won) return;
+      redoStack.push(cloneState());
+      restoreState(undoStack.pop());
+      selected = null; hintTarget = null; showPlayableGlow = false;
+      window.SFX.tap(); render();
+    });
+  }
+  if (redoBtn) {
+    redoBtn.addEventListener("click", () => {
+      if (!redoStack.length || won) return;
+      undoStack.push(cloneState());
+      restoreState(redoStack.pop());
+      selected = null; hintTarget = null; showPlayableGlow = false;
+      window.SFX.tap(); render();
+    });
+  }
+  document.getElementById("btn-sol-hint").addEventListener("click", triggerHint);
+  if (tapModeBtn) {
+    tapModeBtn.addEventListener("click", () => {
+      smartTap = !smartTap;
+      selected = null;
+      window.SFX.tap();
+      cheer(smartTap ? "Smart Tap ON: one tap sends cards automatically!" : "Highlight Mode: tap a card to see legal spots.", "");
+      render();
+    });
+  }
   drawBtn.addEventListener("click", () => {
     drawCount = drawCount === 3 ? 1 : 3;
     window.SFX.tap(); newDeal(true);
@@ -923,9 +1039,7 @@
     window.SFX.tap(); render();
   });
 
-  window.addEventListener("resize", () => {
-    if (activeView && !fxActive) render();
-  });
+  window.addEventListener("resize", () => { if (activeView && !fxActive) render(); });
 
   window.SolitaireGame = {
     enter() {
@@ -940,9 +1054,15 @@
     },
     previewWinFX(modeId) {
       won = true;
-      winStats.textContent = `${moves || 94} moves · ${fmtTime(secs || 215)} · ${getWins() || 1} total wins`;
+      winStats.textContent = `${moves || 94} moves · ${fmtTime(secs || 215)} · ${loadStats().wins || 1} wins`;
       winOverlay.hidden = false;
       startWinFX(modeId);
+    },
+    triggerHintForTest() {
+      triggerHint();
+    },
+    debugStockDraw() {
+      drawFromStock();
     },
   };
 })();

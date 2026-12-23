@@ -2704,3 +2704,111 @@ button,
     height: 4px;
   }
 }
+
+/* =====================================================================
+   V7 POLISH: Clean Fanned Waste Pile, Bottom-Right Stock Badge,
+   Auto-Playable Golden Glow, Card-Flip Reveal & Toolbar Disabled States
+   ===================================================================== */
+
+/* Wide clean waste tray that comfortably holds all 3 fanned cards without overflow! */
+.sol-stock-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.sol-waste {
+  width: calc(clamp(44px, 11.4vw, 96px) + var(--fan-px, 24px) * 2) !important;
+  height: auto !important;
+  aspect-ratio: unset !important;
+  min-height: calc(clamp(44px, 11.4vw, 96px) * 1.4);
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: block !important;
+}
+
+.sol-waste .sol-card {
+  width: clamp(44px, 11.4vw, 96px) !important;
+  aspect-ratio: 5 / 7;
+  height: auto;
+}
+
+/* Eliminate overlapping upside-down bottom ranks on covered waste cards! */
+.sol-card.covered-waste .sol-corner.bot {
+  display: none !important;
+}
+
+.sol-card.covered-waste {
+  cursor: default;
+  box-shadow: -1px 0 3px rgba(0, 0, 0, 0.08), 0 2px 0 rgba(20, 18, 29, 0.25);
+}
+
+/* Move stock count pill cleanly to bottom-right so it never covers Steve's face! */
+.sol-card.down .sol-stock-count {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  margin: 0;
+  padding: 2px 6px;
+  font-size: 0.64rem;
+  border: 1.5px solid #ffc629;
+}
+
+/* Golden pulse highlighting playable cards after 2 dead clicks or 1st Hint tap! */
+.sol-card.playable-card {
+  box-shadow: 0 0 0 3px #ffc629, 0 0 16px rgba(255, 198, 41, 0.85) !important;
+  animation: playablePulse 0.85s ease-in-out infinite alternate;
+  z-index: 15 !important;
+}
+
+@keyframes playablePulse {
+  from { transform: translateY(0); }
+  to { transform: translateY(-4px); }
+}
+
+/* Smooth reveal flip animation when a face-down tableau card turns up */
+.sol-card.just-flipped {
+  animation: cardRevealFlip 0.24s cubic-bezier(0.2, 1.1, 0.35, 1);
+}
+
+@keyframes cardRevealFlip {
+  0% { transform: scaleX(0.15) translateY(-4px); }
+  100% { transform: scaleX(1) translateY(0); }
+}
+
+.sol-toolbar button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+@media (max-width: 768px) {
+  .sol-waste {
+    width: calc(clamp(44px, 12.2vw, 72px) + var(--fan-px, 24px) * 2) !important;
+    min-height: calc(clamp(44px, 12.2vw, 72px) * 1.4);
+  }
+  .sol-waste .sol-card {
+    width: clamp(44px, 12.2vw, 72px) !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .sol-stock-group {
+    gap: 5px;
+  }
+  .sol-waste {
+    width: calc(clamp(41px, 12.4vw, 56px) + var(--fan-px, 19px) * 2) !important;
+    min-height: calc(clamp(41px, 12.4vw, 56px) * 1.4);
+  }
+  .sol-waste .sol-card {
+    width: clamp(41px, 12.4vw, 56px) !important;
+  }
+  .sol-card.down .sol-stock-count {
+    font-size: 0.52rem;
+    padding: 1px 4px;
+    right: 2px;
+    bottom: 2px;
+  }
+}
