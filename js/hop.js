@@ -88,6 +88,9 @@
     minikiss:   { w: 34, h: 34, label: "Flying Mini-Kiss",  flyer: true, lane: "low",  extraVx: 36 },
     twizzler:   { w: 52, h: 18, label: "Twizzler Whip",     flyer: true, lane: "high", extraVx: 42 },
     balloon:    { w: 34, h: 46, label: "Chocolate Balloon", flyer: true, lane: "high", extraVx: 14 },
+    pretzel:    { w: 38, h: 32, label: "Flying Pretzel",    flyer: true, lane: "low",  extraVx: 42 },
+    bottlecap:  { w: 28, h: 28, label: "Pop Shop Cap",      flyer: true, lane: "low",  extraVx: 52 },
+    pigeon:     { w: 48, h: 26, label: "City Pigeon",       flyer: true, lane: "high", extraVx: 32 },
   };
 
   const player = { x: 76, y: 0, w: 94, h: 99, vy: 0, onGround: true, squash: 0, flipped: false, flipTime: 0, flipAngle: 0, airFlips: 0, spinVel: 0, flipActive: false };
@@ -383,7 +386,7 @@
 
   function getLandmarkFlyers(lm) {
     if (lm.id === "baker") return ["tennisball", "goose"];
-    if (lm.id === "downtown") return []; // Awaiting user's choice from new Downtown Frederick options
+    if (lm.id === "downtown") return ["pretzel", "bottlecap", "pigeon"];
     if (lm.id === "carroll") return ["heron", "mallard"];
     if (lm.id === "wilmington") return getWilmRiverBlend() < 0.5 ? ["bluehen", "frisbee"] : ["gull", "golfball"];
     if (lm.id === "rehoboth") return ["friesgull", "beachball", "kite"];
@@ -624,9 +627,9 @@
       } else if (o.flyer) {
         o.phase = (o.phase || 0) + dt * (o.kind === "tennisball" || o.kind === "golfball" || o.kind === "beachball" ? 7.2 : 6.0);
         moveX += (o.extraVx || 28);
-        if (o.kind === "tennisball" || o.kind === "golfball" || o.kind === "beachball") {
-          // Crisp rhythmic bouncing arc off the sidewalk / boardwalk!
-          const bounceH = o.kind === "beachball" ? 42 : 34;
+        if (o.kind === "tennisball" || o.kind === "golfball" || o.kind === "beachball" || o.kind === "bottlecap") {
+          // Crisp rhythmic bouncing/skipping arc off the sidewalk / boardwalk!
+          const bounceH = o.kind === "beachball" ? 42 : o.kind === "bottlecap" ? 30 : 34;
           o.y = groundY - o.h - Math.abs(Math.sin(o.phase * 0.8)) * bounceH;
         } else if (o.kind === "cannonball") {
           o.y = o.baseY - Math.abs(Math.sin(o.phase * 0.55)) * 22;
@@ -2507,10 +2510,65 @@
     } else if (o.kind === "ticket") {
       // Fluttering golden Hersheypark roller coaster ticket!
       ctx.rotate(Math.sin(ph) * 0.16);
-      ctx.fillStyle = "#facc15"; rr(-18, -10, 36, 20, 4); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#dc2626"; ctx.fillRect(-13, -6, 26, 5);
-      ctx.fillStyle = "#14121d"; ctx.font = "900 5.5px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#facc15"; rr(-22, -11, 44, 22, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#dc2626"; ctx.fillRect(-17, -6.5, 34, 4.5);
+      ctx.fillStyle = "#14121d"; ctx.font = "900 5.3px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText("RIDE TICKET", 0, 4.5);
+    } else if (o.kind === "pretzel") {
+      // Spinning golden twisted pretzel (Pretzel & Pizza Creations!)
+      ctx.rotate(-ph * 0.7);
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      // Dark outer pretzel stroke
+      ctx.strokeStyle = "#451a03"; ctx.lineWidth = 10.5;
+      ctx.beginPath();
+      ctx.moveTo(-12, 8);
+      ctx.bezierCurveTo(-20, -2, -14, -14, -4, -11);
+      ctx.quadraticCurveTo(0, -10, 0, -2);
+      ctx.quadraticCurveTo(0, -10, 4, -11);
+      ctx.bezierCurveTo(14, -14, 20, -2, 12, 8);
+      ctx.quadraticCurveTo(0, 14, -12, 8);
+      ctx.stroke();
+      // Warm baked golden crust
+      ctx.strokeStyle = "#b45309"; ctx.lineWidth = 6.5;
+      ctx.stroke();
+      ctx.strokeStyle = "#d97706"; ctx.lineWidth = 3.2;
+      ctx.stroke();
+      // White coarse salt crystals
+      ctx.fillStyle = "#ffffff";
+      for (const [sx, sy] of [[-11, -5], [-4, -10], [6, -9], [12, -2], [2, 8], [-7, 7]]) {
+        ctx.fillRect(sx - 1, sy - 1, 2.2, 2.2);
+      }
+    } else if (o.kind === "bottlecap") {
+      // Retro crimson-and-white scalloped North Market Pop Shop bottle cap!
+      ctx.rotate(-ph * 1.1);
+      ctx.fillStyle = "#dc2626"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      const teeth = 12;
+      for (let i = 0; i < teeth * 2; i++) {
+        const a = (i * Math.PI) / teeth;
+        const r = i % 2 === 0 ? 13.5 : 10.8;
+        const px = Math.cos(a) * r, py = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(0, 0, 8.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#dc2626";
+      ctx.font = "900 5.6px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("POP", 0, 0.4);
+    } else if (o.kind === "pigeon") {
+      // Classic swooping Downtown Frederick city pigeon!
+      drawBirdWings(2, -2, flap, "#64748b", "#1e293b", 22);
+      ctx.fillStyle = "#94a3b8"; ctx.beginPath(); ctx.ellipse(2, 2, 15, 7.5, 0.05, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Iridescent teal-purple neck band
+      ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.arc(-11, -3, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#10b981"; ctx.beginPath(); ctx.arc(-9, -1, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#a855f7"; ctx.beginPath(); ctx.arc(-7, 1, 2.2, 0, Math.PI * 2); ctx.fill();
+      // Orange beak & tiny eye
+      ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(-16, -4); ctx.lineTo(-22, -2); ctx.lineTo(-16, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#14121d"; ctx.beginPath(); ctx.arc(-12, -4, 1.3, 0, Math.PI * 2); ctx.fill();
+      // Dark wingbar tip
+      ctx.fillStyle = "#334155"; ctx.fillRect(10, -1, 10, 4);
     } else if (o.kind === "minikiss") {
       // Flying mini silver Kiss with fluttering white angel wings!
       drawBirdWings(-6, -2, flap, "#ffffff", "#64748b", -14);
