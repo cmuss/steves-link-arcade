@@ -3179,3 +3179,73 @@ button.hop-stop:focus-visible {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* =====================================================================
+   V10: Link Hop Jump Power + Backflip Meter & Match Paused Timer State
+   ===================================================================== */
+
+.hop-meter-bar {
+  background: var(--surface);
+  border: var(--border-sm);
+  border-radius: 14px;
+  padding: 8px 12px 9px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.hop-meter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--ink-soft);
+}
+
+.hop-flip-badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--cyan-soft);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.hop-meter-fill {
+  background: linear-gradient(90deg, #22c55e 0%, #ffc629 55%, #ff5c35 100%);
+  transition: width 0.05s linear;
+}
+
+.hop-meter-bar[data-state="charging"] .hop-meter-head {
+  color: var(--coral-dark);
+}
+
+.hop-meter-bar[data-state="flip-ready"] .hop-flip-badge {
+  background: var(--cyan);
+  color: #fff;
+  animation: pulseBadge 0.4s ease infinite alternate;
+}
+
+.hop-meter-bar[data-state="flip-ready"] .hop-meter-fill {
+  background: linear-gradient(90deg, #00b8d9 0%, #38bdf8 100%);
+}
+
+.hop-meter-bar[data-state="flipping"] .hop-flip-badge {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.hud-pill.is-paused {
+  background: #e0f2fe !important;
+  border-color: #0284c7 !important;
+  color: #075985 !important;
+  animation: pulseBadge 0.7s ease infinite alternate;
+}
+

@@ -38,11 +38,27 @@
   }
 
   function updateScoresUI() {
-    const total = (state.bests.hop || 0) + (state.bests.match || 0) + (state.bests.ski || 0) + (state.bests.sol || 0);
-    document.getElementById("total-best").textContent = String(total);
-    document.getElementById("rank-badge").textContent = window.STEVE_DATA.getRank(total);
+    const hopBest = state.bests.hop || 0;
+    const solBest = state.bests.sol || 0;
+    const matchBest = window.MatchGame && window.MatchGame.getBestTime ? window.MatchGame.getBestTime() : 0;
+    const skiBest = window.SkiGame && window.SkiGame.getBestDist ? window.SkiGame.getBestDist() : 0;
+
+    let records = 0;
+    if (hopBest > 0) records += 1;
+    if (matchBest > 0) records += 1;
+    if (skiBest > 0) records += 1;
+    if (solBest > 0) records += 1;
+
+    document.getElementById("total-best").textContent = `${records}/4`;
+
+    const rankScore = hopBest + solBest + Math.round(skiBest * 0.4) + (matchBest > 0 ? Math.max(200, Math.round(900 - matchBest * 8)) : 0);
+    document.getElementById("rank-badge").textContent = window.STEVE_DATA.getRank(rankScore);
+
     document.querySelectorAll("[data-best-label]").forEach((el) => {
-      el.textContent = String(state.bests[el.getAttribute("data-best-label")] || 0);
+      const k = el.getAttribute("data-best-label");
+      if (k === "match") el.textContent = matchBest > 0 ? `${matchBest.toFixed(1)}s` : "—";
+      else if (k === "ski") el.textContent = `${skiBest}m`;
+      else el.textContent = String(state.bests[k] || 0);
     });
   }
 
@@ -121,6 +137,7 @@
       }
       return false;
     },
+    refreshUI: updateScoresUI,
     shareText,
     showToast,
   };

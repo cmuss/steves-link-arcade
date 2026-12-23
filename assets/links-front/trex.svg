@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E1B4B"/><stop offset="1" stop-color="#4338CA"/></linearGradient></defs>
+  <rect width="360" height="360" fill="url(#bg)"/>
+  <!-- Stage spotlight -->
+  <polygon points="180,0 70,320 290,320" fill="#FEF08A" opacity="0.22"/>
+  <rect x="0" y="294" width="360" height="66" fill="#92400E" stroke="#14121d" stroke-width="5"/>
+  <!-- Snowflakes -->
+  <g fill="#fff" opacity="0.9">
+    <circle cx="52" cy="64" r="6"/><circle cx="306" cy="52" r="7"/><circle cx="88" cy="144" r="5"/>
+    <circle cx="288" cy="138" r="6"/><circle cx="48" cy="222" r="5"/><circle cx="318" cy="212" r="5"/>
+  </g>
+  <!-- T-Rex tail & legs -->
+  <path d="M120 226 Q66 238 48 194 Q88 186 134 196" fill="#22C55E" stroke="#14121d" stroke-width="5" stroke-linejoin="round"/>
+  <rect x="138" y="236" width="28" height="62" rx="10" fill="#16A34A" stroke="#14121d" stroke-width="5" transform="rotate(-14 152 260)"/>
+  <rect x="196" y="234" width="28" height="62" rx="10" fill="#22C55E" stroke="#14121d" stroke-width="5" transform="rotate(24 210 256)"/>
+  <!-- Body -->
+  <ellipse cx="182" cy="196" rx="56" ry="64" fill="#22C55E" stroke="#14121d" stroke-width="5"/>
+  <ellipse cx="198" cy="198" rx="30" ry="44" fill="#86EFAC"/>
+  <!-- Pink Ballet Tutu! -->
+  <path d="M108 232 Q180 202 254 232 L268 258 Q228 242 204 260 Q180 242 156 260 Q128 242 96 258 Z" fill="#F472B6" stroke="#14121d" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Tiny T-Rex arms -->
+  <path d="M222 174 Q256 154 268 176" fill="none" stroke="#22C55E" stroke-width="14" stroke-linecap="round"/>
+  <path d="M222 174 Q256 154 268 176" fill="none" stroke="#14121d" stroke-width="4" stroke-linecap="round"/>
+  <!-- Head -->
+  <path d="M148 134 Q146 72 212 72 L274 84 Q282 114 252 126 L210 130 L256 140 Q254 158 214 158 L158 152 Z" fill="#22C55E" stroke="#14121d" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="196" cy="96" r="10" fill="#fff" stroke="#14121d" stroke-width="4"/>
+  <circle cx="200" cy="96" r="5" fill="#14121d"/>
+  <!-- Big silly teeth -->
+  <polygon points="214,129 224,129 219,140" fill="#fff" stroke="#14121d" stroke-width="2"/>
+  <polygon points="232,127 242,127 237,138" fill="#fff" stroke="#14121d" stroke-width="2"/>
+  <!-- Santa Hat -->
+  <path d="M150 82 Q166 22 222 46 L214 78 Z" fill="#EF4444" stroke="#14121d" stroke-width="4.5" stroke-linejoin="round"/>
+  <rect x="148" y="72" width="74" height="16" rx="8" fill="#fff" stroke="#14121d" stroke-width="4"/>
+  <circle cx="230" cy="48" r="12" fill="#fff" stroke="#14121d" stroke-width="4"/>
+  <!-- Caption badge -->
+  
+  
+</svg>

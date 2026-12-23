@@ -1,4 +1,4 @@
-/* Game 03: Coach Steve's XC Run — Articulated running legs for Coach, XC athletes & Bigfoot, 1 clear hazard per zone, zero powerups, surprise at 2,000m! */
+/* Game 03: Coach Steve's XC Run v10 — Pure distance goal (farthest meters!), coaching speech bubbles, crisp static full-body sprites, surprise at 2,000m! */
 (function () {
   const stage = document.getElementById("ski-stage");
   const canvas = document.getElementById("ski-canvas");
@@ -6,19 +6,20 @@
 
   const startOverlay = document.getElementById("ski-start-overlay");
   const overOverlay = document.getElementById("ski-over-overlay");
-  const scoreEl = document.getElementById("ski-score");
   const bestEl = document.getElementById("ski-best");
   const distEl = document.getElementById("ski-dist");
   const zoneEl = document.getElementById("ski-zone");
   const turboFillEl = document.getElementById("ski-turbo-fill");
   const surpriseBadgeEl = document.getElementById("ski-bear-badge");
 
-  const finalScoreEl = document.getElementById("ski-final-score");
   const finalDistEl = document.getElementById("ski-final-dist");
   const finalBestEl = document.getElementById("ski-final-best");
+  const finalCheersEl = document.getElementById("ski-final-cheers");
   const overKickerEl = document.getElementById("ski-over-kicker");
   const overQuoteEl = document.getElementById("ski-over-quote");
   const overImgEl = document.getElementById("ski-over-img");
+
+  const BEST_DIST_KEY = "steve_ski_best_dist_v1";
 
   const btnLeft = document.getElementById("btn-ski-left");
   const btnRight = document.getElementById("btn-ski-right");
@@ -32,13 +33,32 @@
   let activeView = false, running = false;
   let caughtFreeze = 0, caughtDone = false;
 
-  let score = 0, bonus = 0, distM = 0, cheers = 0, elapsed = 0;
+  let distM = 0, cheers = 0, elapsed = 0;
   let speedY = 195, scrollY = 0, shakeTime = 0;
   let stridePhase = 0, dustTimer = 0, quoteTimer = 2.8;
   let coachBubble = "", coachBubbleTimer = 0;
   let turboEnergy = 1.0, turboActive = 0, stumbleTimer = 0;
   let lastZone = "";
   let bannerText = "", bannerTimer = 0;
+
+  function getBestDist() {
+    try {
+      const v = Math.floor(Number(localStorage.getItem(BEST_DIST_KEY) || "0"));
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+  function saveBestDist(m) {
+    const val = Math.floor(m);
+    const prev = getBestDist();
+    if (val > prev) {
+      try { localStorage.setItem(BEST_DIST_KEY, String(val)); } catch (_) {}
+      if (window.ArcadeApp && window.ArcadeApp.refreshUI) window.ArcadeApp.refreshUI();
+      return true;
+    }
+    return false;
+  }
 
   const COACH_QUOTES = [
     "EYES UP, RELAX YOUR SHOULDERS!",
@@ -89,9 +109,8 @@
   }
 
   function updateHUD() {
-    scoreEl.textContent = String(Math.floor(score));
-    bestEl.textContent = String(window.ArcadeApp.getBest("ski"));
     distEl.textContent = `${Math.floor(distM)}m`;
+    bestEl.textContent = `${getBestDist()}m`;
     if (zoneEl) zoneEl.textContent = curZone().name;
     turboFillEl.style.width = `${Math.round(turboEnergy * 100)}%`;
     btnTurbo.classList.toggle("ready", turboEnergy >= 0.35);
@@ -149,7 +168,7 @@
   }
 
   function resetState() {
-    score = 0; bonus = 0; distM = 0; cheers = 0; elapsed = 0;
+    distM = 0; cheers = 0; elapsed = 0;
     speedY = 195; scrollY = 0; shakeTime = 0; stridePhase = 0; dustTimer = 0;
     quoteTimer = 2.6; coachBubble = ""; coachBubbleTimer = 0;
     turboEnergy = 1.0; turboActive = 0; stumbleTimer = 0;
@@ -167,14 +186,14 @@
 
   function showGameOver() {
     running = false; caughtDone = true;
-    const finalScore = Math.floor(score);
-    const isBest = window.ArcadeApp.recordBest("ski", finalScore);
-    overKickerEl.textContent = isBest ? "NEW PERSONAL BEST!" : "SURPRISE!! BIGFOOT GOT COACH!";
+    const finalDist = Math.floor(distM);
+    const isBest = saveBestDist(finalDist);
+    overKickerEl.textContent = isBest ? "NEW FARTHEST DISTANCE!" : "SURPRISE!! BIGFOOT GOT COACH!";
     if (overImgEl) overImgEl.src = "assets/sprites-full/bigfoot.webp";
-    finalScoreEl.textContent = String(finalScore);
-    finalDistEl.textContent = `${Math.floor(distM)}m`;
-    finalBestEl.textContent = String(window.ArcadeApp.getBest("ski"));
-    overQuoteEl.textContent = `Coached ${cheers} XC athletes and reached ${Math.floor(distM)}m before a VERY unexpected visitor crashed the wooded trail!`;
+    finalDistEl.textContent = `${finalDist}m`;
+    finalBestEl.textContent = `${getBestDist()}m`;
+    if (finalCheersEl) finalCheersEl.textContent = String(cheers);
+    overQuoteEl.textContent = `Coached ${cheers} XC athletes and reached ${finalDist}m before a VERY unexpected visitor crashed the wooded trail!`;
     overOverlay.hidden = false;
     updateHUD();
   }
@@ -220,7 +239,6 @@
     const dy = speedY * dt;
     scrollY += dy;
     distM += dy * 0.195;
-    score = distM * 0.5 + bonus;
     stridePhase += dt * (stumbleTimer > 0 ? 3.5 : turboActive > 0 ? 15 : 10);
 
     dustTimer -= dt;
@@ -306,7 +324,7 @@
       }
     }
 
-    // Cheer XC runners ahead for +40 bonus & small Whistle Sprint boost!
+    // Cheer XC runners ahead for a coaching boost & small Whistle Sprint refill!
     for (let i = runners.length - 1; i >= 0; i--) {
       const rn = runners[i];
       rn.y -= (dy - rn.vy * dt);
@@ -314,11 +332,10 @@
       if (!rn.cheered && Math.hypot(rn.x - coach.x, rn.y - cy) < 92) {
         rn.cheered = true;
         cheers += 1;
-        bonus += 40;
         turboEnergy = Math.min(1, turboEnergy + 0.14);
         window.SFX.coin();
         burst(rn.x, rn.y - 20, "#22c55e", 8);
-        addFloater(rn.x, rn.y - 44, rn.cue + " +40", "#22c55e");
+        addFloater(rn.x, rn.y - 44, rn.cue, "#22c55e");
       }
     }
 
@@ -548,9 +565,9 @@
     }
     if (!rn.cheered) {
       ctx.fillStyle = "#16a34a"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.8;
-      rr(-18, -56, 36, 15, 7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.font = "800 8.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("+40", 0, -45);
+      rr(-22, -56, 44, 15, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = "800 8px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("CHEER!", 0, -45.5);
     }
     ctx.restore();
   }
@@ -726,6 +743,7 @@
   window.addEventListener("resize", () => { if (activeView) resize(); });
 
   window.SkiGame = {
+    getBestDist,
     enter() {
       activeView = true; running = false;
       startOverlay.hidden = false; overOverlay.hidden = true;

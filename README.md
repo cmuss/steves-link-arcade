@@ -1,12 +1,19 @@
-# Steve's Link Arcade — 2026 Wrapped Edition (v5)
+# Steve's Link Arcade — 2026 Wrapped Edition (v10)
 
-Four persona-themed, mobile-first mini-games starring full-body animated illustrations of Steve and the real Musselfamily + April 2026 Wrapped cast (strictly Jan 1 – Dec 19, 2026, family-safe):
+Four mobile-, tablet-, and laptop-friendly mini-games starring Steve's 2026 personas and the Musselfamily + April Wrapped cast (strictly Jan 1 – Dec 19, 2026, 100% family-safe):
 
-1. **Link Hop · Mid-Atlantic Bike Trail** (*Bike Trail Steve, wearing bicyclist gloves!*) — Bunny-hop & duck through **7 real landmarks**: Baker Park, Downtown Frederick, Carroll Creek, Wilmington Riverwalk, Rehoboth Beach Boardwalk, Gettysburg Battlefield, and Hersheypark.
-2. **Shoe Store Match** (*Shoe Store Steve*) — Flip Dick's `SZ 11` shoebox lids to match illustrations from Steve's **12 verified 2026 links** across 3 modes (`4×4 Quick`, `4×6 Full 12`, `60s Rush`). Every match pops up a **recap card with the real clickable Threads / Instagram URL!**
-3. **Coach Steve's Bigfoot XC Run** (*Coach Steve*) — Jog down **HS Athletic Field (`0–700m`) → Outdoor Red-Clay Track (`700–1,400m`) → Wooded XC Trail (`1,400m+`)** cheering on female XC athletes until **Bigfoot** enters at **`2,000m`** (authentic 1991 SkiFree timing!).
-4. **Cozy Rug Solitaire** (*Cozy Rug Steve*) — Classic Klondike dealt across the warm living-room shag rug with kicking-feet Steve, toggleable card backs (Neon Steve / 2026 Word Cloud), **real family face-card portraits** (Candice, Courtney, Sherry, April, Colin + all Steve personas!), Draw-1 / Draw-3, Tap-to-Auto-Move, Undo, Smart Hint, and Auto-Complete cascade!
+1. **Link Hop · Mid-Atlantic Bike Trail** (*Bike Trail Steve, wearing bicyclist gloves & ASICS!*) — Hold longer for a higher jump, tap again mid-air for a **backflip** that extends hangtime, and watch the live **jump meter** across **7 clickable landmarks** with authentic riding surfaces (`path`, `road`, `brick`, `boardwalk`, `dirt`, `sidewalk`):
+   - **Baker Park** (Frederick, MD)
+   - **Downtown Frederick** — iconic floral/bird mural plus **Cafe Nola**, **Pretzel & Pizza Creations**, **The Candy Kitchen**, **Frederick Fudge & Ice Cream**, and **Twin Bears Bakery**
+   - **Carroll Creek** (terracotta brick promenade & Winter Solstice boats)
+   - **Wilmington Riverwalk** (DE wooden boardwalk)
+   - **Rehoboth Boardwalk** — **Thrasher's**, **Kohr Bros**, **Grotto Pizza**, **Dolle's**, **Sunsations**, **The Beach Shop**, **Sea Shell Shop**, **Fisher's Popcorn**, and **T-Shirt World**
+   - **Gettysburg Battlefield** (dirt trail, granite monument, red barn & split-rail fence)
+   - **Hersheypark** (sidewalk, Front Gate, Boardwalk Water Park, Triple Tower, Chocolate World Tour, Wildcat's Revenge, Cocoa Cruiser, Bumper Cars, Twin Turnpike, Tidal Force & The Carrousel!)
+2. **Shoe Store Match** (*Shoe Store Steve*) — Step through the 3-beat **Dick's Sporting Goods** stockroom intro and race the clock in a **4×4 speed match** of **text-free link illustrations**! Guessing wrong on an already-flipped shoebox adds a **+3s penalty** (with a longer linger to memorize), and every match **pauses the clock** while you read the real 2026 recap card and clickable Threads/Instagram link.
+3. **Coach Steve's XC Run** (*Coach Steve*) — Push for the **farthest distance** (meters, zero points!) across **HS Athletic Field → Outdoor Track → Wooded XC Trail**, cheering athletes with Whistle Sprint boosts and inspiring coaching speech bubbles — just keep an eye on the distance marker!
+4. **Cozy Rug Solitaire** (*Cozy Rug Steve*) — Festive Christmas Klondike with 4 selectable holiday board scenes below the board (**Cozy Fireplace**, **Snowy Pines**, **Candy Cane**, **Midnight Lights**), Draw-3 default, drag-and-drop + click-to-highlight, auto playable-card glow, **Steve Kings**, **Colin Jacks**, **Sherry / Candice / Courtney / April Queens**, **holiday Aces**, Undo/Redo, Restart, Auto-Finish, and 3 win animations.
 
-## Sharing
-- Open Graph social preview card (`assets/og-preview.jpg`, 1200×630) unfurls nicely in family group chats.
-- Live site: `https://cmuss.github.io/steves-link-arcade/`
+## Live Site & Sharing
+- Play live: **https://cmuss.github.io/steves-link-arcade/**
+- Open Graph social preview card (`assets/og-preview.jpg`, 1200×630) unfurls cleanly in group chats.

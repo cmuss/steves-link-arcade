@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bungee&family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,500&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
   <div class="app-shell">
@@ -42,9 +42,9 @@
       </button>
 
       <div class="topbar-actions">
-        <div class="total-chip" title="Combined personal best score">
-          <span class="total-label">TOTAL</span>
-          <span id="total-best" class="total-value">0</span>
+        <div class="total-chip" title="Games with a personal record">
+          <span class="total-label">RECORDS</span>
+          <span id="total-best" class="total-value">0/4</span>
         </div>
         <button type="button" id="btn-sound" class="icon-btn" aria-pressed="true" aria-label="Toggle sound effects" title="Sound on">
           <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -109,9 +109,9 @@
             </div>
             <div class="game-card-body">
               <h3>Link Hop · Bike Trail</h3>
-              <p>Bunny-hop through 7 Mid-Atlantic landmarks from Baker Park &amp; Carroll Creek to Rehoboth, Gettysburg &amp; Hersheypark!</p>
+              <p>Hold to jump higher &amp; tap mid-air to backflip through 7 Mid-Atlantic landmarks packed with authentic Frederick &amp; Rehoboth storefronts!</p>
               <div class="game-card-foot">
-                <span class="control-hint">Bike Trail Steve · One-Tap Jump</span>
+                <span class="control-hint">Bike Trail Steve · Hold &amp; Backflip</span>
                 <span class="play-arrow">PLAY →</span>
               </div>
             </div>
@@ -121,13 +121,13 @@
             <div class="game-card-media media-sprite-stage bg-shoes">
               <img src="assets/sprites-full/shoes.webp" alt="Full-body Shoe Store Steve checking his phone" class="card-full-sprite" />
               <span class="game-num">02</span>
-              <span class="game-best-pill">BEST <strong data-best-label="match">0</strong></span>
+              <span class="game-best-pill">BEST <strong data-best-label="match">—</strong></span>
             </div>
             <div class="game-card-body">
               <h3>Shoe Store Match</h3>
-              <p>Step into the Dick's stockroom! Race the clock to match 8 pairs of Steve's real 2026 links—watch out for repeat-flip penalties!</p>
+              <p>Step into the Dick's stockroom! Race the clock to match 8 image-only pairs of Steve's real 2026 links—watch out for repeat-flip penalties!</p>
               <div class="game-card-foot">
-                <span class="control-hint">Shoe Store Steve · Speed 4×4</span>
+                <span class="control-hint">Shoe Store Steve · Fastest Time</span>
                 <span class="play-arrow">PLAY →</span>
               </div>
             </div>
@@ -138,13 +138,13 @@
               <img src="assets/sprites-full/coach.webp" alt="Full-body Coach Steve running with whistle and phone" class="card-full-sprite pair-left" />
               <img src="assets/sprites-full/runner.webp" alt="Cross country athlete running" class="card-full-sprite pair-right" />
               <span class="game-num">03</span>
-              <span class="game-best-pill">BEST <strong data-best-label="ski">0</strong></span>
+              <span class="game-best-pill">BEST <strong data-best-label="ski">0m</strong></span>
             </div>
             <div class="game-card-body">
               <h3>Coach Steve's XC Run</h3>
-              <p>Cheer on the XC runners across HS field, outdoor track &amp; wooded trail—just keep an eye on the distance marker!</p>
+              <p>Push for the farthest distance across HS field, outdoor track &amp; wooded trail—cheering athletes along the way!</p>
               <div class="game-card-foot">
-                <span class="control-hint">Coach Steve · Steer &amp; Sprint</span>
+                <span class="control-hint">Coach Steve · Farthest Distance</span>
                 <span class="play-arrow">PLAY →</span>
               </div>
             </div>
@@ -191,7 +191,7 @@
       </footer>
     </main>
 
-    <!-- GAME 01: LINK HOP (MID-ATLANTIC BIKE TRAIL — JUMP ONLY!) -->
+    <!-- GAME 01: LINK HOP (MID-ATLANTIC BIKE TRAIL — HOLD JUMP + MID-AIR BACKFLIP!) -->
     <section id="view-hop" class="view game-view" aria-label="Link Hop game" hidden>
       <div class="game-topbar">
         <button type="button" class="btn btn-sm btn-ghost" data-back>← Arcade</button>
@@ -217,10 +217,10 @@
           <div class="overlay-card">
             <img src="assets/sprites-full/bike.webp" alt="Full-body Bike Trail Steve with bicyclist gloves" class="overlay-full-sprite" />
             <h2>Mid-Atlantic Bike Trail</h2>
-            <p>Just <strong>tap anywhere</strong> (or hit <strong>Space / ↑</strong>) to bunny-hop over 1 clear iconic obstacle per landmark. Gradual pace across all 7 scenic stops!</p>
+            <p><strong>Hold to jump higher</strong> — and <strong>tap again mid-air</strong> for a bike <strong>backflip</strong> that extends your hangtime across all 7 scenic stops!</p>
             <div class="mini-legend">
-              <span>🚲 Tap Any Stop Above</span>
-              <span>▲ One-Tap Jump</span>
+              <span>▲ Hold = Higher Jump</span>
+              <span>↻ Mid-Air Tap = Backflip</span>
             </div>
             <button type="button" id="btn-hop-start" class="btn btn-primary btn-lg">Start Riding</button>
           </div>
@@ -243,8 +243,19 @@
         </div>
       </div>
 
+      <!-- Live Jump Power & Mid-Air Backflip Meter -->
+      <div id="hop-jump-meter" class="hop-meter-bar" data-state="idle" aria-label="Jump power and backflip meter">
+        <div class="hop-meter-head">
+          <span id="hop-meter-label">HOLD TO JUMP HIGHER · TAP MID-AIR TO BACKFLIP</span>
+          <span id="hop-flip-badge" class="hop-flip-badge">↻ READY</span>
+        </div>
+        <div class="meter-track">
+          <div id="hop-meter-fill" class="meter-fill hop-meter-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
       <div class="game-controls-bar single-control">
-        <button type="button" id="btn-hop-jump" class="touch-pad touch-pad-jump">▲ TAP ANYWHERE / SPACE TO JUMP</button>
+        <button type="button" id="btn-hop-jump" class="touch-pad touch-pad-jump">▲ HOLD TO JUMP HIGHER · ↻ TAP MID-AIR TO BACKFLIP</button>
       </div>
     </section>
 
@@ -282,9 +293,9 @@
             <div class="dsg-chip">DICK'S SPORTING GOODS · STOCKROOM</div>
             <img src="assets/sprites-full/shoes.webp" alt="Shoe Store Steve" class="overlay-full-sprite tall" />
             <h2>Shoe Store Match · 4×4 Race</h2>
-            <p>Open all <strong>16 ASICS Men's 11</strong> shoeboxes to match <strong>8 real 2026 link pairs</strong> in the fastest time! Clock pauses while you read each link pop-up.</p>
+            <p>Open all <strong>16 ASICS Men's 11</strong> shoeboxes to match <strong>8 image-only link pairs</strong> in the fastest time! Text stays hidden until you match—and the <strong>clock pauses</strong> while you read each link pop-up.</p>
             <div class="mode-desc-box penalty-info">
-              ⏱️ <strong>Fastest time wins!</strong> Guessing wrong on a shoebox you already flipped adds a <strong>+3s penalty</strong>.
+              ⏱️ <strong>Fastest time wins!</strong> Wrong guess on a shoebox you already flipped adds a <strong>+3s penalty</strong>.
             </div>
             <button type="button" id="btn-match-start" class="btn dsg-btn btn-lg">Head to Stockroom →</button>
           </div>
@@ -365,15 +376,14 @@
       </div>
     </section>
 
-    <!-- GAME 03: COACH STEVE'S XC RUN (SURPRISE AT 2,000M!) -->
+    <!-- GAME 03: COACH STEVE'S XC RUN (PURE DISTANCE — SURPRISE AT 2,000M!) -->
     <section id="view-ski" class="view game-view" aria-label="Coach Steve's XC Run" hidden>
       <div class="game-topbar">
         <button type="button" class="btn btn-sm btn-ghost" data-back>← Arcade</button>
         <div class="game-title-inline">XC · <span id="ski-zone">HS Athletic Field</span></div>
         <div class="hud-pills">
           <span class="hud-pill">DIST <strong id="ski-dist">0m</strong></span>
-          <span class="hud-pill">SCORE <strong id="ski-score">0</strong></span>
-          <span class="hud-pill hud-gold">BEST <strong id="ski-best">0</strong></span>
+          <span class="hud-pill hud-gold">BEST <strong id="ski-best">0m</strong></span>
         </div>
       </div>
 
@@ -399,9 +409,9 @@
               <img src="assets/sprites-full/runner.webp" alt="XC Athlete" />
             </div>
             <h2>Coach Steve's XC Run</h2>
-            <p>Steer Coach Steve down <strong>HS Field → Red-Clay Track → Wooded XC Trail</strong>. Pass green-ringed athletes to cheer them on while dodging one clear hazard per zone!</p>
+            <p>Push for the <strong>farthest distance</strong> down <strong>HS Field → Red-Clay Track → Wooded XC Trail</strong>! Pass green-ringed athletes to cheer them on &amp; recharge sprint while dodging one clear hazard per zone.</p>
             <div class="mini-legend">
-              <span class="leg-good">🟢 XC Athletes (+40)</span>
+              <span class="leg-good">🟢 Athletes (Cheer Boost)</span>
               <span class="leg-bad">🔴 Cone · Hurdle · Pine</span>
             </div>
             <button type="button" id="btn-ski-start" class="btn btn-primary btn-lg">Start Coaching</button>
@@ -413,9 +423,9 @@
             <div class="over-kicker" id="ski-over-kicker">WHAT A RUN!</div>
             <img id="ski-over-img" src="assets/sprites-full/coach.webp" alt="Run result character" class="overlay-full-sprite" />
             <div class="over-score-row">
-              <div><small>SCORE</small><strong id="ski-final-score">0</strong></div>
-              <div><small>DIST</small><strong id="ski-final-dist">0m</strong></div>
-              <div><small>BEST</small><strong id="ski-final-best">0</strong></div>
+              <div><small>DISTANCE</small><strong id="ski-final-dist">0m</strong></div>
+              <div><small>CHEERED</small><strong id="ski-final-cheers">0</strong></div>
+              <div><small>BEST DIST</small><strong id="ski-final-best">0m</strong></div>
             </div>
             <p id="ski-over-quote" class="over-quote"></p>
             <div class="over-actions">
@@ -536,12 +546,12 @@
     <div id="global-toast" class="global-toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script src="js/data.js?v=9"></script>
-  <script src="js/sound.js?v=9"></script>
-  <script src="js/hop.js?v=9"></script>
-  <script src="js/match.js?v=9"></script>
-  <script src="js/ski.js?v=9"></script>
-  <script src="js/solitaire.js?v=9"></script>
-  <script src="js/app.js?v=9"></script>
+  <script src="js/data.js?v=10"></script>
+  <script src="js/sound.js?v=10"></script>
+  <script src="js/hop.js?v=10"></script>
+  <script src="js/match.js?v=10"></script>
+  <script src="js/ski.js?v=10"></script>
+  <script src="js/solitaire.js?v=10"></script>
+  <script src="js/app.js?v=10"></script>
 </body>
 </html>

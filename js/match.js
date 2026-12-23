@@ -1,4 +1,4 @@
-/* Game 02: Shoe Store Match v9 — Single 4×4 timed race! Fastest time wins, +3s penalty for guessing wrong on already-flipped shoeboxes. */
+/* Game 02: Shoe Store Match v10 — Text-free card fronts, instant clock pause on match until resumed, longer mismatch linger (1.45s), purely time-based! */
 (function () {
   const board = document.getElementById("match-board");
   const startOverlay = document.getElementById("match-start-overlay");
@@ -18,6 +18,7 @@
   const speechEl = document.getElementById("match-steve-speech");
   const pairsEl = document.getElementById("match-pairs");
   const penaltiesEl = document.getElementById("match-penalties");
+  const timerWrapEl = document.getElementById("match-timer-wrap");
   const timerEl = document.getElementById("match-timer");
   const bestEl = document.getElementById("match-best");
 
@@ -40,6 +41,7 @@
   const BEST_TIME_KEY = "steve_match_best_time_v1";
   const TOTAL_PAIRS = 8;
   const PENALTY_SECS = 3;
+  const MISMATCH_LINGER_MS = 1450;
 
   const INTRO_BEATS = [
     {
@@ -55,7 +57,7 @@
     {
       step: 2,
       title: "Stockroom · Size 11 Wall",
-      caption: "16 shoeboxes to match as fast as you can! Wrong guess on a box you already saw = +3s penalty.",
+      caption: "Match all 8 image pairs in the fastest time! Wrong guess on a box you already saw = +3s penalty.",
     },
   ];
 
@@ -78,16 +80,24 @@
   let introAfterDone = "play";
 
   const winLines = [
-    "Ooh, nice match! Right box!",
-    "Found it in the back room!",
-    "Wait till you see this link!",
-    "Fast pull — keep rolling!",
+    "Nice match! Clock paused while you read!",
+    "Found it in the back room! Timer paused.",
+    "Wait till you see this link! Clock paused.",
+    "Fast pull — hit Keep Matching when ready!",
   ];
   const missFreshLines = [
-    "First look — remember those boxes!",
-    "New box! Keep it in memory.",
+    "Take a good look — remember where these sit!",
+    "New box! Lock those images in memory.",
     "Not a match yet — no penalty!",
   ];
+
+  function frontImgFor(item) {
+    // Text-free card-front SVGs; full illustrated links stay in popup!
+    if (item.img.endsWith(".svg")) {
+      return item.img.replace("assets/links/", "assets/links-front/");
+    }
+    return item.img;
+  }
 
   function getBestTime() {
     try {
@@ -101,6 +111,7 @@
     const prev = getBestTime();
     if (!prev || t < prev) {
       try { localStorage.setItem(BEST_TIME_KEY, String(t)); } catch (_) {}
+      if (window.ArcadeApp && window.ArcadeApp.refreshUI) window.ArcadeApp.refreshUI();
       return true;
     }
     return false;
@@ -125,6 +136,12 @@
       [a[i], a[j]] = [a[j], a[i]];
     }
     return a;
+  }
+
+  function setPaused(val) {
+    pausedForPopup = val;
+    if (timerWrapEl) timerWrapEl.classList.toggle("is-paused", val);
+    if (!val) lastTickMs = performance.now();
   }
 
   function stopTimer() {
@@ -194,12 +211,12 @@
   }
 
   function openLinkPopup(linkObj) {
-    pausedForPopup = true;
+    setPaused(true);
     popImg.src = linkObj.img;
     popImg.alt = linkObj.title;
     popBadge.textContent = `${linkObj.platform} · ${linkObj.handle}`;
     popTitle.textContent = linkObj.title;
-    popMeta.textContent = `Shared ${linkObj.date} · Clock paused`;
+    popMeta.textContent = `Shared ${linkObj.date} · Clock paused until you resume`;
     popRecap.textContent = linkObj.recap;
     popOpen.href = linkObj.url;
     popupOverlay.hidden = false;
@@ -207,20 +224,20 @@
 
   function closeLinkPopup() {
     popupOverlay.hidden = true;
-    pausedForPopup = false;
-    lastTickMs = performance.now();
+    setPaused(false);
     if (matchedPairs >= TOTAL_PAIRS) {
       finishGame();
+    } else {
+      say("Clock running — match the next pair!", "");
     }
   }
 
   function finishGame() {
     won = true;
     stopTimer();
+    setPaused(false);
     locked = true;
     const isBest = saveBestTime(elapsed);
-    const arcScore = Math.max(100, Math.round(2000 - elapsed * 18));
-    window.ArcadeApp.recordBest("match", arcScore);
     window.SFX.gold();
     overKicker.textContent = isBest ? "NEW FASTEST TIME!" : "ALL 8 PAIRS MATCHED!";
     if (overTime) overTime.textContent = fmtSec(elapsed);
@@ -249,7 +266,7 @@
     penalties = 0;
     elapsed = 0;
     won = false;
-    pausedForPopup = false;
+    setPaused(false);
 
     const skus = ["AS-11", "GT-11", "NIM-11", "KAY-11", "GLD-11", "NOV-11"];
     deck.forEach((card, idx) => {
@@ -270,9 +287,8 @@
               <span class="sbox-barcode" aria-hidden="true"></span>
             </span>
           </span>
-          <span class="mem-face mem-front${card.item.img.endsWith('.svg') ? ' no-overlay-label' : ''}">
-            <img src="${card.item.img}" alt="${card.item.title}" loading="eager" />
-            <span class="mem-front-label">${card.item.title}</span>
+          <span class="mem-face mem-front">
+            <img src="${frontImgFor(card.item)}" alt="" loading="eager" />
           </span>
         </span>`;
       btn.addEventListener("pointerdown", (e) => {
@@ -304,6 +320,8 @@
       const b = deck[bIdx];
 
       if (a.item.id === b.item.id) {
+        // Pause the clock IMMEDIATELY on a correct match until player clicks Keep Matching!
+        setPaused(true);
         a.matched = true;
         b.matched = true;
         seenIndices.add(aIdx);
@@ -339,12 +357,13 @@
           say(missFreshLines[moves % missFreshLines.length], "mood-miss");
         }
         updateHUD();
+        // Linger longer (1.45s) so players can clearly memorize both card positions!
         setTimeout(() => {
           a.el.classList.remove("is-flipped", "is-penalty");
           b.el.classList.remove("is-flipped", "is-penalty");
           flipped = [];
           locked = false;
-        }, 720);
+        }, MISMATCH_LINGER_MS);
       }
     }
   }
@@ -380,16 +399,16 @@
       `Shoe Store Match (4×4): cleared in ${fmtSec(elapsed)} with ${penalties} penalt${penalties === 1 ? "y" : "ies"}! 👟⏱️`
     );
   });
+  // Only resume clock when the player explicitly clicks "Keep Matching"!
   popClose.addEventListener("click", closeLinkPopup);
-  popupOverlay.addEventListener("click", (e) => {
-    if (e.target === popupOverlay) closeLinkPopup();
-  });
 
   window.MatchGame = {
+    getBestTime,
     enter() {
       activeView = true;
       stopTimer();
       clearIntroTimers();
+      setPaused(false);
       startOverlay.hidden = false;
       if (introOverlay) introOverlay.hidden = true;
       overOverlay.hidden = true;
@@ -399,6 +418,7 @@
     leave() {
       activeView = false;
       stopTimer();
+      setPaused(false);
       clearIntroTimers();
       if (introOverlay) introOverlay.hidden = true;
       popupOverlay.hidden = true;
@@ -411,6 +431,7 @@
       return {
         penalties,
         elapsed,
+        pausedForPopup,
         seenCount: seenIndices.size,
         firstPairIds: deck.map((c) => c.item.id),
       };

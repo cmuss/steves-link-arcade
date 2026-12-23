@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#DBEAFE"/><stop offset="1" stop-color="#93C5FD"/></linearGradient></defs>
+  <rect width="360" height="360" fill="url(#bg)"/>
+  <!-- Sunburst behind card -->
+  <g transform="translate(180,155)" fill="#FFFFFF" opacity="0.5">
+    <polygon points="0,0 -28,-170 28,-170"/><polygon points="0,0 110,-150 155,-105"/>
+    <polygon points="0,0 170,-28 170,28"/><polygon points="0,0 -110,-150 -155,-105"/>
+    <polygon points="0,0 -170,-28 -170,28"/><polygon points="0,0 110,150 155,105"/>
+    <polygon points="0,0 -110,150 -155,105"/>
+  </g>
+  <!-- Giant Gold Membership Card -->
+  <g transform="translate(180,136) rotate(-7)">
+    <rect x="-106" y="-66" width="212" height="132" rx="16" fill="#14121d" transform="translate(7,7)"/>
+    <rect x="-106" y="-66" width="212" height="132" rx="16" fill="#FFC629" stroke="#14121d" stroke-width="5"/>
+    <rect x="-92" y="-50" width="184" height="34" rx="6" fill="#DC2626"/>
+    <circle cx="-62" cy="-33" r="9" fill="#FFC629" stroke="#14121d" stroke-width="2.5"/>
+    <rect x="-42" y="-39" width="118" height="12" rx="4" fill="#FFFFFF" opacity="0.9"/>
+    <rect x="-86" y="4" width="66" height="44" rx="8" fill="#1D4ED8" stroke="#14121d" stroke-width="3"/>
+    <circle cx="-53" cy="22" r="10" fill="#DBEAFE"/>
+    <rect x="-4" y="10" width="82" height="10" rx="5" fill="#14121d" opacity="0.8"/>
+    <rect x="-4" y="30" width="58" height="10" rx="5" fill="#1D4ED8" opacity="0.8"/>
+  </g>
+  <!-- Shopping cart -->
+  <g transform="translate(180,256)">
+    <path d="M-80 -30 L-62 -30 L-44 26 L56 26 L74 -18 L-56 -18" fill="#EF4444" stroke="#14121d" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="-30" cy="40" r="13" fill="#334155" stroke="#14121d" stroke-width="5"/>
+    <circle cx="42" cy="40" r="13" fill="#334155" stroke="#14121d" stroke-width="5"/>
+  </g>
+  
+  
+</svg>

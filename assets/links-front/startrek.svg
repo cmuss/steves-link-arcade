@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360">
+  <defs><linearGradient id="sp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#09071A"/><stop offset="1" stop-color="#1E1B4B"/></linearGradient></defs>
+  <rect width="360" height="360" fill="url(#sp)"/>
+  <!-- Stars -->
+  <g fill="#fff">
+    <circle cx="48" cy="54" r="3"/><circle cx="110" cy="40" r="2.5"/><circle cx="290" cy="58" r="4"/>
+    <circle cx="322" cy="138" r="2.5"/><circle cx="42" cy="180" r="3"/><circle cx="268" cy="240" r="3"/>
+    <circle cx="96" cy="260" r="2.5"/><circle cx="312" cy="212" r="2"/>
+  </g>
+  <!-- Planet glow -->
+  <circle cx="288" cy="112" r="52" fill="#38BDF8" stroke="#14121d" stroke-width="4" opacity="0.9"/>
+  <ellipse cx="288" cy="112" rx="76" ry="14" fill="none" stroke="#FFC629" stroke-width="5" transform="rotate(-18 288 112)"/>
+  <!-- Golden sci-fi delta badge -->
+  <path d="M180 56 C150 130 106 218 88 264 Q146 212 180 212 Q214 212 272 264 C254 218 210 130 180 56 Z" fill="#14121d" transform="translate(6,8)"/>
+  <path d="M180 56 C150 130 106 218 88 264 Q146 212 180 212 Q214 212 272 264 C254 218 210 130 180 56 Z" fill="#FFC629" stroke="#14121d" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Inner star -->
+  <path d="M180 124 L189 152 L217 161 L189 170 L180 198 L171 170 L143 161 L171 152 Z" fill="#FFFFFF" stroke="#14121d" stroke-width="3"/>
+  <!-- Retro AI scanline label -->
+  
+  
+</svg>
