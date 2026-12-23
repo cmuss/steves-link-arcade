@@ -70,9 +70,25 @@
 
   const player = { x: 76, y: 0, w: 94, h: 99, vy: 0, onGround: true, squash: 0, flipped: false, flipTime: 0, flipAngle: 0 };
   let obstacles = [], particles = [], floaters = [], clouds = [];
+  let wilmAnnouncedRiver = false;
 
   const bikeImg = new Image();
   bikeImg.src = "assets/sprites-full/bike.webp";
+
+  // Smooth 0 (University of Delaware) -> 1 (Wilmington Riverwalk) blend within the Wilmington stop!
+  function getWilmRiverBlend() {
+    const local = stageProgress - 3 * STAGE_SPAN;
+    if (local <= 72) return 0;
+    if (local >= 92) return 1;
+    return (local - 72) / 20;
+  }
+
+  function displayLandmarkName(lm) {
+    if (lm.id === "wilmington") {
+      return getWilmRiverBlend() < 0.5 ? "University of Delaware" : "Wilmington Riverwalk";
+    }
+    return lm.name;
+  }
 
   function jumpToLandmark(idx) {
     const i = Math.max(0, Math.min(LANDMARKS.length - 1, idx));
@@ -81,8 +97,9 @@
     landmarkIdx = i;
     stageProgress = i * STAGE_SPAN + 1; // Moves progress bar & scenery ONLY — score untouched!
     transitionAlpha = 0;
+    if (i === 3) wilmAnnouncedRiver = false;
     const lm = LANDMARKS[i];
-    bannerText = `JUMPED TO: ${lm.name.toUpperCase()} (${lm.region})`;
+    bannerText = `JUMPED TO: ${displayLandmarkName(lm).toUpperCase()} (${lm.region})`;
     bannerTimer = 2.6;
     window.SFX.unlock();
     window.SFX.tap();
@@ -193,7 +210,7 @@
     const lm = curLandmark();
     scoreEl.textContent = String(Math.floor(score));
     bestEl.textContent = String(window.ArcadeApp.getBest("hop"));
-    if (zoneEl) zoneEl.textContent = lm.name;
+    if (zoneEl) zoneEl.textContent = displayLandmarkName(lm);
     updateProgressUI();
     updateJumpMeter();
   }
@@ -205,6 +222,7 @@
     shakeTime = 0;
     jumpBuffer = 0; coyoteTimer = 0;
     jumpHeld = false; jumpHoldTimer = 0; jumpPowerDisplay = 0; backflipCount = 0;
+    wilmAnnouncedRiver = false;
     landmarkIdx = 0; prevLandmarkIdx = 0; transitionAlpha = 1;
     bannerText = `NOW RIDING: ${LANDMARKS[0].name.toUpperCase()} (${LANDMARKS[0].region})`;
     bannerTimer = 2.6;
@@ -350,11 +368,19 @@
       prevLandmarkIdx = landmarkIdx;
       landmarkIdx = newIdx;
       transitionAlpha = 0;
+      if (newIdx === 3) wilmAnnouncedRiver = false;
       const lm = LANDMARKS[newIdx];
-      bannerText = `NOW APPROACHING: ${lm.name.toUpperCase()} (${lm.region})`;
+      const lbl = displayLandmarkName(lm).toUpperCase();
+      bannerText = `NOW APPROACHING: ${lbl} (${lm.region})`;
       bannerTimer = 3.2;
       window.SFX.coin();
-      addFloater(W / 2, 102, lm.name.toUpperCase() + "!", "#ffc629");
+      addFloater(W / 2, 102, lbl + "!", "#ffc629");
+    } else if (landmarkIdx === 3 && !wilmAnnouncedRiver && getWilmRiverBlend() >= 0.45) {
+      wilmAnnouncedRiver = true;
+      bannerText = "NOW APPROACHING: WILMINGTON RIVERWALK (Delaware)";
+      bannerTimer = 3.2;
+      window.SFX.coin();
+      addFloater(W / 2, 102, "RIVERWALK!", "#38bdf8");
     }
 
     executeJumpIfAllowed();
@@ -475,8 +501,9 @@
       ctx.restore();
     }
 
-    // Wide uncrowded parallax strips: Hersheypark = 10 attractions (1920px), Rehoboth = 9 storefronts (1480px), Downtown = 6 buildings (1280px)
-    const tileW = lm.id === "hershey" ? 1920 : lm.id === "rehoboth" ? 1480 : lm.id === "downtown" ? 1280 : 480;
+    // Wide uncrowded parallax strips across all expanded landmarks
+    const wilmBlend = lm.id === "wilmington" ? getWilmRiverBlend() : 0;
+    const tileW = lm.id === "downtown" ? 2480 : lm.id === "hershey" ? 1920 : lm.id === "rehoboth" ? 1480 : lm.id === "wilmington" ? (wilmBlend < 0.5 ? 840 : 1220) : 480;
     const off = -(scrollX * 0.22) % tileW;
     for (let x = off - tileW; x < W + tileW; x += tileW) {
       if (lm.id === "baker") {
@@ -689,6 +716,159 @@
         ctx.strokeStyle = "#18181b"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(x + 1218, groundY - 26); ctx.lineTo(x + 1264, groundY - 26); ctx.moveTo(x + 1222, groundY - 26); ctx.lineTo(x + 1222, groundY); ctx.moveTo(x + 1260, groundY - 26); ctx.lineTo(x + 1260, groundY); ctx.stroke();
 
+        // --- 7. BREWER'S ALLEY (warm brick courtyard, iconic arched black iron mesh sign w/ golden "Brewer's Alley", globe lamps, red umbrellas) ---
+        ctx.fillStyle = "#9e3b2e"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 1282, groundY - 142, 192, 142); ctx.strokeRect(x + 1282, groundY - 142, 192, 142);
+        // Alley courtyard recess + greenery
+        ctx.fillStyle = "#3b4238"; ctx.fillRect(x + 1318, groundY - 96, 120, 96);
+        ctx.fillStyle = "#86efac"; ctx.fillRect(x + 1326, groundY - 72, 104, 48); // distant mural glow
+        ctx.fillStyle = "#166534"; ctx.fillRect(x + 1300, groundY - 26, 28, 26); ctx.fillRect(x + 1428, groundY - 26, 28, 26);
+        // Red patio umbrellas
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath(); ctx.moveTo(x + 1322, groundY - 40); ctx.lineTo(x + 1344, groundY - 52); ctx.lineTo(x + 1366, groundY - 40); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x + 1396, groundY - 40); ctx.lineTo(x + 1418, groundY - 52); ctx.lineTo(x + 1440, groundY - 40); ctx.closePath(); ctx.fill();
+        // Iconic arched black wrought-iron sign reading golden "BREWER'S ALLEY"!
+        ctx.strokeStyle = "#18181b"; ctx.lineWidth = 18;
+        ctx.beginPath(); ctx.arc(x + 1378, groundY - 2, 106, Math.PI * 1.18, Math.PI * 1.82); ctx.stroke();
+        ctx.strokeStyle = "#52525b"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(x + 1378, groundY - 2, 114, Math.PI * 1.18, Math.PI * 1.82); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x + 1378, groundY - 2, 98, Math.PI * 1.18, Math.PI * 1.82); ctx.stroke();
+        ctx.fillStyle = "#eab308"; ctx.font = "900 10.5px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText("BREWER'S ALLEY", x + 1378, groundY - 104);
+        // White globe lampposts flanking archway
+        for (const lx of [1298, 1458]) {
+          ctx.fillStyle = "#18181b"; ctx.fillRect(x + lx - 2.5, groundY - 118, 5, 118);
+          ctx.fillStyle = "#fef9c3"; ctx.strokeStyle = "#18181b"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(x + lx, groundY - 122, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+
+        // --- 8. FREDERICK SOCIAL (sleek white facade, red brick piers, bright teal awnings, garage door & teal Adirondack chairs!) ---
+        ctx.fillStyle = "#f5f5f4"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 1490, groundY - 134, 194, 134); ctx.strokeRect(x + 1490, groundY - 134, 194, 134);
+        // Warm brick piers
+        ctx.fillStyle = "#c25e42";
+        for (const px of [1490, 1574, 1668]) ctx.fillRect(x + px, groundY - 102, 16, 102);
+        // Big storefront glass + rolled-up open garage door bay
+        ctx.fillStyle = "#334155"; ctx.fillRect(x + 1506, groundY - 76, 68, 76);
+        ctx.fillStyle = "#1e293b"; ctx.fillRect(x + 1590, groundY - 76, 78, 76);
+        ctx.fillStyle = "#e2e8f0"; ctx.fillRect(x + 1590, groundY - 76, 78, 14);
+        ctx.fillStyle = "#ccfbf1"; ctx.font = "800 8px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("FREDERICK", x + 1540, groundY - 51); ctx.fillText("SOCIAL", x + 1540, groundY - 40);
+        // Iconic bright teal/aqua awnings!
+        ctx.fillStyle = "#14b8a6"; ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 1.6;
+        ctx.fillRect(x + 1494, groundY - 102, 82, 26); ctx.strokeRect(x + 1494, groundY - 102, 82, 26);
+        ctx.fillRect(x + 1588, groundY - 102, 82, 26); ctx.strokeRect(x + 1588, groundY - 102, 82, 26);
+        // Black iron patio rail + teal Adirondack chairs!
+        ctx.strokeStyle = "#18181b"; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(x + 1586, groundY - 22); ctx.lineTo(x + 1672, groundY - 22); ctx.stroke();
+        for (let rx = 1590; rx <= 1668; rx += 13) { ctx.beginPath(); ctx.moveTo(x + rx, groundY - 22); ctx.lineTo(x + rx, groundY); ctx.stroke(); }
+        ctx.fillStyle = "#2dd4bf";
+        for (const cx of [1602, 1626, 1650]) {
+          ctx.fillRect(x + cx, groundY - 16, 13, 12); ctx.fillRect(x + cx - 2, groundY - 8, 17, 4);
+        }
+
+        // --- 9. THE RECORD EXCHANGE (brick base, teal/green retro rock banner w/ orange-yellow lettering, vinyl sleeves in glass!) ---
+        ctx.fillStyle = "#e7e5e4"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 1700, groundY - 122, 208, 122); ctx.strokeRect(x + 1700, groundY - 122, 208, 122);
+        // Low red brick base + dark glass windows
+        ctx.fillStyle = "#9e3b2e"; ctx.fillRect(x + 1702, groundY - 24, 204, 24);
+        ctx.fillStyle = "#1e293b"; ctx.fillRect(x + 1706, groundY - 78, 196, 54);
+        ctx.fillStyle = "#09090b"; ctx.fillRect(x + 1790, groundY - 78, 28, 78);
+        // Tilted vinyl album sleeves in display windows!
+        const albCols = ["#f472b6","#38bdf8","#facc15","#22c55e","#f97316","#a855f7"];
+        albCols.forEach((ac, i) => {
+          const ax = x + 1716 + (i < 3 ? i * 24 : (i - 3) * 24 + 114);
+          ctx.save(); ctx.translate(ax, groundY - 54); ctx.rotate(i % 2 === 0 ? -0.35 : 0.35);
+          ctx.fillStyle = ac; ctx.fillRect(-7, -7, 14, 14);
+          ctx.fillStyle = "#18181b"; ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+        // Iconic teal/green illustrated marquee banner!
+        const rxGrad = ctx.createLinearGradient(x + 1700, 0, x + 1908, 0);
+        rxGrad.addColorStop(0, "#10b981"); rxGrad.addColorStop(0.25, "#0d9488"); rxGrad.addColorStop(0.75, "#0f766e"); rxGrad.addColorStop(1, "#22c55e");
+        ctx.fillStyle = rxGrad; ctx.fillRect(x + 1702, groundY - 106, 204, 28);
+        ctx.strokeStyle = "#18181b"; ctx.lineWidth = 2; ctx.strokeRect(x + 1702, groundY - 106, 204, 28);
+        // Yellow spinning vinyl icons flanking lettering
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath(); ctx.arc(x + 1720, groundY - 92, 8, 0, Math.PI * 2); ctx.arc(x + 1888, groundY - 92, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.6;
+        ctx.font = "900 10.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+        ctx.strokeText("THE RECORD EXCHANGE", x + 1804, groundY - 88);
+        ctx.fillText("THE RECORD EXCHANGE", x + 1804, groundY - 88);
+
+        // --- 10. NORTH MARKET POP SHOP (iconic cobalt-blue painted brick, white sash windows, red door, bottle-cap sign!) ---
+        ctx.fillStyle = "#1d4ed8"; ctx.strokeStyle = "#1e3a8a"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 1924, groundY - 166, 170, 166); ctx.strokeRect(x + 1924, groundY - 166, 170, 166);
+        // White sash windows
+        ctx.fillStyle = "#e0f2fe"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5;
+        ctx.fillRect(x + 1978, groundY - 148, 28, 42); ctx.strokeRect(x + 1978, groundY - 148, 28, 42);
+        ctx.fillRect(x + 2036, groundY - 148, 28, 42); ctx.strokeRect(x + 2036, groundY - 148, 28, 42);
+        ctx.fillRect(x + 1978, groundY - 68, 28, 46); ctx.strokeRect(x + 1978, groundY - 68, 28, 46);
+        ctx.fillRect(x + 2036, groundY - 68, 28, 46); ctx.strokeRect(x + 2036, groundY - 68, 28, 46);
+        // Red entry door w/ white trim
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(x + 1936, groundY - 68, 30, 68);
+        ctx.fillStyle = "#dc2626"; ctx.fillRect(x + 1940, groundY - 60, 22, 60);
+        // Horizontal retro "NORTH Market POP SHOP" fascia sign
+        ctx.fillStyle = "#93c5fd"; ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 1974, groundY - 98, 108, 22); ctx.strokeRect(x + 1974, groundY - 98, 108, 22);
+        ctx.fillStyle = "#dc2626"; ctx.font = "italic 900 8.5px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText("NORTH Market", x + 2012, groundY - 84);
+        // Red/white bottle-cap icon on sign & hanging blade sign!
+        for (const [bx, by, r] of [[2064, -87, 10], [1951, -80, 12]]) {
+          ctx.fillStyle = "#dc2626"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(x + bx, groundY + by, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#ffffff"; ctx.font = "900 4.6px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("POP", x + bx, groundY + by - 1); ctx.fillText("SHOP", x + bx, groundY + by + 5);
+        }
+        // Bistro sidewalk table
+        ctx.fillStyle = "#18181b"; ctx.fillRect(x + 2012, groundY - 18, 22, 3); ctx.fillRect(x + 2022, groundY - 15, 2, 15);
+
+        // --- 11. COLONIAL JEWELERS (pale-gray neoclassical granite, fluted columns, sleek black "COLONIAL JEWELERS" awning!) ---
+        ctx.fillStyle = "#d6d3d1"; ctx.strokeStyle = "#57534e"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 2110, groundY - 166, 174, 166); ctx.strokeRect(x + 2110, groundY - 166, 174, 166);
+        // Fluted stone pilasters
+        ctx.fillStyle = "#e7e5e4";
+        for (const px of [2116, 2152, 2228, 2264]) { ctx.fillRect(x + px, groundY - 150, 14, 150); ctx.strokeRect(x + px, groundY - 150, 14, 150); }
+        // Upper dark windows
+        ctx.fillStyle = "#44403c";
+        ctx.fillRect(x + 2178, groundY - 144, 38, 42);
+        // Sleek black awning with crisp white serif "COLONIAL JEWELERS"
+        ctx.fillStyle = "#18181b"; ctx.fillRect(x + 2144, groundY - 94, 106, 28);
+        ctx.fillStyle = "#f8fafc"; ctx.font = "800 10.5px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText("COLONIAL", x + 2197, groundY - 81);
+        ctx.font = "700 6.5px 'DM Sans', sans-serif";
+        ctx.fillText("JEWELERS", x + 2197, groundY - 72);
+        // Bronze/glass entry doors + steps
+        ctx.fillStyle = "#78716c"; ctx.fillRect(x + 2168, groundY - 64, 58, 64);
+        ctx.fillStyle = "#fef3c7"; ctx.fillRect(x + 2178, groundY - 58, 38, 48);
+        ctx.fillStyle = "#a8a29e"; ctx.fillRect(x + 2156, groundY - 8, 82, 8);
+        // White globe sconce lamp
+        ctx.fillStyle = "#18181b"; ctx.fillRect(x + 2138, groundY - 82, 5, 16);
+        ctx.fillStyle = "#fef9c3"; ctx.beginPath(); ctx.arc(x + 2140.5, groundY - 86, 6, 0, Math.PI * 2); ctx.fill();
+
+        // --- 12. EKIBEN (bright-white painted brick corner rowhouse, jet-black storefront cornice & glass, round black "EKIBEN" blade sign!) ---
+        ctx.fillStyle = "#fafaf9"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 2300, groundY - 160, 168, 160); ctx.strokeRect(x + 2300, groundY - 160, 168, 160);
+        // Upper black-framed windows
+        ctx.fillStyle = "#18181b";
+        for (const wx of [2318, 2368, 2418]) ctx.fillRect(x + wx, groundY - 142, 24, 38);
+        // Glossy jet-black corner storefront trim + glass windows
+        ctx.fillStyle = "#09090b"; ctx.fillRect(x + 2304, groundY - 84, 160, 84);
+        ctx.fillStyle = "#1e293b"; ctx.fillRect(x + 2314, groundY - 70, 56, 56); ctx.fillRect(x + 2382, groundY - 70, 72, 56);
+        ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(x + 2320, groundY - 64, 14, 42); ctx.fillRect(x + 2390, groundY - 64, 18, 42);
+        // Tiny white interior counter hint
+        ctx.fillStyle = "#f1f5f9"; ctx.fillRect(x + 2386, groundY - 30, 54, 12);
+        // Iconic round black hanging "EKIBEN" blade sign!
+        ctx.fillStyle = "#18181b"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x + 2348, groundY - 98, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ffffff"; ctx.font = "900 7.2px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("EKIBEN", x + 2348, groundY - 95.5);
+        // Little street sign "E. 5th"
+        ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#18181b"; ctx.lineWidth = 1.4;
+        ctx.fillRect(x + 2302, groundY - 114, 28, 11); ctx.strokeRect(x + 2302, groundY - 114, 28, 11);
+        ctx.fillStyle = "#18181b"; ctx.font = "800 5.5px 'DM Sans', sans-serif";
+        ctx.fillText("E. 5th", x + 2316, groundY - 106);
+
       } else if (lm.id === "carroll") {
         ctx.fillStyle = "#9a3412"; ctx.fillRect(x + 18, groundY - 102, 74, 62);
         ctx.fillStyle = "#166534"; ctx.fillRect(x + 18, groundY - 114, 74, 14);
@@ -721,29 +901,191 @@
         }
 
       } else if (lm.id === "wilmington") {
-        ctx.fillStyle = "#7ea6c4"; ctx.fillRect(x, groundY - 52, tileW, 30);
-        ctx.fillStyle = "rgba(255,255,255,0.38)";
-        for (const wx of [40, 180, 330]) ctx.fillRect(x + wx, groundY - 40, 62, 2.5);
-        ctx.fillStyle = "#64748b"; ctx.fillRect(x + 216, groundY - 94, 48, 42);
-        ctx.fillStyle = "#475569"; ctx.fillRect(x + 276, groundY - 112, 64, 60);
-        ctx.fillStyle = "#94a3b8"; ctx.fillRect(x + 280, groundY - 106, 56, 46);
-        ctx.fillStyle = "#64748b";
-        ctx.beginPath(); ctx.moveTo(x + 356, groundY - 52); ctx.lineTo(x + 356, groundY - 122); ctx.lineTo(x + 382, groundY - 134); ctx.lineTo(x + 408, groundY - 122); ctx.lineTo(x + 408, groundY - 52); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "#bae6fd";
-        for (let wy = groundY - 114; wy < groundY - 62; wy += 12) ctx.fillRect(x + 362, wy, 40, 4);
-        ctx.fillStyle = "#4d7c0f"; ctx.beginPath(); ctx.arc(x + 56, groundY - 78, 48, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#65a30d"; ctx.beginPath(); ctx.arc(x + 98, groundY - 62, 38, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "rgba(14,165,233,0.18)"; ctx.fillRect(x, groundY - 26, tileW, 26);
-        ctx.strokeStyle = "#0891b2"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(x, groundY - 26); ctx.lineTo(x + tileW, groundY - 26); ctx.stroke();
-        ctx.lineWidth = 2;
-        for (let rx = 0; rx < tileW; rx += 38) { ctx.beginPath(); ctx.moveTo(x + rx, groundY - 26); ctx.lineTo(x + rx, groundY); ctx.stroke(); }
-        ctx.fillStyle = "#18181b"; ctx.fillRect(x + 158, groundY - 148, 6, 128);
-        ctx.fillStyle = "#1e3a8a"; ctx.fillRect(x + 140, groundY - 116, 16, 38);
-        ctx.fillStyle = "#fff"; ctx.font = "800 6px 'DM Sans', sans-serif";
-        ctx.save(); ctx.translate(x + 149, groundY - 96); ctx.rotate(-Math.PI / 2); ctx.textAlign = "center"; ctx.fillText("RIVERFRONT", 0, 2); ctx.restore();
-        ctx.fillStyle = "#fef9c3"; ctx.strokeStyle = "#18181b"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(x + 152, groundY - 148, 7, 0, Math.PI * 2); ctx.arc(x + 170, groundY - 148, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // TWO-PHASE WILMINGTON STAGE:
+        // Phase 1: University of Delaware (Memorial Hall & The Green + Delaware Blue Hens Field House)
+        // Phase 2: Wilmington Riverwalk (Hyatt Place + Iron Hill Brewery + Delaware Children's Museum + Mini Golf)
+
+        if (wilmBlend < 1) {
+          ctx.save();
+          ctx.globalAlpha = alpha * (1 - wilmBlend);
+
+          // Lush campus green lawn behind UD landmarks
+          ctx.fillStyle = "#4d7c0f"; ctx.fillRect(x, groundY - 26, tileW, 26);
+          ctx.fillStyle = "#65a30d";
+          for (let gx = 0; gx < tileW; gx += 48) ctx.fillRect(x + gx, groundY - 26, 24, 26);
+          // Warm diagonal red-brick walkway across The Green
+          ctx.fillStyle = "#b4533c";
+          ctx.fillRect(x, groundY - 10, tileW, 10);
+
+          // --- UD 1: MEMORIAL HALL & THE GREEN (24..418) ---
+          // Leafy shade trees framing Memorial Hall
+          ctx.fillStyle = "#166534";
+          ctx.beginPath(); ctx.arc(x + 56, groundY - 68, 38, 0, Math.PI * 2); ctx.arc(x + 92, groundY - 56, 26, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x + 358, groundY - 70, 36, 0, Math.PI * 2); ctx.arc(x + 394, groundY - 54, 24, 0, Math.PI * 2); ctx.fill();
+          // Georgian red-brick side wings
+          ctx.fillStyle = "#992f2b"; ctx.strokeStyle = "#450a0a"; ctx.lineWidth = 1.8;
+          ctx.fillRect(x + 86, groundY - 82, 272, 62); ctx.strokeRect(x + 86, groundY - 82, 272, 62);
+          ctx.fillStyle = "#e7e5e4";
+          for (const wx of [102, 134, 294, 326]) ctx.fillRect(x + wx, groundY - 66, 16, 28);
+          // Center red-brick pavilion + white cupola dome
+          ctx.fillStyle = "#a83632"; ctx.fillRect(x + 166, groundY - 114, 112, 94); ctx.strokeRect(x + 166, groundY - 114, 112, 94);
+          // White cupola tower!
+          ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.6;
+          ctx.fillRect(x + 204, groundY - 156, 36, 32); ctx.strokeRect(x + 204, groundY - 156, 36, 32);
+          ctx.fillStyle = "#64748b";
+          ctx.beginPath(); ctx.arc(x + 222, groundY - 156, 18, Math.PI, 0); ctx.closePath(); ctx.fill();
+          // Classical white triangular pediment + 4 tall white columns!
+          ctx.fillStyle = "#f8fafc";
+          ctx.beginPath(); ctx.moveTo(x + 160, groundY - 114); ctx.lineTo(x + 222, groundY - 134); ctx.lineTo(x + 284, groundY - 114); ctx.closePath(); ctx.fill(); ctx.stroke();
+          for (const cx of [174, 200, 232, 258]) ctx.fillRect(x + cx, groundY - 114, 10, 94);
+          ctx.fillStyle = "#1d4ed8"; ctx.font = "900 8px Georgia, serif"; ctx.textAlign = "center";
+          ctx.fillText("UNIVERSITY OF DELAWARE · MEMORIAL HALL", x + 222, groundY - 178);
+
+          // --- UD 2: DELAWARE BLUE HENS FIELD HOUSE (448..814) ---
+          // Red brick base + wide arched cream barrel roof
+          ctx.fillStyle = "#f5f0e1"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x + 458, groundY - 26);
+          ctx.lineTo(x + 458, groundY - 118);
+          ctx.quadraticCurveTo(x + 631, groundY - 184, x + 804, groundY - 118);
+          ctx.lineTo(x + 804, groundY - 26);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          // Brick base reading "FIELD HOUSE"
+          ctx.fillStyle = "#924034"; ctx.fillRect(x + 458, groundY - 56, 346, 30);
+          ctx.fillStyle = "#f8fafc"; ctx.font = "800 9px Georgia, serif"; ctx.textAlign = "center";
+          ctx.fillText("FIELD HOUSE", x + 631, groundY - 38);
+          // Blue & gold Blue Hen crest silhouette + "DELAWARE BLUE HENS" lettering!
+          ctx.fillStyle = "#1d4ed8"; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(x + 631, groundY - 124, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#facc15"; // beak & comb
+          ctx.beginPath(); ctx.moveTo(x + 644, groundY - 126); ctx.lineTo(x + 659, groundY - 120); ctx.lineTo(x + 644, groundY - 116); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 3.5;
+          ctx.font = "italic 900 18px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+          ctx.strokeText("DELAWARE", x + 631, groundY - 88);
+          ctx.fillStyle = "#facc15"; ctx.fillText("DELAWARE", x + 631, groundY - 88);
+          ctx.font = "italic 900 13px 'DM Sans', sans-serif";
+          ctx.strokeText("BLUE HENS", x + 631, groundY - 72);
+          ctx.fillText("BLUE HENS", x + 631, groundY - 72);
+          ctx.restore();
+        }
+
+        if (wilmBlend > 0) {
+          ctx.save();
+          ctx.globalAlpha = alpha * wilmBlend;
+
+          // Christina River strip behind the Riverwalk attractions
+          ctx.fillStyle = "#7ea6c4"; ctx.fillRect(x, groundY - 40, tileW, 20);
+          ctx.fillStyle = "rgba(255,255,255,0.42)";
+          for (const wx of [40, 260, 520, 820, 1080]) ctx.fillRect(x + wx, groundY - 32, 62, 2.5);
+
+          // --- RW 1: HYATT PLACE WILMINGTON RIVERFRONT (16..312) ---
+          // Dark charcoal brick Riverfront Events wing on left
+          ctx.fillStyle = "#52525b"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 2;
+          ctx.fillRect(x + 16, groundY - 86, 86, 86); ctx.strokeRect(x + 16, groundY - 86, 86, 86);
+          ctx.fillStyle = "#e2e8f0"; ctx.font = "italic 800 6.5px Georgia, serif"; ctx.textAlign = "center";
+          ctx.fillText("RIVERFRONT Events", x + 59, groundY - 72);
+          // Main white/light-gray hotel tower
+          ctx.fillStyle = "#e5e7eb"; ctx.fillRect(x + 92, groundY - 168, 214, 168); ctx.strokeRect(x + 92, groundY - 168, 214, 168);
+          // Soaring blue-green glass atrium rising above roofline!
+          ctx.fillStyle = "#38bdf8"; ctx.strokeStyle = "#0e7490"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x + 178, groundY - 188); ctx.lineTo(x + 236, groundY - 178); ctx.lineTo(x + 236, groundY - 26); ctx.lineTo(x + 178, groundY - 26); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1.2;
+          for (let wy = groundY - 168; wy < groundY - 32; wy += 20) { ctx.beginPath(); ctx.moveTo(x + 178, wy); ctx.lineTo(x + 236, wy); ctx.stroke(); }
+          // Room windows left & right
+          ctx.fillStyle = "#475569";
+          for (const wy of [groundY - 150, groundY - 122, groundY - 94]) {
+            for (const wx of [104, 130, 154, 250, 276]) ctx.fillRect(x + wx, wy, 16, 18);
+          }
+          // Angled white steel porte-cochere canopy
+          ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x + 130, groundY - 62); ctx.lineTo(x + 266, groundY - 72); ctx.lineTo(x + 266, groundY - 62); ctx.lineTo(x + 130, groundY - 52); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#3f3f46"; ctx.fillRect(x + 138, groundY - 52, 8, 52); ctx.fillRect(x + 252, groundY - 62, 8, 62);
+          ctx.fillStyle = "#1e293b"; ctx.font = "900 9px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("HYATT PLACE", x + 136, groundY - 155);
+
+          // --- RW 2: IRON HILL BREWERY & RESTAURANT (330..610) ---
+          ctx.fillStyle = "#c2b29b"; ctx.strokeStyle = "#44403c"; ctx.lineWidth = 2;
+          ctx.fillRect(x + 332, groundY - 118, 276, 118); ctx.strokeRect(x + 332, groundY - 118, 276, 118);
+          // Tall arched warehouse bays
+          ctx.strokeStyle = "#78716c"; ctx.lineWidth = 1.6;
+          for (let i = 0; i < 5; i++) {
+            const bx = x + 344 + i * 52;
+            ctx.beginPath(); ctx.moveTo(bx, groundY); ctx.lineTo(bx, groundY - 94); ctx.arc(bx + 20, groundY - 94, 20, Math.PI, 0); ctx.lineTo(bx + 40, groundY); ctx.stroke();
+            ctx.fillStyle = "#334155"; ctx.fillRect(bx + 4, groundY - 96, 32, 22);
+          }
+          // Subtle pale-blue projected "IRON HILL" letters across the brick!
+          ctx.fillStyle = "rgba(186, 230, 253, 0.52)";
+          ctx.font = "900 30px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("IRON HILL", x + 470, groundY - 38);
+          // Bold glowing red rooftop sign: "IRON HILL BREWERY"
+          ctx.fillStyle = "#18181b"; ctx.fillRect(x + 348, groundY - 142, 244, 24);
+          ctx.fillStyle = "#ef4444"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.2;
+          ctx.font = "900 16px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("IRON HILL BREWERY", x + 470, groundY - 124);
+
+          // --- RW 3: DELAWARE CHILDREN'S MUSEUM — DCM (630..920) ---
+          // Iconic dark clock/weathervane tower w/ red roof & golden rooster!
+          ctx.fillStyle = "#1e293b"; ctx.strokeStyle = "#09090b"; ctx.lineWidth = 2;
+          ctx.fillRect(x + 644, groundY - 156, 36, 156); ctx.strokeRect(x + 644, groundY - 156, 36, 156);
+          ctx.fillStyle = "#dc2626";
+          ctx.beginPath(); ctx.moveTo(x + 638, groundY - 156); ctx.lineTo(x + 662, groundY - 180); ctx.lineTo(x + 686, groundY - 156); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(x + 662, groundY - 186, 5, 0, Math.PI * 2); ctx.fill(); // golden weathervane rooster
+          // Bright corrugated yellow building!
+          ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#854d0e"; ctx.lineWidth = 2;
+          ctx.fillRect(x + 680, groundY - 118, 238, 118); ctx.strokeRect(x + 680, groundY - 118, 238, 118);
+          ctx.strokeStyle = "rgba(180,130,10,0.28)"; ctx.lineWidth = 1;
+          for (let lx = 690; lx < 914; lx += 8) { ctx.beginPath(); ctx.moveTo(x + lx, groundY - 116); ctx.lineTo(x + lx, groundY); ctx.stroke(); }
+          // Rainbow "D C M" lettering!
+          ctx.font = "900 38px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+          ctx.fillStyle = "#22c55e"; ctx.fillText("D", x + 762, groundY - 64);
+          ctx.fillStyle = "#ec4899"; ctx.fillText("C", x + 802, groundY - 64);
+          ctx.fillStyle = "#0ea5e9"; ctx.fillText("M", x + 848, groundY - 64);
+          ctx.fillStyle = "#0f172a"; ctx.font = "800 8px 'DM Sans', sans-serif";
+          ctx.fillText("Delaware Children's Museum", x + 804, groundY - 50);
+          // Red entrance canopy
+          ctx.fillStyle = "#ef4444"; ctx.fillRect(x + 632, groundY - 66, 60, 10);
+          ctx.fillStyle = "#1e293b";
+          for (const wx of [734, 772, 818, 864]) ctx.fillRect(x + wx, groundY - 38, 18, 24);
+
+          // --- RW 4: RIVERWALK MINI GOLF (940..1202) ---
+          // Blue & white riverfront backdrop building
+          ctx.fillStyle = "#f8fafc"; ctx.fillRect(x + 1044, groundY - 112, 134, 112);
+          ctx.fillStyle = "#1d4ed8"; ctx.fillRect(x + 948, groundY - 82, 116, 82);
+          ctx.fillStyle = "#a3e635"; ctx.fillRect(x + 942, groundY - 94, 48, 94);
+          // Emerald green putting turf + terracotta brick edging!
+          ctx.fillStyle = "#15803d"; ctx.strokeStyle = "#9a3412"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.ellipse(x + 1070, groundY - 22, 122, 22, 0, Math.PI, 0); ctx.lineTo(x + 1192, groundY); ctx.lineTo(x + 948, groundY); ctx.closePath(); ctx.fill(); ctx.stroke();
+          // Big rock & wooden rope-rail pond posts
+          ctx.fillStyle = "#94a3b8"; ctx.beginPath(); ctx.ellipse(x + 1054, groundY - 38, 24, 18, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#78583c";
+          for (const px of [968, 996, 1024]) ctx.fillRect(x + px, groundY - 46, 5, 22);
+          ctx.strokeStyle = "#fef3c7"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(x + 968, groundY - 38); ctx.lineTo(x + 1028, groundY - 38); ctx.stroke();
+          // Little white putting-green hole flagstick!
+          ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x + 1128, groundY - 16); ctx.lineTo(x + 1128, groundY - 58); ctx.stroke();
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath(); ctx.moveTo(x + 1128, groundY - 58); ctx.lineTo(x + 1152, groundY - 50); ctx.lineTo(x + 1128, groundY - 42); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#ffffff"; ctx.font = "900 8px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("MINI GOLF", x + 1070, groundY - 10);
+
+          // Iconic turquoise post-lit Riverwalk railing & RIVERFRONT lampposts!
+          ctx.fillStyle = "rgba(14,165,233,0.16)"; ctx.fillRect(x, groundY - 22, tileW, 22);
+          ctx.strokeStyle = "#0891b2"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(x, groundY - 22); ctx.lineTo(x + tileW, groundY - 22); ctx.stroke();
+          ctx.lineWidth = 2;
+          for (let rx = 0; rx < tileW; rx += 42) {
+            ctx.beginPath(); ctx.moveTo(x + rx, groundY - 22); ctx.lineTo(x + rx, groundY); ctx.stroke();
+            ctx.fillStyle = "#fef08a"; ctx.fillRect(x + rx - 2, groundY - 26, 4, 4);
+          }
+          for (const lx of [318, 620, 932]) {
+            ctx.fillStyle = "#18181b"; ctx.fillRect(x + lx - 2.5, groundY - 142, 5, 122);
+            ctx.fillStyle = "#1e3a8a"; ctx.fillRect(x + lx - 14, groundY - 110, 12, 32);
+            ctx.fillStyle = "#fef9c3"; ctx.beginPath(); ctx.arc(x + lx, groundY - 144, 6.5, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
 
       } else if (lm.id === "rehoboth") {
         // FULL 9-STORE Rehoboth Boardwalk lineup from ALL user reference photos:
@@ -1218,8 +1560,9 @@
     ctx.fillStyle = lm.ground;
     ctx.fillRect(0, groundY, W, gh);
 
-    if (lm.surface === "brick") {
-      // Carroll Creek terracotta brick promenade!
+    const effSurface = (lm.id === "wilmington" && getWilmRiverBlend() < 0.5) ? "brick" : lm.surface;
+    if (effSurface === "brick") {
+      // Carroll Creek & UD campus terracotta brick promenade!
       const bw = 36, bh = 16;
       const off = -(scrollX % bw);
       ctx.strokeStyle = "rgba(245, 222, 205, 0.55)"; ctx.lineWidth = 2;
@@ -1232,8 +1575,8 @@
           ctx.strokeRect(bx, y, bw, bh);
         }
       }
-      ctx.fillStyle = "#cbd5e1"; ctx.fillRect(0, groundY, W, 5);
-    } else if (lm.surface === "boardwalk") {
+      ctx.fillStyle = lm.id === "wilmington" ? "#65a30d" : "#cbd5e1"; ctx.fillRect(0, groundY, W, 5);
+    } else if (effSurface === "boardwalk") {
       // Wilmington & Rehoboth wooden plank boardwalk!
       const pw = 24;
       const off = -(scrollX % pw);
@@ -1490,6 +1833,17 @@
       scrollX = scrollOffsetPx / 0.22; // exact pixel offset into parallax strip
       obstacles = []; spawnObstacle();
       if (obstacles[0]) obstacles[0].x = Math.round(W * 0.72);
+      bannerTimer = 0;
+      updateHUD();
+      render();
+    },
+    previewWilmington(part = "ud", scrollOffsetPx = 0) {
+      jumpToLandmark(3);
+      stageProgress = 3 * STAGE_SPAN + (part === "riverwalk" ? 110 : 12);
+      transitionAlpha = 1;
+      scrollX = scrollOffsetPx / 0.22;
+      obstacles = []; spawnObstacle();
+      if (obstacles[0]) obstacles[0].x = Math.round(W * 0.78);
       bannerTimer = 0;
       updateHUD();
       render();

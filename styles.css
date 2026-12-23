@@ -3425,4 +3425,231 @@ button.hop-stop:focus-visible {
   }
 }
 
+/* =====================================================================
+   V12: Authentic 90s Neon Flicker, Quick Zap-Out & Snap Back On
+   ===================================================================== */
+
+@keyframes neonScriptZap {
+  0%, 19%, 22.2%, 53%, 55.5%, 69.5%, 73.2%, 100% {
+    opacity: 1;
+    color: #ff2638;
+    text-shadow:
+      0 0 6px rgba(255, 36, 56, 0.95),
+      0 0 16px rgba(255, 20, 40, 0.85),
+      0 0 28px rgba(220, 20, 40, 0.62),
+      0 2px 0 #6b0812;
+  }
+  /* Subtle transformer stutter */
+  20%, 21.4% {
+    opacity: 0.58;
+    color: #b51524;
+    text-shadow:
+      0 0 3px rgba(255, 36, 56, 0.35),
+      0 2px 0 #3a040a;
+  }
+  /* Quick single blink */
+  54% {
+    opacity: 0.32;
+    color: #6b0c16;
+    text-shadow: 0 2px 0 #260307;
+  }
+  /* Main dramatic zap-out -> spark -> snap back on! */
+  70.2%, 71.1% {
+    opacity: 0.16;
+    color: #46080f;
+    text-shadow: 0 2px 0 #1b0305;
+  }
+  71.5% {
+    opacity: 0.92;
+    color: #ff4555;
+    text-shadow:
+      0 0 10px rgba(255, 65, 80, 1),
+      0 0 24px rgba(255, 20, 40, 0.92);
+  }
+  72.1% {
+    opacity: 0.24;
+    color: #5c0912;
+    text-shadow: 0 2px 0 #1b0305;
+  }
+}
+
+@keyframes neonSwooshZap {
+  0%, 19.5%, 22%, 69.2%, 73.6%, 100% {
+    opacity: 1;
+    filter:
+      drop-shadow(0 0 5px rgba(255, 36, 56, 0.95))
+      drop-shadow(0 0 10px rgba(255, 20, 40, 0.75));
+  }
+  20.6% {
+    opacity: 0.45;
+    filter: drop-shadow(0 0 1px rgba(255, 36, 56, 0.3));
+  }
+  70.4%, 71.4% {
+    opacity: 0.12;
+    filter: none;
+  }
+  72.3% {
+    opacity: 0.85;
+    filter: drop-shadow(0 0 9px rgba(255, 45, 60, 1));
+  }
+}
+
+@keyframes lightboxHum {
+  0%, 42%, 44.5%, 70%, 73.4%, 93%, 95.5%, 100% {
+    opacity: 1;
+    text-shadow:
+      0 0 6px rgba(255, 255, 255, 0.72),
+      0 0 16px rgba(226, 232, 240, 0.42),
+      0 2px 0 #1e293b;
+  }
+  43.2% {
+    opacity: 0.72;
+    text-shadow: 0 0 2px rgba(255, 255, 255, 0.28), 0 2px 0 #1e293b;
+  }
+  /* Brief sympathetic dip during the main neon zap */
+  70.8% {
+    opacity: 0.56;
+    text-shadow: 0 0 2px rgba(255, 255, 255, 0.2), 0 2px 0 #1e293b;
+  }
+  94.2% {
+    opacity: 0.8;
+    text-shadow: 0 0 4px rgba(255, 255, 255, 0.4), 0 2px 0 #1e293b;
+  }
+}
+
+.marquee-script {
+  animation: neonScriptZap 7.4s linear infinite;
+}
+
+.marquee-swoosh {
+  animation: neonSwooshZap 7.4s linear infinite;
+}
+
+.marquee-block {
+  animation: lightboxHum 9.2s linear infinite;
+}
+
+.brand-chip.brand-marquee .brand-sub {
+  animation: neonScriptZap 8.6s linear infinite -2.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-script,
+  .marquee-swoosh,
+  .marquee-block,
+  .brand-chip.brand-marquee .brand-sub {
+    animation: none;
+  }
+}
+
+/* ---------- SAVE TO PHONE HOME SCREEN SHORTCUT CARD ---------- */
+.shortcut-card {
+  background: var(--bg-paper);
+  border: var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  padding: 18px 20px;
+}
+
+.shortcut-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.shortcut-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  border: 2.5px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.shortcut-box {
+  background: var(--surface);
+  border: var(--border-sm);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.shortcut-os {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.os-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.os-ios {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.os-android {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.shortcut-os small {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.shortcut-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.84rem;
+  line-height: 1.38;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.kbd-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  padding: 0 5px;
+  border: 1.5px solid var(--ink);
+  border-radius: 5px;
+  background: var(--gold-soft);
+  font-size: 0.76rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+@media (max-width: 680px) {
+  .shortcut-card {
+    padding: 14px;
+  }
+  .shortcut-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+
 
