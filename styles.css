@@ -395,26 +395,28 @@ button,
   display: block;
 }
 
-.sticker-link:hover {
-  z-index: 6;
-  box-shadow: 0 0 0 3px var(--gold), 4px 4px 0 var(--ink);
+.sticker-app {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 18px;
 }
 
-.sticker-link-tag {
-  position: absolute;
-  bottom: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--gold);
-  font-family: var(--font-display);
-  font-size: 0.44rem;
-  letter-spacing: 0.05em;
-  line-height: 1.25;
-  white-space: nowrap;
-  pointer-events: none;
+.sticker-app svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sticker-app.app-threads { background: #101010; }
+.sticker-app.app-instagram { background: #d62976; }
+.sticker-app.app-facebook { background: #1877f2; }
+.sticker-app.app-google { background: #ffffff; }
+
+.sticker-app:hover {
+  z-index: 6;
+  box-shadow: 0 0 0 3px var(--gold), 4px 4px 0 var(--ink);
 }
 
 .sticker-tl {

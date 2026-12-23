@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,500&family=Yellowtail&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="styles.css?v=15" />
 </head>
 <body>
   <div class="app-shell">
@@ -114,22 +114,48 @@
           <div class="hero-portrait-frame">
             <img src="assets/scenes/steve-hero.webp" alt="Comic portrait of Steve looking shocked in a patterned cap" class="hero-portrait" />
           </div>
-          <a class="sticker-float sticker-link sticker-tl" href="https://www.threads.com/@baltimoresun/post/Da--qKFmm08" target="_blank" rel="noopener noreferrer" title="Shared link: Downtown Bear Watch (Threads)" aria-label="Shared link: Downtown Bear Watch">
-            <img src="assets/links/bear.webp" alt="Downtown Bear Watch link" />
-            <span class="sticker-link-tag">LINK</span>
-          </a>
-          <a class="sticker-float sticker-link sticker-tr" href="https://www.instagram.com/reel/DawBnYpAkrf/" target="_blank" rel="noopener noreferrer" title="Shared link: Rehoboth Beach Special (Instagram)" aria-label="Shared link: Rehoboth Beach Special">
-            <img src="assets/links/rehoboth.webp" alt="Rehoboth Beach link" />
-            <span class="sticker-link-tag">REEL</span>
-          </a>
-          <a class="sticker-float sticker-link sticker-bl" href="https://www.threads.com/share/BAetxe0laf" target="_blank" rel="noopener noreferrer" title="Shared link: Switch 2 Gift Card Deal (Threads)" aria-label="Shared link: Switch 2 Gift Card Deal">
-            <img src="assets/links-front/switch2.svg" alt="Switch 2 deal link" />
-            <span class="sticker-link-tag">DEAL</span>
-          </a>
-          <a class="sticker-float sticker-link sticker-br" href="https://www.threads.com/share/BAE9U2bu_M" target="_blank" rel="noopener noreferrer" title="Shared link: Cat Dad (Threads)" aria-label="Shared link: Cat Dad">
-            <img src="assets/links-front/catdad.svg" alt="Cat Dad link" />
-            <span class="sticker-link-tag">LINK</span>
-          </a>
+          <!-- Threads Logo -->
+          <div class="sticker-float sticker-app app-threads sticker-tl" title="Threads · 100 links shared" aria-label="Threads">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <rect width="64" height="64" fill="#101010" />
+              <path fill="#ffffff" d="M38.9 29.7c-.2-.1-.4-.2-.7-.3-.4-7.4-4.4-11.6-11.2-11.7h-.1c-4 0-7.4 1.7-9.5 4.9l3.7 2.6c1.5-2.3 3.9-2.8 5.7-2.8h.1c2.2 0 3.9.7 5 1.9.8.9 1.4 2.2 1.6 3.8-2-.3-4.1-.4-6.3-.3-6.4.4-10.5 4.1-10.2 9.2.1 2.6 1.4 4.9 3.6 6.4 1.9 1.3 4.3 1.9 6.8 1.8 3.3-.2 5.9-1.5 7.7-3.7 1.4-1.7 2.2-3.9 2.6-6.7 1.6.9 2.7 2.2 3.3 3.7 1.1 2.5 1.2 6.6-2.3 10.1-3 3-6.6 4.3-12 4.3-6-.1-10.6-2-13.6-5.7-2.8-3.5-4.3-8.6-4.3-15.1s1.5-11.6 4.3-15.1c3-3.7 7.6-5.6 13.6-5.7 6.1.1 10.7 2 13.8 5.7 1.5 1.8 2.7 4.1 3.5 6.8l4.4-1.2c-1-3.3-2.5-6.2-4.4-8.5C40.5 10.3 34.7 8 27.4 7.9h-.1c-7.3.1-13 2.5-17 7.3C6.8 19.6 5 25.8 5 33.4s1.8 13.8 5.3 18.2c4 4.8 9.7 7.2 17 7.3h.1c6.6 0 11.3-1.8 15.1-5.6 5.1-5.1 4.9-11.4 3.2-15.3-1.2-2.8-3.5-5.1-6.8-6.6v-1.7zm-11.4 11c-2.8.2-5.7-1.1-5.9-3.8-.1-2 1.4-4.2 6-4.5h1.5c1.5 0 2.9.2 4.2.5-.5 5.9-3.3 7.7-5.8 7.8z" />
+            </svg>
+          </div>
+          <!-- Instagram Logo -->
+          <div class="sticker-float sticker-app app-instagram sticker-tr" title="Instagram · 94 links shared" aria-label="Instagram">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <defs>
+                <radialGradient id="igHeroGrad" cx="28%" cy="106%" r="125%">
+                  <stop offset="0%" stop-color="#feda75" />
+                  <stop offset="22%" stop-color="#fa7e1e" />
+                  <stop offset="50%" stop-color="#d62976" />
+                  <stop offset="78%" stop-color="#962fbf" />
+                  <stop offset="100%" stop-color="#4f5bd5" />
+                </radialGradient>
+              </defs>
+              <rect width="64" height="64" fill="url(#igHeroGrad)" />
+              <rect x="13" y="13" width="38" height="38" rx="11" fill="none" stroke="#ffffff" stroke-width="4.4" />
+              <circle cx="32" cy="32" r="9.2" fill="none" stroke="#ffffff" stroke-width="4.4" />
+              <circle cx="43.5" cy="20.5" r="2.9" fill="#ffffff" />
+            </svg>
+          </div>
+          <!-- Facebook Logo -->
+          <div class="sticker-float sticker-app app-facebook sticker-bl" title="Facebook · 22 links shared" aria-label="Facebook">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <rect width="64" height="64" fill="#1877f2" />
+              <path fill="#ffffff" d="M36.8 64V39.2h8.3l1.3-9.7h-9.6v-6.2c0-2.8.8-4.7 4.8-4.7h5.1V9.9c-.9-.1-4-.4-7.5-.4-7.4 0-12.5 4.5-12.5 12.8v7.2h-8.4v9.7h8.4V64h10.1z" />
+            </svg>
+          </div>
+          <!-- Google Logo -->
+          <div class="sticker-float sticker-app app-google sticker-br" title="Google · 12 links shared" aria-label="Google">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <rect width="64" height="64" fill="#ffffff" />
+              <path fill="#4285F4" d="M51.6 32.6c0-1.4-.1-2.8-.4-4.1H32v7.8h11c-.5 2.5-1.9 4.7-4.1 6.1v5.1h6.6c3.9-3.6 6.1-8.8 6.1-14.9z" />
+              <path fill="#34A853" d="M32 52.6c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.2 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4h-6.8v5.3C17.2 48.2 24.1 52.6 32 52.6z" />
+              <path fill="#FBBC05" d="M20.6 36.2c-.4-1.2-.6-2.5-.6-3.9s.2-2.7.6-3.9v-5.3h-6.8C12.4 25.9 11.6 29 11.6 32.3s.8 6.4 2.2 9.2l6.8-5.3z" />
+              <path fill="#EA4335" d="M32 20c3 0 5.7 1 7.8 3.1l5.8-5.8C42.1 14 37.5 12 32 12c-7.9 0-14.8 4.5-18.2 11.1l6.8 5.3C22.2 23.6 26.7 20 32 20z" />
+            </svg>
+          </div>
         </div>
       </section>
 
