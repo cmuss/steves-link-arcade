@@ -936,17 +936,19 @@
 
     // Waste (clean fanned cards with NO colliding bottom corners on covered cards!)
     wasteEl.innerHTML = "";
+    const wasteSelected = Boolean(selected && selected.zone === "waste");
+    wasteEl.classList.toggle("has-selection", wasteSelected);
     const showN = Math.min(drawCount === 3 ? 3 : 1, waste.length);
     const slice = waste.slice(waste.length - showN);
     slice.forEach((c, i) => {
       const realIdx = waste.length - showN + i;
       const isTop = realIdx === waste.length - 1;
-      const sel = isTop && selected && selected.zone === "waste";
+      const sel = isTop && wasteSelected;
       const hnt = isTop && hintTarget && hintTarget.zone === "waste";
       const ply = isTop && playableKeys.has("waste");
       const node = buildCardNode(c, "waste", -1, realIdx, sel, hnt, ply, !isTop);
       node.style.left = `${i * fanPx}px`;
-      node.style.zIndex = String(i + 1);
+      node.style.zIndex = sel ? "30" : String(i + 1);
       wasteEl.appendChild(node);
     });
 
@@ -1095,6 +1097,22 @@
       tab[0].push(ace);
       selected = null;
       handleCardTap({ zone: "tab", col: 0, idx: tab[0].length - 1 });
+    },
+    previewWasteSelectedForTest() {
+      // Ensure 3 cards in waste with an Ace of Spades on top so we see elevation + dimmed behind + glowing top slot!
+      found[3] = [];
+      const makeCard = (s, sym, col, r, lbl) => ({ suit: s, sym, color: col, rank: r, label: lbl, up: true, id: `${s}${r}` });
+      const cards = [
+        makeCard("C", "♣", "black", 7, "7"),
+        makeCard("D", "♦", "red", 9, "9"),
+        makeCard("S", "♠", "black", 1, "A"),
+      ];
+      const ids = new Set(cards.map((x) => x.id));
+      for (let c = 0; c < 7; c++) tab[c] = tab[c].filter((x) => !ids.has(x.id));
+      stock = stock.filter((x) => !ids.has(x.id));
+      waste = waste.filter((x) => !ids.has(x.id)).concat(cards);
+      selected = null;
+      handleCardTap({ zone: "waste" });
     },
     triggerHintForTest() {
       triggerHint();
