@@ -110,14 +110,6 @@
     card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
   });
 
-  // Rotating real 2026 ticker
-  const tickerEl = document.getElementById("ticker-text");
-  let tickerIdx = 0;
-  setInterval(() => {
-    tickerIdx = (tickerIdx + 1) % window.STEVE_DATA.tickerMessages.length;
-    tickerEl.textContent = window.STEVE_DATA.tickerMessages[tickerIdx];
-  }, 4200);
-
   window.ArcadeApp = {
     getBest(game) { return state.bests[game] || 0; },
     recordBest(game, score) {
