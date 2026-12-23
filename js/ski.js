@@ -37,7 +37,8 @@
   let speedY = 195, scrollY = 0, shakeTime = 0;
   let stridePhase = 0, dustTimer = 0, quoteTimer = 2.8;
   let coachBubble = "", coachBubbleTimer = 0;
-  let turboEnergy = 1.0, turboActive = 0, stumbleTimer = 0;
+  let turboEnergy = 1.0, turboActive = 0, stumbleTimer = 0, mudTimer = 0;
+  let xcCycle = 0;
   let lastZone = "";
   let bannerText = "", bannerTimer = 0;
 
@@ -78,8 +79,9 @@
   const coach = { x: 320, vx: 0, targetX: null, angle: 0 };
   const monster = { active: false, x: 320, y: -120, gap: 235, anim: 0, alertTimer: 0 };
 
-  let obstacles = [], runners = [], prints = [], particles = [], floaters = [];
-  let spawnObsTimer = 0.85, spawnRunTimer = 1.1;
+  let obstacles = [], runners = [], powerups = [], prints = [], particles = [], floaters = [];
+  let spawnObsTimer = 0.85, spawnRunTimer = 1.1, spawnPowerupTimer = 4.2;
+  let dewBarToggle = 0;
   const keys = { left: false, right: false };
 
   const coachImg = new Image(); coachImg.src = "assets/sprites-full/coach.webp";
@@ -177,8 +179,51 @@
         obstacles.push({ kind: "hurdle", x, y: H + (waterPit ? 82 : 52), r: 24, w: 56, waterPit });
       }
     } else {
-      obstacles.push({ kind: "pine", x, y: H + 68, r: 20, scale: 0.95 + Math.random() * 0.2 });
+      // Wooded XC Trail: pine trees + all 7 requested XC hazards (NO fallen log!)
+      xcCycle += 1;
+      const dw = Math.min(W - 56, W * 0.74);
+      const dx = (W - dw) / 2;
+      const trailX = dx + 38 + Math.random() * Math.max(40, dw - 76);
+      const slot = xcCycle % 12;
+      if (slot === 2) {
+        obstacles.push({ kind: "mud", x: trailX, y: H + 56, rx: 46, ry: 26, r: 34, splashed: false });
+      } else if (slot === 4) {
+        obstacles.push({ kind: "roots", x: trailX, y: H + 48, w: 72, r: 28 });
+      } else if (slot === 6) {
+        obstacles.push({ kind: "hay", x: trailX, y: H + 52, w: 58, r: 26 });
+      } else if (slot === 7) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const ropeW = Math.min(115, dw * 0.34);
+        const fx = side === -1 ? dx + ropeW * 0.5 : dx + dw - ropeW * 0.5;
+        obstacles.push({ kind: "flags", x: fx, y: H + 50, w: ropeW, side, r: ropeW * 0.45 });
+      } else if (slot === 9) {
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const variant = Math.random() < 0.55 ? "deer" : "squirrel";
+        const startX = dir === 1 ? -34 : W + 34;
+        obstacles.push({
+          kind: "critter", variant, x: startX, y: Math.round(H * (0.64 + Math.random() * 0.16)),
+          dir, vx: (variant === "squirrel" ? 165 : 130) * dir, phase: 0, r: variant === "deer" ? 22 : 16,
+        });
+      } else if (slot === 10) {
+        const bridgeW = Math.min(108, dw * 0.38);
+        const bx = dx + bridgeW * 0.55 + Math.random() * Math.max(20, dw - bridgeW * 1.1);
+        obstacles.push({ kind: "bridge", x: bx, y: H + 68, w: bridgeW, h: 58, crossed: false, splashed: false });
+      } else if (slot === 11) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const wx = side === -1 ? dx + 36 : dx + dw - 36;
+        obstacles.push({ kind: "water", x: wx, y: H + 54, side, r: 28 });
+      } else {
+        obstacles.push({ kind: "pine", x, y: H + 68, r: 20, scale: 0.95 + Math.random() * 0.2 });
+      }
     }
+  }
+
+  function spawnPowerup() {
+    const pad = 54;
+    const x = pad + Math.random() * Math.max(40, W - pad * 2);
+    dewBarToggle = (dewBarToggle + 1) % 2;
+    const kind = dewBarToggle === 0 ? "dew" : "powerbar";
+    powerups.push({ kind, x, y: H + 48, phase: Math.random() * 6 });
   }
 
   function spawnRunner() {
@@ -201,13 +246,13 @@
     distM = 0; cheers = 0; elapsed = 0;
     speedY = 195; scrollY = 0; shakeTime = 0; stridePhase = 0; dustTimer = 0;
     quoteTimer = 2.6; coachBubble = ""; coachBubbleTimer = 0;
-    turboEnergy = 1.0; turboActive = 0; stumbleTimer = 0;
+    turboEnergy = 1.0; turboActive = 0; stumbleTimer = 0; mudTimer = 0;
     caughtFreeze = 0; caughtDone = false;
-    lastRunnerVariant = -1; steepleCounter = 0;
+    lastRunnerVariant = -1; steepleCounter = 0; xcCycle = 0; dewBarToggle = 0;
     coach.x = W / 2; coach.vx = 0; coach.targetX = null; coach.angle = 0;
     monster.active = false; monster.x = W / 2; monster.y = -120; monster.gap = 235; monster.anim = 0; monster.alertTimer = 0;
-    obstacles = []; runners = []; prints = []; particles = []; floaters = [];
-    spawnObsTimer = 0.85; spawnRunTimer = 0.95;
+    obstacles = []; runners = []; powerups = []; prints = []; particles = []; floaters = [];
+    spawnObsTimer = 0.85; spawnRunTimer = 0.95; spawnPowerupTimer = 3.8;
     lastZone = "field";
     bannerText = "START: HIGH SCHOOL ATHLETIC FIELD";
     bannerTimer = 2.4;
@@ -251,6 +296,7 @@
     if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
     if (coachBubbleTimer > 0) coachBubbleTimer = Math.max(0, coachBubbleTimer - dt);
     if (stumbleTimer > 0) stumbleTimer = Math.max(0, stumbleTimer - dt);
+    if (mudTimer > 0) mudTimer = Math.max(0, mudTimer - dt);
     if (turboActive > 0) turboActive = Math.max(0, turboActive - dt);
     else turboEnergy = Math.min(1, turboEnergy + dt * 0.18);
 
@@ -264,13 +310,14 @@
     const baseTarget = 195 + Math.min(125, distM * 0.062);
     let curSpeed = baseTarget;
     if (stumbleTimer > 0) curSpeed *= 0.45;
+    else if (mudTimer > 0) curSpeed *= 0.56;
     else if (turboActive > 0) curSpeed *= 1.55;
     speedY += (curSpeed - speedY) * Math.min(1, dt * 7);
 
     const dy = speedY * dt;
     scrollY += dy;
     distM += dy * 0.195;
-    stridePhase += dt * (stumbleTimer > 0 ? 3.5 : turboActive > 0 ? 15 : 10);
+    stridePhase += dt * (stumbleTimer > 0 ? 3.5 : mudTimer > 0 ? 6.5 : turboActive > 0 ? 15 : 10);
 
     dustTimer -= dt;
     if (dustTimer <= 0 && stumbleTimer <= 0) {
@@ -323,6 +370,11 @@
       spawnRunner();
       spawnRunTimer = 1.9 + Math.random() * 1.4;
     }
+    spawnPowerupTimer -= dt;
+    if (spawnPowerupTimer <= 0) {
+      spawnPowerup();
+      spawnPowerupTimer = 5.4 + Math.random() * 2.4;
+    }
 
     if (!monster.active && distM >= SURPRISE_TRIGGER_M) {
       monster.active = true;
@@ -370,6 +422,35 @@
       }
     }
 
+    // Mountain Dew can & PowerBar energy power-up pickups!
+    for (let i = powerups.length - 1; i >= 0; i--) {
+      const pu = powerups[i];
+      pu.y -= dy;
+      pu.phase += dt * 4.5;
+      if (pu.y < -80) { powerups.splice(i, 1); continue; }
+      if (Math.hypot(pu.x - coach.x, pu.y - (cy + 10)) < 44) {
+        window.SFX.gold();
+        if (pu.kind === "dew") {
+          turboEnergy = Math.min(1, turboEnergy + 0.45);
+          turboActive = Math.max(turboActive, 1.35);
+          mudTimer = 0;
+          burst(pu.x, pu.y, "#84cc16", 12);
+          burst(pu.x, pu.y, "#fef08a", 6);
+          addFloater(coach.x, cy - 46, "DEW BOOST!", "#84cc16");
+          shoutCoaching("DO THE DEW!! SPEED BOOST!");
+        } else {
+          turboEnergy = 1.0;
+          mudTimer = 0;
+          stumbleTimer = 0;
+          burst(pu.x, pu.y, "#ffc629", 12);
+          burst(pu.x, pu.y, "#dc2626", 6);
+          addFloater(coach.x, cy - 46, "POWERBAR! 100%", "#ffc629");
+          shoutCoaching("PEANUT BUTTER POWER — FULL TANK!");
+        }
+        powerups.splice(i, 1);
+      }
+    }
+
     for (let i = obstacles.length - 1; i >= 0; i--) {
       const o = obstacles[i];
       o.y -= dy;
@@ -380,8 +461,46 @@
           burst(o.x, o.y + 4, "#d97706", 6);
           burst(o.x, o.y + 4, "#fef3c7", 4);
         }
+      } else if (o.kind === "critter") {
+        o.phase += dt * 11;
+        o.x += o.vx * dt;
+        if (o.x < -70 || o.x > W + 70) { obstacles.splice(i, 1); continue; }
       }
       if (o.y < -120) { obstacles.splice(i, 1); continue; }
+
+      // Mud puddle slowdown (non-stumble!)
+      if (o.kind === "mud") {
+        if (!o.splashed && Math.abs(o.x - coach.x) < o.rx - 4 && Math.abs(o.y - (cy + 20)) < o.ry) {
+          o.splashed = true;
+          mudTimer = 0.55;
+          window.SFX.hit();
+          burst(coach.x, cy + 28, "#785a3c", 8);
+          burst(coach.x, cy + 28, "#38bdf8", 5);
+          addFloater(coach.x, cy - 40, "SPLOSH!", "#38bdf8");
+        }
+        continue;
+      }
+
+      // Stepping-stone creek w/ wooden footbridge (stay on bridge = clean pass, off bridge = creek splash slowdown!)
+      if (o.kind === "bridge") {
+        if (Math.abs(o.y - (cy + 18)) < o.h * 0.42) {
+          const onBridge = Math.abs(coach.x - o.x) <= o.w * 0.5 + 8;
+          if (onBridge && !o.crossed) {
+            o.crossed = true;
+            window.SFX.coin();
+            addFloater(coach.x, cy - 40, "CLEAN CROSS!", "#22c55e");
+          } else if (!onBridge && !o.splashed) {
+            o.splashed = true;
+            mudTimer = 0.55;
+            window.SFX.hit();
+            burst(coach.x, cy + 28, "#38bdf8", 12);
+            burst(coach.x, cy + 28, "#e0f2fe", 6);
+            addFloater(coach.x, cy - 40, "SPLASH!", "#0ea5e9");
+          }
+        }
+        continue;
+      }
+
       if (stumbleTimer <= 0) {
         if (o.kind === "javelin") {
           // Only hazardous once it is descending near the landing spot or planted in the track!
@@ -396,9 +515,14 @@
           }
           continue;
         }
-        const hitW = o.kind === "hurdle" ? (o.waterPit ? 32 : 28) : o.r + 12;
+        const hitW = o.kind === "hurdle" ? (o.waterPit ? 32 : 28)
+          : o.kind === "flags" ? o.w * 0.48
+          : o.kind === "roots" ? 32
+          : o.kind === "hay" ? 30
+          : o.kind === "water" ? 28
+          : o.r + 12;
         const hitPit = o.waterPit && Math.abs(o.x - coach.x) < 34 && (cy + 16) > o.y + 10 && (cy + 16) < o.y + 56;
-        const hitMain = Math.abs(o.x - coach.x) < hitW && Math.abs(o.y - (cy + 16)) < 18;
+        const hitMain = Math.abs(o.x - coach.x) < hitW && Math.abs(o.y - (cy + 16)) < (o.kind === "flags" ? 14 : 18);
         if (hitMain || hitPit) {
           stumbleTimer = 0.65;
           shakeTime = 0.2;
@@ -407,6 +531,22 @@
           if (hitPit && !hitMain) {
             burst(coach.x, cy + 20, "#38bdf8", 12);
             burst(coach.x, cy + 20, "#e0f2fe", 6);
+            addFloater(coach.x, cy - 42, "SPLASH!", "#0ea5e9");
+          } else if (o.kind === "roots") {
+            burst(o.x, o.y, "#78350f", 10);
+            addFloater(coach.x, cy - 42, "TRIP!", "#f59e0b");
+          } else if (o.kind === "hay") {
+            burst(o.x, o.y, "#eab308", 12);
+            addFloater(coach.x, cy - 42, "HAY BALE!", "#eab308");
+          } else if (o.kind === "flags") {
+            burst(o.x, o.y, "#ef4444", 10);
+            addFloater(coach.x, cy - 42, "OFF COURSE!", "#ef4444");
+          } else if (o.kind === "critter") {
+            burst(o.x, o.y, "#d97706", 10);
+            addFloater(coach.x, cy - 42, "WHOA!", "#f97316");
+          } else if (o.kind === "water") {
+            burst(o.x, o.y, "#38bdf8", 12);
+            burst(o.x, o.y, "#ffffff", 6);
             addFloater(coach.x, cy - 42, "SPLASH!", "#0ea5e9");
           } else {
             burst(o.x, o.y, o.kind === "pine" ? "#166534" : "#ff5c35", 10);
@@ -565,7 +705,265 @@
     }
   }
 
+  function drawPowerup(pu, nowSec) {
+    const bob = Math.sin(pu.phase || nowSec * 4) * 3.5;
+    ctx.save();
+    ctx.translate(pu.x, pu.y + bob);
+    // Glowing collectible halo (clearly gold/lime so it's unmistakable from red hazards!)
+    const pulse = 1 + Math.sin(nowSec * 8 + pu.x * 0.05) * 0.07;
+    ctx.save();
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = pu.kind === "dew" ? "rgba(132, 204, 22, 0.28)" : "rgba(255, 198, 41, 0.30)";
+    ctx.strokeStyle = pu.kind === "dew" ? "#65a30d" : "#eab308";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.arc(0, 0, 29, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    if (pu.kind === "dew") {
+      // Classic Mountain Dew can (green/white/yellow diagonal rays, pine base, red DEW & green MOUNTAIN!)
+      ctx.save();
+      ctx.fillStyle = "#16a34a"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
+      rr(-15, -22, 30, 44, 4); ctx.fill(); ctx.stroke();
+      // Diagonal sunburst rays across top half
+      ctx.save();
+      rr(-14, -21, 28, 42, 3); ctx.clip();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.moveTo(-14, -21); ctx.lineTo(-3, -21); ctx.lineTo(-11, 5); ctx.lineTo(-14, 5); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(4, -21); ctx.lineTo(15, -21); ctx.lineTo(15, 6); ctx.lineTo(-1, 6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath(); ctx.moveTo(-5, -21); ctx.lineTo(3, -21); ctx.lineTo(-2, 5); ctx.lineTo(-8, 5); ctx.closePath(); ctx.fill();
+      // Tiny dark pine forest silhouette along bottom of can
+      ctx.fillStyle = "#14532d";
+      ctx.beginPath();
+      ctx.moveTo(-15, 21);
+      for (let tx = -14; tx <= 14; tx += 4) { ctx.lineTo(tx, 10 + ((tx * 7) % 4)); ctx.lineTo(tx + 2, 16); }
+      ctx.lineTo(15, 21); ctx.closePath(); ctx.fill();
+      // Slanted yellow-outlined logo banner
+      ctx.rotate(-0.14);
+      ctx.fillStyle = "#facc15"; rr(-13.5, -9, 27, 17, 2); ctx.fill();
+      ctx.fillStyle = "#15803d"; ctx.font = "900 4.4px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("MOUNTAIN", 0, -2.5);
+      ctx.fillStyle = "#dc2626"; ctx.font = "900 9.6px 'DM Sans', sans-serif";
+      ctx.fillText("DEW", 0, 6.2);
+      ctx.restore();
+      // Silver aluminum rims top & bottom
+      ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.4;
+      rr(-14, -23, 28, 4.5, 2); ctx.fill(); ctx.stroke();
+      rr(-14, 18.5, 28, 4.5, 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else {
+      // Classic PowerBar Peanut Butter wrapper (gold foil, red bottom, slanted yellow banner w/ red PowerBar, PB swirl!)
+      ctx.save();
+      ctx.rotate(-0.14);
+      // Crimped zig-zag metallic foil ends
+      ctx.fillStyle = "#ca8a04"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.8;
+      rr(-26, -12, 52, 24, 2); ctx.fill(); ctx.stroke();
+      // Metallic gold top sheen
+      const gg = ctx.createLinearGradient(-22, -11, 22, 6);
+      gg.addColorStop(0, "#fef08a"); gg.addColorStop(0.5, "#d4af37"); gg.addColorStop(1, "#a16207");
+      ctx.fillStyle = gg; ctx.fillRect(-21, -10.5, 42, 14);
+      // Bold crimson red bottom stripe
+      ctx.fillStyle = "#dc2626"; ctx.fillRect(-21, 3.5, 42, 7.5);
+      // Creamy peanut butter swirl + peanut on right side
+      ctx.fillStyle = "#d99b52"; ctx.strokeStyle = "#78350f"; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.ellipse(14.5, 0.5, 6.2, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fef3c7";
+      ctx.beginPath(); ctx.ellipse(11, 4.2, 3, 1.8, -0.3, 0, Math.PI * 2); ctx.fill();
+      // Slanted yellow PowerBar banner
+      ctx.save();
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath(); ctx.moveTo(-20, -2.5); ctx.lineTo(8, -8.5); ctx.lineTo(9, 2); ctx.lineTo(-19, 8); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#dc2626"; ctx.font = "italic 900 5.9px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.translate(-5.2, 1.4); ctx.rotate(-0.2);
+      ctx.fillText("PowerBar", 0, 0);
+      ctx.restore();
+      // Crimp lines left & right
+      ctx.strokeStyle = "#713f12"; ctx.lineWidth = 1.2;
+      for (let cy2 = -9; cy2 <= 9; cy2 += 4.5) {
+        ctx.beginPath(); ctx.moveTo(-25, cy2); ctx.lineTo(-22, cy2); ctx.moveTo(22, cy2); ctx.lineTo(25, cy2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Crisp floating pickup badge
+    ctx.fillStyle = "#14121d"; rr(-20, -40, 40, 13, 6.5); ctx.fill();
+    ctx.fillStyle = pu.kind === "dew" ? "#a3e635" : "#ffc629";
+    ctx.font = "900 7px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(pu.kind === "dew" ? "⚡ DEW" : "⚡ BAR", 0, -31.2);
+    ctx.restore();
+  }
+
   function drawObstacle(o, nowSec) {
+    if (o.kind === "mud") {
+      // Wide shallow brownish-blue mud puddle crossing
+      ctx.save(); ctx.translate(o.x, o.y);
+      ctx.fillStyle = "#6b4f3a"; ctx.strokeStyle = "#3f2e1f"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, 0, o.rx, o.ry, 0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#4b7b92";
+      ctx.beginPath(); ctx.ellipse(-4, 2, o.rx * 0.72, o.ry * 0.65, -0.05, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(224,242,254,0.65)"; ctx.lineWidth = 1.6;
+      const ro = Math.sin(nowSec * 4 + o.x * 0.05) * 3;
+      ctx.beginPath(); ctx.moveTo(-20 + ro, -6); ctx.lineTo(-4 + ro, -6); ctx.moveTo(4 - ro, 10); ctx.lineTo(19 - ro, 10); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.font = "900 6.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("MUD", -3, 4);
+      ctx.restore();
+      return;
+    }
+
+    if (o.kind === "roots") {
+      // Gnarled brown exposed tree roots crisscrossing the dirt path
+      ctx.save(); ctx.translate(o.x, o.y);
+      ctx.fillStyle = "rgba(239,68,68,0.14)";
+      ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 1.8; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.ellipse(0, 2, 34, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "#29180d"; ctx.lineWidth = 7.5; ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-30, -6); ctx.quadraticCurveTo(-8, 10, 12, -4); ctx.quadraticCurveTo(24, -10, 32, 8);
+      ctx.moveTo(-18, 12); ctx.quadraticCurveTo(-2, -8, 18, 10);
+      ctx.stroke();
+      ctx.strokeStyle = "#7c5030"; ctx.lineWidth = 4.2;
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    if (o.kind === "bridge") {
+      // Full-width sparkling blue creek with safe wooden plank footbridge!
+      ctx.save();
+      const cg = ctx.createLinearGradient(0, o.y - o.h / 2, 0, o.y + o.h / 2);
+      cg.addColorStop(0, "#60a5fa"); cg.addColorStop(0.5, "#0ea5e9"); cg.addColorStop(1, "#0284c7");
+      ctx.fillStyle = cg; ctx.fillRect(0, o.y - o.h / 2, W, o.h);
+      ctx.fillStyle = "#5c4a36"; ctx.fillRect(0, o.y - o.h / 2 - 4, W, 5); ctx.fillRect(0, o.y + o.h / 2 - 1, W, 5);
+      // Creek shimmer ripples
+      ctx.strokeStyle = "rgba(240,249,255,0.62)"; ctx.lineWidth = 2;
+      const off = (nowSec * 36) % 72;
+      for (let rx = -72 + off; rx < W + 72; rx += 72) {
+        ctx.beginPath(); ctx.moveTo(rx, o.y - 10); ctx.lineTo(rx + 28, o.y - 10); ctx.moveTo(rx + 20, o.y + 12); ctx.lineTo(rx + 48, o.y + 12); ctx.stroke();
+      }
+      // Safe wooden plank footbridge
+      const bx = o.x - o.w / 2, by = o.y - o.h / 2 - 7, bh = o.h + 14;
+      ctx.fillStyle = "#8c6239"; ctx.strokeStyle = "#29180d"; ctx.lineWidth = 2.4;
+      ctx.fillRect(bx, by, o.w, bh); ctx.strokeRect(bx, by, o.w, bh);
+      ctx.strokeStyle = "#5c3d24"; ctx.lineWidth = 1.6;
+      for (let py = by + 9; py < by + bh - 4; py += 9) { ctx.beginPath(); ctx.moveTo(bx + 2, py); ctx.lineTo(bx + o.w - 2, py); ctx.stroke(); }
+      // Side wooden bridge handrails
+      ctx.fillStyle = "#b45309";
+      ctx.fillRect(bx - 3, by, 7, bh); ctx.strokeRect(bx - 3, by, 7, bh);
+      ctx.fillRect(bx + o.w - 4, by, 7, bh); ctx.strokeRect(bx + o.w - 4, by, 7, bh);
+      ctx.fillStyle = "#fef9c3"; ctx.font = "900 7.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("BRIDGE", o.x, o.y + 3);
+      ctx.restore();
+      return;
+    }
+
+    if (o.kind === "hay") {
+      // Golden twine-tied hay bale
+      ctx.save(); ctx.translate(o.x, o.y);
+      ctx.fillStyle = "rgba(239,68,68,0.2)"; ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.ellipse(0, 10, 32, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#eab308"; ctx.strokeStyle = "#422006"; ctx.lineWidth = 2.2;
+      rr(-26, -14, 52, 26, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ca8a04"; ctx.fillRect(-25, 2, 50, 9);
+      ctx.strokeStyle = "#a16207"; ctx.lineWidth = 1.3;
+      for (let sx = -18; sx <= 18; sx += 9) { ctx.beginPath(); ctx.moveTo(sx, -10); ctx.lineTo(sx - 4, 8); ctx.stroke(); }
+      // Twin baling twine bands
+      ctx.fillStyle = "#78350f"; ctx.fillRect(-13, -15, 4, 28); ctx.fillRect(9, -15, 4, 28);
+      ctx.restore();
+      return;
+    }
+
+    if (o.kind === "flags") {
+      // Course flags & chute rope narrowing one side of the trail!
+      ctx.save(); ctx.translate(o.x, o.y);
+      ctx.fillStyle = "rgba(239,68,68,0.16)"; ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 1.8; ctx.setLineDash([4, 4]);
+      rr(-o.w / 2, -6, o.w, 18, 8); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      // Taut white rope
+      ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-o.w / 2, -16); ctx.lineTo(o.w / 2, -16); ctx.stroke();
+      // Alternating red/yellow/white pennant flags
+      const cols = ["#dc2626", "#facc15", "#ffffff"];
+      const step = 18;
+      let idx = 0;
+      for (let fx = -o.w / 2 + 8; fx < o.w / 2 - 8; fx += step) {
+        ctx.fillStyle = cols[idx % cols.length]; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(fx - 6, -16); ctx.lineTo(fx + 6, -16); ctx.lineTo(fx, -3); ctx.closePath(); ctx.fill(); ctx.stroke();
+        idx += 1;
+      }
+      // Corner wooden stakes
+      ctx.fillStyle = "#78350f"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.6;
+      ctx.fillRect(-o.w / 2 - 2, -26, 5, 36); ctx.strokeRect(-o.w / 2 - 2, -26, 5, 36);
+      ctx.fillRect(o.w / 2 - 3, -26, 5, 36); ctx.strokeRect(o.w / 2 - 3, -26, 5, 36);
+      ctx.restore();
+      return;
+    }
+
+    if (o.kind === "water") {
+      // Folding water station table w/ blue jug + scattered white Dixie cups!
+      ctx.save(); ctx.translate(o.x, o.y);
+      ctx.fillStyle = "rgba(239,68,68,0.18)"; ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.ellipse(0, 12, 30, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      // Table legs & white tabletop
+      ctx.fillStyle = "#334155"; ctx.fillRect(-21, -2, 4, 16); ctx.fillRect(17, -2, 4, 16);
+      ctx.fillStyle = "#f1f5f9"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
+      rr(-24, -12, 48, 12, 3); ctx.fill(); ctx.stroke();
+      // Blue Gatorade/water jug
+      ctx.fillStyle = "#0284c7"; rr(-18, -32, 18, 22, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f97316"; ctx.fillRect(-19, -35, 20, 5); ctx.strokeRect(-19, -35, 20, 5);
+      // Row of white Dixie cups on table + spilled cups on trail!
+      ctx.fillStyle = "#ffffff";
+      for (const cx of [4, 11, 18]) {
+        ctx.beginPath(); ctx.moveTo(cx - 3, -20); ctx.lineTo(cx + 3, -20); ctx.lineTo(cx + 2, -12); ctx.lineTo(cx - 2, -12); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(56,189,248,0.55)"; ctx.beginPath(); ctx.ellipse(-o.side * 20, 16, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(-o.side * 16, 12, 5, 4); ctx.fillRect(-o.side * 26, 15, 5, 3.5);
+      ctx.restore();
+      return;
+    }
+
+    if (o.kind === "critter") {
+      // Animated woodland deer or fluffy-tail squirrel darting horizontally across trail!
+      const hop = Math.abs(Math.sin(o.phase || nowSec * 10)) * 5;
+      ctx.save(); ctx.translate(o.x, o.y);
+      ctx.fillStyle = "rgba(20,18,29,0.25)";
+      ctx.beginPath(); ctx.ellipse(0, 16, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
+      // Crisp alert badge
+      ctx.fillStyle = "#14121d"; rr(-32, -46, 64, 14, 7); ctx.fill();
+      ctx.fillStyle = "#ffc629"; ctx.font = "900 7px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(o.variant === "deer" ? (o.dir > 0 ? "DEER →" : "← DEER") : (o.dir > 0 ? "SQUIRREL →" : "← SQUIRREL"), 0, -36.5);
+      ctx.translate(0, -hop);
+      ctx.scale(o.dir, 1);
+      ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.8;
+      if (o.variant === "deer") {
+        // Woodland deer with antlers & upright ear
+        ctx.strokeStyle = "#5c3d24"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(18, -24); ctx.lineTo(15, -34);
+        ctx.moveTo(16.5, -29); ctx.lineTo(22, -33);
+        ctx.moveTo(16.5, -29); ctx.lineTo(12, -32);
+        ctx.stroke();
+        ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.8;
+        ctx.fillStyle = "#b45309";
+        ctx.fillRect(-10, 2, 4, 14); ctx.fillRect(6, 2, 4, 14);
+        ctx.beginPath(); ctx.ellipse(0, -2, 16, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(14, -14, 6, 9, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(19, -20, 7, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(14, -24, 3, 5, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fef3c7"; ctx.beginPath(); ctx.arc(-16, -2, 4, 0, Math.PI * 2); ctx.fill(); // white tail
+        ctx.fillStyle = "#1c1917"; ctx.beginPath(); ctx.arc(25, -20, 2, 0, Math.PI * 2); ctx.fill(); // nose
+      } else {
+        // Darting gray-brown squirrel with big fluffy tail!
+        ctx.fillStyle = "#92400e";
+        ctx.beginPath(); ctx.ellipse(-12, -10, 10, 14, -0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); // fluffy tail
+        ctx.fillStyle = "#a16207";
+        ctx.beginPath(); ctx.ellipse(0, 0, 11, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(10, -5, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#1c1917"; ctx.beginPath(); ctx.arc(13, -6, 1.4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
     if (o.kind === "javelin") {
       const t = Math.max(0, Math.min(1, o.flightT || 0));
       const d = o.dir || 1;
@@ -792,12 +1190,16 @@
     }
     drawCourse(z);
     const cy = getCoachY();
-    for (const o of obstacles) if (o.y <= cy + 12) drawObstacle(o, nowSec);
+    const isFlatGround = (o) => o.kind === "bridge" || o.kind === "mud" || o.kind === "roots";
+    for (const o of obstacles) if (isFlatGround(o)) drawObstacle(o, nowSec);
+    for (const o of obstacles) if (!isFlatGround(o) && o.y <= cy + 12) drawObstacle(o, nowSec);
+    for (const pu of powerups) if (pu.y <= cy + 12) drawPowerup(pu, nowSec);
     for (const rn of runners) if (rn.y <= cy) drawRunner(rn);
     drawMonster(nowSec);
     drawCoach(nowSec);
     for (const rn of runners) if (rn.y > cy) drawRunner(rn);
-    for (const o of obstacles) if (o.y > cy + 12) drawObstacle(o, nowSec);
+    for (const pu of powerups) if (pu.y > cy + 12) drawPowerup(pu, nowSec);
+    for (const o of obstacles) if (!isFlatGround(o) && o.y > cy + 12) drawObstacle(o, nowSec);
 
     for (const pt of particles) {
       ctx.save(); ctx.globalAlpha = 1 - pt.age / pt.life;
@@ -944,6 +1346,41 @@
       runners = [
         { x: Math.round(W * 0.62), y: cy + 125, vy: 0, cheered: false, cue: "DUCK!", phase: 0.4, variant: 1 },
       ];
+      updateHUD();
+      render(performance.now());
+    },
+    previewXCTrail(part = "a") {
+      distM = 1650;
+      lastZone = "xc";
+      monster.active = false;
+      running = false;
+      startOverlay.hidden = true;
+      overOverlay.hidden = true;
+      const cy = getCoachY();
+      coach.x = Math.round(W * 0.5);
+      runners = [];
+      if (part === "a") {
+        // Mud, Roots, Hay Bale, Course Flags + Mountain Dew & PowerBar!
+        obstacles = [
+          { kind: "mud",   x: Math.round(W * 0.25), y: cy + 95,  rx: 46, ry: 26, r: 34, splashed: false },
+          { kind: "roots", x: Math.round(W * 0.52), y: cy + 118, w: 72, r: 28 },
+          { kind: "hay",   x: Math.round(W * 0.78), y: cy + 100, w: 58, r: 26 },
+          { kind: "flags", x: Math.round(W * 0.26), y: cy - 30,  w: 112, side: -1, r: 48 },
+        ];
+        powerups = [
+          { kind: "dew",      x: Math.round(W * 0.32), y: cy + 28, phase: 0.4 },
+          { kind: "powerbar", x: Math.round(W * 0.69), y: cy + 22, phase: 1.8 },
+        ];
+      } else {
+        // Stepping-stone creek bridge, Water station table, Crossing Deer & Squirrel!
+        obstacles = [
+          { kind: "bridge",  x: Math.round(W * 0.50), y: cy + 128, w: 108, h: 58, crossed: false, splashed: false },
+          { kind: "water",   x: Math.round(W * 0.22), y: cy + 40,  side: -1, r: 28 },
+          { kind: "critter", variant: "deer",     x: Math.round(W * 0.74), y: cy + 22,  dir: 1,  vx: 0, phase: 0.5, r: 22 },
+          { kind: "critter", variant: "squirrel", x: Math.round(W * 0.36), y: cy - 52,  dir: -1, vx: 0, phase: 1.2, r: 16 },
+        ];
+        powerups = [];
+      }
       updateHUD();
       render(performance.now());
     },

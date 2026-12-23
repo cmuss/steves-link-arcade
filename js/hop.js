@@ -68,11 +68,13 @@
     umbrella: { w: 62, h: 54, label: "Beach Umbrella" },
     cannon:   { w: 72, h: 46, label: "Cannon" },
     kiss:     { w: 48, h: 54, label: "Hershey's Kiss" },
+    ramp:     { w: 90, h: 38, label: "Jump Ramp" },
   };
 
-  const player = { x: 76, y: 0, w: 94, h: 99, vy: 0, onGround: true, squash: 0, flipped: false, flipTime: 0, flipAngle: 0 };
+  const player = { x: 76, y: 0, w: 94, h: 99, vy: 0, onGround: true, squash: 0, flipped: false, flipTime: 0, flipAngle: 0, airFlips: 0, spinVel: 0, flipActive: false };
   let obstacles = [], particles = [], floaters = [], clouds = [];
   let wilmAnnouncedRiver = false;
+  let spawnCounter = 0;
 
   const bikeImg = new Image();
   bikeImg.src = "assets/sprites-full/bike.webp";
@@ -178,7 +180,7 @@
     if (!meterFillEl || !meterLabelEl || !flipBadgeEl || !meterWrapEl) return;
     if (!running) {
       meterFillEl.style.width = "0%";
-      meterLabelEl.textContent = "HOLD TO JUMP HIGHER · TAP MID-AIR TO BACKFLIP";
+      meterLabelEl.textContent = "HOLD TO JUMP HIGHER · TAP MID-AIR TO MULTI-FLIP";
       flipBadgeEl.textContent = "↻ READY";
       meterWrapEl.dataset.state = "idle";
       return;
@@ -188,23 +190,30 @@
       meterLabelEl.textContent = "JUMP POWER · HOLD FOR HEIGHT";
       flipBadgeEl.textContent = "↻ READY";
       meterWrapEl.dataset.state = "ground";
-    } else if (jumpHeld && jumpHoldTimer > 0 && player.vy < 0 && !player.flipped) {
+    } else if (jumpHeld && jumpHoldTimer > 0 && player.vy < 0 && !player.flipActive) {
       const pct = Math.round(jumpPowerDisplay * 100);
       meterFillEl.style.width = `${pct}%`;
       meterLabelEl.textContent = `BOOSTING JUMP · ${pct}%`;
       flipBadgeEl.textContent = "↻ READY";
       meterWrapEl.dataset.state = "charging";
-    } else if (!player.flipped) {
+    } else if (!player.flipActive) {
       meterFillEl.style.width = `${Math.round(jumpPowerDisplay * 100)}%`;
       meterLabelEl.textContent = "TAP MID-AIR TO BACKFLIP!";
       flipBadgeEl.textContent = "↻ FLIP!";
       meterWrapEl.dataset.state = "flip-ready";
-    } else {
-      const pct = player.flipTime < FLIP_DURATION ? Math.round((1 - player.flipTime / FLIP_DURATION) * 100) : 0;
+    } else if (player.spinVel > 0) {
+      const target = -player.airFlips * Math.PI * 2;
+      const rem = Math.max(0, Math.abs(target - player.flipAngle));
+      const pct = Math.min(100, Math.round((rem / (Math.PI * 2)) * 100));
       meterFillEl.style.width = `${pct}%`;
-      meterLabelEl.textContent = player.flipTime < FLIP_DURATION ? "BACKFLIPPING!!" : "LAND CLEANLY!";
-      flipBadgeEl.textContent = "↻ USED";
+      meterLabelEl.textContent = `${player.airFlips}× FLIPPING · LAND UPRIGHT!`;
+      flipBadgeEl.textContent = `↻ ${player.airFlips}× FLIP`;
       meterWrapEl.dataset.state = "flipping";
+    } else {
+      meterFillEl.style.width = "100%";
+      meterLabelEl.textContent = `UPRIGHT! TAP FOR ${player.airFlips + 1}× OR LAND`;
+      flipBadgeEl.textContent = `↻ ${player.airFlips}× OK!`;
+      meterWrapEl.dataset.state = "flip-ready";
     }
   }
 
@@ -251,6 +260,7 @@
     score = 0; distance = 0; stageProgress = 0;
     speed = W < 520 ? 210 : 240;
     spawnTimer = 1.9;
+    spawnCounter = 0;
     shakeTime = 0;
     jumpBuffer = 0; coyoteTimer = 0;
     jumpHeld = false; jumpHoldTimer = 0; jumpPowerDisplay = 0; backflipCount = 0;
@@ -259,7 +269,8 @@
     bannerText = `NOW RIDING: ${LANDMARKS[0].name.toUpperCase()} (${LANDMARKS[0].region})`;
     bannerTimer = 2.6;
     player.y = groundY; player.vy = 0; player.onGround = true; player.squash = 0;
-    player.flipped = false; player.flipTime = 0; player.flipAngle = 0;
+    player.flipped = false; player.flipActive = false; player.flipTime = 0; player.flipAngle = 0;
+    player.airFlips = 0; player.spinVel = 0;
     obstacles = []; particles = []; floaters = [];
     lastHitReason = "BIKE TRAIL BONK!";
     updateHUD();
@@ -278,19 +289,32 @@
   }
 
   function triggerBackflip() {
-    if (player.onGround || player.flipped) return false;
+    if (player.onGround) return false;
+    // Allow chaining another flip once at least 42% through the previous flip (prevents accidental instant double-tap)
+    if (player.flipActive && player.spinVel > 0 && player.flipTime < FLIP_DURATION * 0.42) {
+      return false;
+    }
     player.flipped = true;
+    player.flipActive = true;
+    player.airFlips += 1;
     player.flipTime = 0;
-    player.flipAngle = 0;
+    player.spinVel = (Math.PI * 2) / (player.airFlips === 1 ? FLIP_DURATION : FLIP_DURATION * 0.94);
     jumpHoldTimer = 0;
     backflipCount += 1;
-    // Crisp upward hangtime boost extending airtime over wide hazards!
-    player.vy = Math.min(player.vy * 0.22, 0) - (W < 520 ? 390 : 415);
+    // Diminishing hangtime boost per stacked flip creates thrilling risk/reward!
+    const boost = player.airFlips === 1
+      ? (W < 520 ? 375 : 395)
+      : player.airFlips === 2
+        ? (W < 520 ? 225 : 245)
+        : (W < 520 ? 120 : 135);
+    player.vy = Math.min(player.vy * 0.22, 0) - boost;
     player.squash = -0.14;
     window.SFX.coin();
     burst(player.x + player.w * 0.5, player.y - player.h * 0.45, "#00b8d9", 8);
     burst(player.x + player.w * 0.5, player.y - player.h * 0.45, "#ffc629", 6);
-    addFloater(player.x + player.w * 0.55, Math.max(52, player.y - player.h - 14), "BACKFLIP!", "#00e5ff");
+    const label = player.airFlips === 1 ? "BACKFLIP!" : `${player.airFlips}× BACKFLIP!`;
+    const color = player.airFlips >= 3 ? "#fb7185" : player.airFlips === 2 ? "#ffc629" : "#00e5ff";
+    addFloater(player.x + player.w * 0.55, Math.max(52, player.y - player.h - 14), label, color);
     updateJumpMeter();
     return true;
   }
@@ -299,14 +323,9 @@
     if (!running || paused || !activeView) return;
     window.SFX.unlock();
     jumpHeld = true;
-    // If already mid-air and hasn't flipped yet (and not inside coyote ground grace), do a backflip!
+    // Every subsequent mid-air tap attempts to start or stack a backflip!
     if (!player.onGround && coyoteTimer <= 0) {
-      if (!player.flipped) {
-        triggerBackflip();
-      } else {
-        // Already flipped — buffer jump for right when wheels touch down!
-        jumpBuffer = 0.16;
-      }
+      triggerBackflip();
       return;
     }
     jumpBuffer = 0.16;
@@ -328,8 +347,11 @@
       jumpHoldTimer = MAX_JUMP_HOLD;
       jumpPowerDisplay = 0.22;
       player.flipped = false;
+      player.flipActive = false;
       player.flipTime = 0;
       player.flipAngle = 0;
+      player.airFlips = 0;
+      player.spinVel = 0;
       player.squash = -0.15;
       window.SFX.jump();
       burst(player.x + player.w * 0.35, groundY, "#ffffff", 6);
@@ -338,6 +360,18 @@
   }
 
   function spawnObstacle() {
+    spawnCounter += 1;
+    // Random wooden bike jump ramp roughly every 4th spawn for massive air & multi-backflips!
+    if (spawnCounter % 4 === 0 && Math.random() < 0.72) {
+      const d = OBSTACLE_DIMS.ramp;
+      obstacles.push({
+        kind: "ramp", w: d.w, h: d.h, label: d.label,
+        x: W + 38, y: groundY - d.h,
+        used: false,
+        reason: "",
+      });
+      return;
+    }
     const lm = curLandmark();
     const kind = lm.obstacle;
     const d = OBSTACLE_DIMS[kind];
@@ -420,7 +454,7 @@
     executeJumpIfAllowed();
 
     // Variable-height jump boost while holding press/key!
-    if (!player.onGround && jumpHeld && jumpHoldTimer > 0 && player.vy < 0 && !player.flipped) {
+    if (!player.onGround && jumpHeld && jumpHoldTimer > 0 && player.vy < 0 && !player.flipActive) {
       const holdSlice = Math.min(dt, jumpHoldTimer);
       jumpHoldTimer -= holdSlice;
       const liftRatio = 1 - jumpHoldTimer / MAX_JUMP_HOLD;
@@ -429,22 +463,23 @@
       player.vy -= 1060 * holdSlice;
     }
 
-    // Backflip rotation animation
-    if (player.flipped && player.flipTime < FLIP_DURATION) {
-      player.flipTime = Math.min(FLIP_DURATION, player.flipTime + dt);
-      const t = player.flipTime / FLIP_DURATION;
-      // Smooth ease-out full counter-clockwise backflip (-2π)
-      const eased = 1 - Math.pow(1 - t, 2.2);
-      player.flipAngle = -eased * Math.PI * 2;
-      if (player.flipTime >= FLIP_DURATION) player.flipAngle = 0;
+    // Continuous stacked backflip rotation — snaps cleanly upright on each completed flip
+    if (player.flipActive && player.spinVel > 0) {
+      player.flipTime += dt;
+      const targetAngle = -player.airFlips * Math.PI * 2;
+      player.flipAngle -= player.spinVel * dt;
+      if (player.flipAngle <= targetAngle) {
+        player.flipAngle = targetAngle;
+        player.spinVel = 0;
+      }
     }
 
-    const gravity = player.flipped ? 1320 : 1620;
+    const gravity = player.flipActive ? 1320 : 1620;
     player.vy += gravity * dt;
     player.y += player.vy * dt;
 
-    // Soft ceiling so Steve's head never leaves the viewport on max hold + backflip
-    const minY = Math.min(groundY - 40, player.h + 10);
+    // Soft ceiling so Steve's head never leaves the viewport on max hold + ramp + multi-flips
+    const minY = Math.min(groundY - 40, Math.max(player.h * 0.85, 62));
     if (player.y < minY) {
       player.y = minY;
       if (player.vy < 0) player.vy = 0;
@@ -452,11 +487,34 @@
 
     if (player.y >= groundY) {
       if (!player.onGround) {
+        // Check if Steve landed upside-down mid-flip!
+        if (player.flipActive) {
+          const TWO_PI = Math.PI * 2;
+          const mod = ((player.flipAngle % TWO_PI) + TWO_PI) % TWO_PI;
+          const offUpright = Math.min(mod, TWO_PI - mod);
+          if (offUpright > 1.05) {
+            player.y = groundY;
+            player.onGround = true;
+            player.spinVel = 0;
+            lastHitReason = player.airFlips >= 2
+              ? `CRASHED ON ${player.airFlips}× FLIP!`
+              : "LANDED UPSIDE-DOWN MID-FLIP!";
+            burst(player.x + player.w * 0.5, groundY - 12, "#ff5c35", 20);
+            burst(player.x + player.w * 0.5, groundY - 12, "#ffc629", 10);
+            endGame();
+            return;
+          }
+          if (player.airFlips >= 2) {
+            addFloater(player.x + player.w * 0.55, Math.max(58, groundY - player.h - 14), `STOMPED ${player.airFlips}×!`, "#4ade80");
+            burst(player.x + player.w * 0.5, groundY, "#4ade80", 12);
+          }
+        }
         player.squash = 0.14;
-        burst(player.x + player.w * 0.45, groundY, "#ffe08a", player.flipped ? 8 : 4);
+        burst(player.x + player.w * 0.45, groundY, "#ffe08a", player.flipActive ? 8 : 4);
       }
       player.y = groundY; player.vy = 0; player.onGround = true;
-      player.flipped = false; player.flipTime = 0; player.flipAngle = 0;
+      player.flipped = false; player.flipActive = false; player.flipTime = 0; player.flipAngle = 0;
+      player.airFlips = 0; player.spinVel = 0;
       jumpHoldTimer = 0; jumpPowerDisplay = 0;
       executeJumpIfAllowed();
     }
@@ -478,6 +536,31 @@
       const o = obstacles[i];
       o.x -= speed * dt;
       if (o.x + o.w < -40) { obstacles.splice(i, 1); continue; }
+      if (o.kind === "ramp") {
+        // Generous launch trigger on the wooden kicker ramp!
+        const rBox = { x: o.x + 6, y: o.y - 4, w: o.w - 10, h: o.h + 6 };
+        if (!o.used && hits(pBox, rBox)) {
+          o.used = true;
+          player.vy = -(W < 520 ? 730 : 795);
+          player.onGround = false;
+          coyoteTimer = 0;
+          jumpHoldTimer = 0;
+          jumpPowerDisplay = 1;
+          player.flipped = false;
+          player.flipActive = false;
+          player.flipTime = 0;
+          player.flipAngle = 0;
+          player.airFlips = 0;
+          player.spinVel = 0;
+          player.squash = -0.18;
+          window.SFX.coin();
+          burst(o.x + o.w * 0.72, o.y, "#fbbf24", 12);
+          burst(o.x + o.w * 0.72, o.y, "#ffffff", 6);
+          addFloater(player.x + player.w * 0.55, Math.max(54, player.y - player.h - 14), "BIG AIR! RAMP!", "#fbbf24");
+          updateJumpMeter();
+        }
+        continue;
+      }
       const oBox = { x: o.x + 8, y: o.y + 8, w: o.w - 16, h: o.h - 10 };
       if (hits(pBox, oBox)) {
         lastHitReason = o.reason;
@@ -2186,6 +2269,50 @@
 
   function drawObstacle(o) {
     ctx.save(); ctx.translate(o.x, o.y); ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.8;
+    if (o.kind === "ramp") {
+      // Crisp wooden BMX kicker jump ramp with wood framing, deck planks & yellow/black launch stripe!
+      ctx.fillStyle = "rgba(20,18,29,0.22)";
+      ctx.fillRect(2, o.h - 2, o.w, 5);
+      // Main triangular wood side panel
+      ctx.fillStyle = "#b45309";
+      ctx.beginPath();
+      ctx.moveTo(0, o.h);
+      ctx.quadraticCurveTo(o.w * 0.56, o.h * 0.62, o.w, 0);
+      ctx.lineTo(o.w, o.h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Lighter plywood side recess & internal truss beams
+      ctx.fillStyle = "#d97706";
+      ctx.beginPath();
+      ctx.moveTo(16, o.h - 3);
+      ctx.quadraticCurveTo(o.w * 0.62, o.h * 0.68, o.w - 6, 10);
+      ctx.lineTo(o.w - 6, o.h - 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#78350f"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(o.w * 0.52, o.h * 0.64); ctx.lineTo(o.w * 0.52, o.h);
+      ctx.moveTo(o.w * 0.78, o.h * 0.34); ctx.lineTo(o.w * 0.78, o.h);
+      ctx.stroke();
+      // Bold yellow/black launch chevron lip along curved ramp edge
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 5; ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(3, o.h - 2);
+      ctx.quadraticCurveTo(o.w * 0.56, o.h * 0.62, o.w - 2, 2);
+      ctx.stroke();
+      ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, o.h);
+      ctx.quadraticCurveTo(o.w * 0.56, o.h * 0.62, o.w, 0);
+      ctx.stroke();
+      // Inviting gold badge floating just above the lip
+      ctx.fillStyle = "#14121d"; rr(o.w * 0.24, -22, 54, 17, 6); ctx.fill();
+      ctx.fillStyle = "#facc15"; ctx.font = "900 8.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("RAMP ↑", o.w * 0.24 + 27, -10.5);
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = "rgba(20,18,29,0.22)";
     ctx.beginPath(); ctx.ellipse(o.w / 2, o.h + 2, o.w * 0.48, 5, 0, 0, Math.PI * 2); ctx.fill();
     if (o.kind === "bench") {
@@ -2240,17 +2367,17 @@
   function drawPlayer() {
     const pedalBob = running && player.onGround ? Math.sin(pedalAngle * 2) * 3.5 : 0;
     const baseTilt = !player.onGround ? Math.max(-0.24, Math.min(0.20, player.vy * 0.00038)) : Math.sin(pedalAngle) * 0.03;
-    const tilt = player.flipped ? player.flipAngle : baseTilt;
+    const tilt = player.flipActive ? player.flipAngle : baseTilt;
     const hr = Math.max(0.25, 1 - (groundY - player.y) / 180);
     ctx.save(); ctx.fillStyle = "rgba(20,18,29,0.24)";
     ctx.beginPath(); ctx.ellipse(player.x + player.w * 0.48, groundY + 3, player.w * 0.42 * hr, 6.5 * hr, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     ctx.save();
     ctx.translate(player.x + player.w / 2, player.y - player.h / 2 + pedalBob);
-    // Faint glowing spin trail while performing a mid-air backflip!
-    if (player.flipped && player.flipTime < FLIP_DURATION) {
+    // Faint glowing spin trail while performing single or stacked mid-air backflips!
+    if (player.flipActive && player.spinVel > 0) {
       ctx.save();
-      ctx.strokeStyle = "rgba(0, 229, 255, 0.55)";
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = player.airFlips >= 3 ? "rgba(251,113,133,0.72)" : player.airFlips === 2 ? "rgba(250,204,21,0.72)" : "rgba(0, 229, 255, 0.58)";
+      ctx.lineWidth = player.airFlips >= 2 ? 5 : 4;
       ctx.beginPath();
       ctx.arc(0, 0, player.w * 0.52, tilt, tilt + Math.PI * 0.85);
       ctx.stroke();
@@ -2434,10 +2561,39 @@
       player.y = groundY - 120;
       player.vy = -120;
       player.flipped = true;
+      player.flipActive = true;
+      player.airFlips = 2;
+      player.spinVel = (Math.PI * 2) / FLIP_DURATION;
       player.flipTime = FLIP_DURATION * 0.42;
-      player.flipAngle = -Math.PI * 1.15;
+      player.flipAngle = -Math.PI * 3.15;
       jumpPowerDisplay = 0.85;
-      addFloater(player.x + player.w * 0.65, player.y - player.h - 12, "BACKFLIP!", "#00e5ff");
+      addFloater(player.x + player.w * 0.65, player.y - player.h - 12, "2× BACKFLIP!", "#ffc629");
+      updateJumpMeter();
+      updatePauseUI();
+      render();
+    },
+    previewRamp() {
+      running = true; paused = false; startOverlay.hidden = true; overOverlay.hidden = true;
+      if (pauseOverlay) pauseOverlay.hidden = true;
+      jumpToLandmark(0);
+      transitionAlpha = 1;
+      bannerTimer = 0;
+      const d = OBSTACLE_DIMS.ramp;
+      obstacles = [{ kind: "ramp", w: d.w, h: d.h, label: d.label, x: Math.round(W * 0.36), y: groundY - d.h, used: false, reason: "" }];
+      player.onGround = false;
+      player.x = Math.round(W * 0.36) + 26;
+      player.y = groundY - 96;
+      player.vy = -420;
+      player.flipped = true;
+      player.flipActive = true;
+      player.airFlips = 2;
+      player.spinVel = (Math.PI * 2) / FLIP_DURATION;
+      player.flipTime = FLIP_DURATION * 0.35;
+      player.flipAngle = -Math.PI * 2.85;
+      jumpPowerDisplay = 1;
+      floaters = [];
+      addFloater(Math.round(W * 0.42), Math.max(54, player.y - player.h - 6), "BIG AIR! RAMP!", "#fbbf24");
+      addFloater(Math.round(W * 0.66), Math.max(76, player.y - player.h + 24), "2× BACKFLIP!", "#ffc629");
       updateJumpMeter();
       updatePauseUI();
       render();
