@@ -383,26 +383,66 @@ button,
   overflow: hidden;
   box-shadow: 3px 3px 0 var(--ink);
   background: #fff;
+  display: block;
+  text-decoration: none;
+  transition: box-shadow 0.14s ease;
 }
 
 .sticker-float img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 
-.sticker-a {
-  left: -4px;
-  bottom: -2px;
+.sticker-link:hover {
+  z-index: 6;
+  box-shadow: 0 0 0 3px var(--gold), 4px 4px 0 var(--ink);
+}
+
+.sticker-link-tag {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 0.44rem;
+  letter-spacing: 0.05em;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.sticker-tl {
+  left: -10px;
+  top: -6px;
   transform: rotate(-8deg);
-  animation: floatA 3.4s ease-in-out infinite;
+  animation: floatA 3.5s ease-in-out infinite;
 }
 
-.sticker-b {
-  right: -2px;
+.sticker-tr {
+  right: -8px;
   top: -4px;
   transform: rotate(7deg);
   animation: floatB 3.9s ease-in-out infinite;
+}
+
+.sticker-bl {
+  left: -12px;
+  bottom: -2px;
+  transform: rotate(6deg);
+  animation: floatB 3.7s ease-in-out -1.2s infinite;
+}
+
+.sticker-br {
+  right: -10px;
+  bottom: -4px;
+  transform: rotate(-7deg);
+  animation: floatA 4.1s ease-in-out -0.8s infinite;
 }
 
 @keyframes floatA {
@@ -1309,12 +1349,15 @@ button,
   }
 
   .sticker-float {
-    width: 52px;
-    height: 52px;
+    width: 50px;
+    height: 50px;
+    border-radius: 13px;
   }
 
-  .sticker-a { left: calc(50% - 118px); bottom: -4px; }
-  .sticker-b { right: calc(50% - 118px); top: -4px; }
+  .sticker-tl { left: calc(50% - 122px); top: -4px; }
+  .sticker-tr { right: calc(50% - 122px); top: -4px; }
+  .sticker-bl { left: calc(50% - 122px); bottom: -4px; }
+  .sticker-br { right: calc(50% - 122px); bottom: -4px; }
 
   .games-grid {
     grid-template-columns: 1fr;
@@ -3720,6 +3763,27 @@ button.hop-stop:focus-visible {
 .hud-pause-btn.is-paused {
   background: var(--gold);
   color: var(--ink);
+}
+
+/* Hero CTA icon & Add-to-Home-Screen spotlight feedback */
+.hero-cta-row .btn svg {
+  flex-shrink: 0;
+  vertical-align: -2px;
+}
+
+.shortcut-card.is-spotlight {
+  border-color: var(--ink);
+  animation: shortcutSpotlight 0.8s ease-in-out 2;
+}
+
+.shortcut-box.is-os-match {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--gold);
+}
+
+@keyframes shortcutSpotlight {
+  0%, 100% { box-shadow: 5px 5px 0 var(--ink); }
+  50%      { box-shadow: 0 0 0 5px var(--gold), 5px 5px 0 var(--ink); }
 }
 
 

@@ -110,8 +110,50 @@
     }
   }
 
+  let deferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+  });
+
+  function focusShortcutGuide() {
+    const card = document.getElementById("shortcut-card");
+    if (!card) return;
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    card.classList.remove("is-spotlight");
+    void card.offsetWidth;
+    card.classList.add("is-spotlight");
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+    const iosBox = card.querySelector(".os-ios")?.closest(".shortcut-box");
+    const andBox = card.querySelector(".os-android")?.closest(".shortcut-box");
+    if (iosBox) iosBox.classList.toggle("is-os-match", isIOS);
+    if (andBox) andBox.classList.toggle("is-os-match", isAndroid);
+    showToast(isIOS ? "Tap Share ↑ then Add to Home Screen!" : "Follow the quick steps below to save it!");
+    setTimeout(() => card.classList.remove("is-spotlight"), 2600);
+  }
+
   document.getElementById("btn-home").addEventListener("click", () => { window.SFX.tap(); switchView("hub"); });
-  document.getElementById("btn-quick-play").addEventListener("click", () => { window.SFX.unlock(); window.SFX.tap(); switchView("hop"); });
+  const btnAddShortcut = document.getElementById("btn-add-shortcut");
+  if (btnAddShortcut) {
+    btnAddShortcut.addEventListener("click", async () => {
+      window.SFX.unlock();
+      window.SFX.tap();
+      if (deferredInstallPrompt) {
+        try {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          if (choice && choice.outcome === "accepted") {
+            showToast("Added to your home screen!");
+            return;
+          }
+        } catch (_) {}
+      }
+      focusShortcutGuide();
+    });
+  }
   document.getElementById("btn-share-hub").addEventListener("click", () => {
     window.SFX.tap();
     shareText("Steve sent another link — play Steve's 2026 Link Arcade (Bike Hop, Shoe Store Match, XC Run & Solitaire)! 📱🔗");

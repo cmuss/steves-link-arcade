@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,500&family=Yellowtail&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=14" />
 </head>
 <body>
   <div class="app-shell">
@@ -95,8 +95,14 @@
             Four custom mini-games starring Steve's 2026 personas—Mid-Atlantic bike trails, Dick's stockroom shoebox matching with real links, Coach Steve's cross-country course, and drag-and-drop family Solitaire! Play on phone, tablet, or laptop.
           </p>
           <div class="hero-cta-row">
-            <button type="button" id="btn-quick-play" class="btn btn-primary btn-lg">
-              Play Link Hop <span aria-hidden="true">→</span>
+            <button type="button" id="btn-add-shortcut" class="btn btn-primary btn-lg">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="6" y="2" width="12" height="20" rx="2.5"></rect>
+                <line x1="12" y1="8" x2="12" y2="14"></line>
+                <line x1="9" y1="11" x2="15" y2="11"></line>
+                <circle cx="12" cy="18" r="0.6" fill="currentColor"></circle>
+              </svg>
+              Add to Home Screen
             </button>
             <button type="button" id="btn-share-hub" class="btn btn-secondary btn-lg">
               Share Link
@@ -108,12 +114,22 @@
           <div class="hero-portrait-frame">
             <img src="assets/scenes/steve-hero.webp" alt="Comic portrait of Steve looking shocked in a patterned cap" class="hero-portrait" />
           </div>
-          <div class="sticker-float sticker-a">
-            <img src="assets/sprites/steve-bike.webp" alt="Bike Trail Steve" />
-          </div>
-          <div class="sticker-float sticker-b">
-            <img src="assets/sprites/steve-rug.webp" alt="Cozy Rug Steve" />
-          </div>
+          <a class="sticker-float sticker-link sticker-tl" href="https://www.threads.com/@baltimoresun/post/Da--qKFmm08" target="_blank" rel="noopener noreferrer" title="Shared link: Downtown Bear Watch (Threads)" aria-label="Shared link: Downtown Bear Watch">
+            <img src="assets/links/bear.webp" alt="Downtown Bear Watch link" />
+            <span class="sticker-link-tag">LINK</span>
+          </a>
+          <a class="sticker-float sticker-link sticker-tr" href="https://www.instagram.com/reel/DawBnYpAkrf/" target="_blank" rel="noopener noreferrer" title="Shared link: Rehoboth Beach Special (Instagram)" aria-label="Shared link: Rehoboth Beach Special">
+            <img src="assets/links/rehoboth.webp" alt="Rehoboth Beach link" />
+            <span class="sticker-link-tag">REEL</span>
+          </a>
+          <a class="sticker-float sticker-link sticker-bl" href="https://www.threads.com/share/BAetxe0laf" target="_blank" rel="noopener noreferrer" title="Shared link: Switch 2 Gift Card Deal (Threads)" aria-label="Shared link: Switch 2 Gift Card Deal">
+            <img src="assets/links-front/switch2.svg" alt="Switch 2 deal link" />
+            <span class="sticker-link-tag">DEAL</span>
+          </a>
+          <a class="sticker-float sticker-link sticker-br" href="https://www.threads.com/share/BAE9U2bu_M" target="_blank" rel="noopener noreferrer" title="Shared link: Cat Dad (Threads)" aria-label="Shared link: Cat Dad">
+            <img src="assets/links-front/catdad.svg" alt="Cat Dad link" />
+            <span class="sticker-link-tag">LINK</span>
+          </a>
         </div>
       </section>
 
@@ -194,7 +210,7 @@
 
       <!-- Save to Phone Home Screen Shortcut Guide -->
       <section class="section-block" aria-labelledby="shortcut-heading">
-        <div class="shortcut-card">
+        <div id="shortcut-card" class="shortcut-card">
           <div class="shortcut-head">
             <img src="assets/icon-192.png" alt="Steve's Link Arcade app icon" class="shortcut-icon" />
             <div>
@@ -606,10 +622,10 @@
 
   <script src="js/data.js?v=10"></script>
   <script src="js/sound.js?v=10"></script>
-  <script src="js/hop.js?v=13"></script>
+  <script src="js/hop.js?v=14"></script>
   <script src="js/match.js?v=10"></script>
   <script src="js/ski.js?v=13"></script>
   <script src="js/solitaire.js?v=13"></script>
-  <script src="js/app.js?v=10"></script>
+  <script src="js/app.js?v=14"></script>
 </body>
 </html>

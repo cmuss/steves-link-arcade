@@ -537,7 +537,7 @@
 
     // Wide uncrowded parallax strips across all expanded landmarks
     const wilmBlend = lm.id === "wilmington" ? getWilmRiverBlend() : 0;
-    const tileW = lm.id === "baker" ? 2580 : lm.id === "downtown" ? 2480 : lm.id === "hershey" ? 1920 : lm.id === "rehoboth" ? 1480 : lm.id === "wilmington" ? (wilmBlend < 0.5 ? 840 : 1220) : 480;
+    const tileW = lm.id === "baker" ? 2580 : lm.id === "downtown" ? 2800 : lm.id === "hershey" ? 1920 : lm.id === "rehoboth" ? 1480 : lm.id === "wilmington" ? (wilmBlend < 0.5 ? 840 : 1220) : 480;
     const off = -(scrollX * 0.22) % tileW;
     for (let x = off - tileW; x < W + tileW; x += tileW) {
       if (lm.id === "baker") {
@@ -1251,6 +1251,106 @@
         ctx.fillRect(x + 2302, groundY - 114, 28, 11); ctx.strokeRect(x + 2302, groundY - 114, 28, 11);
         ctx.fillStyle = "#18181b"; ctx.font = "800 5.5px 'DM Sans', sans-serif";
         ctx.fillText("E. 5th", x + 2316, groundY - 106);
+
+        // --- 13. BAKEHOUSE (red brick corner building, iconic Lester Bowie trumpet mural, cream/red storefront, A-frame & white patio chairs!) ---
+        // Left terracotta-brick storefront wing (2484..2582)
+        ctx.fillStyle = "#a3472c"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 2484, groundY - 168, 98, 168); ctx.strokeRect(x + 2484, groundY - 168, 98, 168);
+        // Subtle cream upper windows + AC unit
+        ctx.fillStyle = "#e7e5e4"; ctx.strokeStyle = "#57534e"; ctx.lineWidth = 1.2;
+        for (const wx of [2498, 2538]) {
+          ctx.fillRect(x + wx, groundY - 148, 26, 36); ctx.strokeRect(x + wx, groundY - 148, 26, 36);
+          ctx.fillStyle = "#94a3b8"; ctx.fillRect(x + wx + 3, groundY - 144, 20, 28);
+          ctx.fillStyle = "#e7e5e4";
+        }
+        ctx.fillStyle = "#d6d3d1"; ctx.fillRect(x + 2540, groundY - 122, 22, 12); // window AC
+        // Classic cream cornice & deep-red Bakehouse transom panel
+        ctx.fillStyle = "#f5f5f4"; ctx.fillRect(x + 2486, groundY - 82, 94, 18);
+        ctx.fillStyle = "#991b1b"; ctx.fillRect(x + 2492, groundY - 78, 82, 11);
+        ctx.fillStyle = "#fef3c7"; ctx.font = "800 6.5px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText("BAKEHOUSE", x + 2533, groundY - 70);
+        // Bright white-framed storefront glass + red entry door + A-frame sign
+        ctx.fillStyle = "#f8fafc"; ctx.fillRect(x + 2490, groundY - 64, 86, 64);
+        ctx.fillStyle = "#b91c1c"; ctx.fillRect(x + 2496, groundY - 58, 22, 58); // red door
+        ctx.fillStyle = "#334155"; ctx.fillRect(x + 2500, groundY - 52, 14, 30);
+        ctx.fillStyle = "#cbd5e1"; ctx.fillRect(x + 2524, groundY - 58, 46, 46); // big front display window
+        ctx.fillStyle = "#1e293b"; ctx.fillRect(x + 2528, groundY - 54, 38, 38);
+        // White A-frame sidewalk sign
+        ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(x + 2488, groundY - 2); ctx.lineTo(x + 2493, groundY - 24); ctx.lineTo(x + 2503, groundY - 24); ctx.lineTo(x + 2501, groundY - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // Main deep-red painted brick corner wall (2582..2782) with famous Lester Bowie mural!
+        ctx.fillStyle = "#992a24"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 2582, groundY - 174, 200, 174); ctx.strokeRect(x + 2582, groundY - 174, 200, 174);
+        // Painterly colorful mural splashes (orange, gold, sky-blue, teal) behind the trumpeter!
+        const splashColors = [
+          [2650, -124, 28, "rgba(249,115,22,0.72)"],
+          [2670, -110, 22, "rgba(56,189,248,0.62)"],
+          [2640, -96,  24, "rgba(250,204,21,0.66)"],
+          [2662, -138, 20, "rgba(239,68,68,0.62)"],
+          [2680, -128, 16, "rgba(20,184,166,0.58)"],
+          [2630, -132, 18, "rgba(251,146,60,0.64)"],
+        ];
+        for (const [sx, sy, sr, col] of splashColors) {
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(x + sx, groundY + sy, sr, 0, Math.PI * 2); ctx.fill();
+        }
+        // Monochrome charcoal/sepia portrait silhouette of Lester Bowie playing trumpet!
+        ctx.save();
+        // Shoulders & torso
+        ctx.fillStyle = "#292524";
+        ctx.beginPath();
+        ctx.moveTo(x + 2592, groundY - 66);
+        ctx.quadraticCurveTo(x + 2592, groundY - 110, x + 2616, groundY - 114);
+        ctx.lineTo(x + 2630, groundY - 114);
+        ctx.lineTo(x + 2634, groundY - 66);
+        ctx.closePath(); ctx.fill();
+        // Subtle coat highlights
+        ctx.fillStyle = "#78716c";
+        ctx.fillRect(x + 2600, groundY - 102, 12, 34);
+        // Head + signature crown/cap silhouette
+        ctx.fillStyle = "#44403c";
+        ctx.beginPath(); ctx.ellipse(x + 2618, groundY - 134, 14, 17, 0.1, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#1c1917";
+        ctx.beginPath(); ctx.arc(x + 2615, groundY - 144, 13, Math.PI, 0); ctx.fill();
+        // Hands + gleaming diagonal brass trumpet pointing toward the colorful burst!
+        ctx.strokeStyle = "#d6d3d1"; ctx.lineWidth = 3.2; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(x + 2628, groundY - 126); ctx.lineTo(x + 2678, groundY - 106); ctx.stroke();
+        ctx.fillStyle = "#e7e5e4";
+        ctx.beginPath(); ctx.moveTo(x + 2674, groundY - 109); ctx.lineTo(x + 2689, groundY - 114); ctx.lineTo(x + 2684, groundY - 96); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#a8a29e"; ctx.fillRect(x + 2644, groundY - 122, 10, 8);
+        ctx.restore();
+        // Right side white-framed windows on the 3-story brick wall
+        for (const wx of [2702, 2746]) {
+          for (const wy of [groundY - 146, groundY - 102]) {
+            ctx.fillStyle = "#f5f5f4"; ctx.fillRect(x + wx - 2, wy - 2, 20, 30);
+            ctx.fillStyle = "#57534e"; ctx.fillRect(x + wx, wy, 16, 26);
+            ctx.fillStyle = "#e7e5e4"; ctx.fillRect(x + wx, wy + 12, 16, 2);
+          }
+        }
+        // Ground-floor dark café windows
+        ctx.fillStyle = "#1c1917";
+        ctx.fillRect(x + 2636, groundY - 56, 30, 56);
+        ctx.fillRect(x + 2700, groundY - 56, 52, 42);
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(x + 2640, groundY - 52, 22, 48);
+        ctx.fillRect(x + 2704, groundY - 52, 44, 34);
+        // White wire café bistro chairs & tiny patio table out front!
+        ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 1.6;
+        for (const cx of [2688, 2722, 2756]) {
+          ctx.beginPath();
+          ctx.moveTo(x + cx - 6, groundY - 16); ctx.lineTo(x + cx + 6, groundY - 16);
+          ctx.moveTo(x + cx - 5, groundY - 16); ctx.lineTo(x + cx - 5, groundY - 2);
+          ctx.moveTo(x + cx + 5, groundY - 16); ctx.lineTo(x + cx + 5, groundY - 2);
+          ctx.moveTo(x + cx - 6, groundY - 26); ctx.lineTo(x + cx - 6, groundY - 16);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#e7e5e4"; ctx.fillRect(x + 2698, groundY - 20, 18, 3);
+        ctx.fillRect(x + 2706, groundY - 17, 2.5, 15);
+        // Classic blue-post glowing globe lamppost right beside the mural!
+        ctx.fillStyle = "#1e3a8a"; ctx.fillRect(x + 2658, groundY - 102, 5, 102);
+        ctx.fillStyle = "#fef9c3"; ctx.strokeStyle = "#18181b"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(x + 2660.5, groundY - 106, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
       } else if (lm.id === "carroll") {
         ctx.fillStyle = "#9a3412"; ctx.fillRect(x + 18, groundY - 102, 74, 62);
