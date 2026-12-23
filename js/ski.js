@@ -101,6 +101,28 @@
     return { id: "xc", name: "Wooded XC Trail", hazard: "pine" };
   }
 
+  function getCourseHalfW(z = curZone()) {
+    if (z.id === "xc") return Math.min((W - 96) * 0.5, W * 0.29);
+    if (z.id === "track") return Math.min((W - 84) * 0.5, W * 0.36);
+    return Math.min((W - 44) * 0.5, W * 0.43);
+  }
+
+  function getCourseCurveAt(worldY, z = curZone()) {
+    // Organic winding S-bends: gentle on HS Field, sweeping oval turns on Track,
+    // bold unmistakable curving trails through the Wooded XC Trail!
+    const hw = getCourseHalfW(z);
+    const maxSafe = Math.max(12, W * 0.5 - hw - 18);
+    const amp = z.id === "xc" ? Math.min(maxSafe, Math.min(108, W * 0.165))
+              : z.id === "track" ? Math.min(maxSafe, Math.min(72, W * 0.12))
+              : Math.min(maxSafe, Math.min(34, W * 0.06));
+    const s = worldY * (z.id === "xc" ? 0.0062 : z.id === "track" ? 0.0046 : 0.0032);
+    return (Math.sin(s) * 0.72 + Math.sin(s * 0.53 + 1.4) * 0.28) * amp;
+  }
+
+  function getCourseCenter(y, z = curZone()) {
+    return W * 0.5 + getCourseCurveAt(scrollY + y, z);
+  }
+
   function resize() {
     const rect = stage.getBoundingClientRect();
     if (rect.width < 10 || rect.height < 10) return;
@@ -158,28 +180,32 @@
 
   function spawnObstacle() {
     const z = curZone();
-    const pad = 42;
-    const x = pad + Math.random() * Math.max(40, W - pad * 2);
+    const hw = getCourseHalfW(z);
+    const spanPad = 32;
+    const relX = (Math.random() * 2 - 1) * Math.max(24, hw - spanPad);
     if (z.hazard === "cone") {
       // HS Athletic Field: cones + rolling soccer balls, team bench/water cooler, yard-line painting cart, rare flying frisbee/football!
       fieldCycle += 1;
       const slot = fieldCycle % 9;
       if (slot === 2 || slot === 7) {
+        const y = H + 48;
         const dir = Math.random() < 0.5 ? 1 : -1;
         obstacles.push({
-          kind: "soccer", x, y: H + 48, r: 16,
+          kind: "soccer", relX, x: getCourseCenter(y, z) + relX, y, r: 16,
           vx: dir * (62 + Math.random() * 30), spin: 0,
         });
       } else if (slot === 4) {
+        const y = H + 56;
         const side = Math.random() < 0.5 ? -1 : 1;
-        const bx = side === -1 ? Math.min(92, W * 0.17) : Math.max(W - 92, W * 0.83);
-        obstacles.push({ kind: "bench", x: bx, y: H + 56, side, r: 34 });
+        const bRel = side * Math.max(24, hw - 48);
+        obstacles.push({ kind: "bench", relX: bRel, x: getCourseCenter(y, z) + bRel, y, side, r: 34 });
       } else if (slot === 6) {
+        const y = H + 58;
         const dir = Math.random() < 0.5 ? 1 : -1;
-        const cx = dir === 1 ? Math.max(66, W * 0.24) : Math.min(W - 66, W * 0.76);
+        const cRel = -dir * Math.max(24, hw * 0.46);
         obstacles.push({
-          kind: "cart", x: cx, y: H + 58, r: 22,
-          dir, vx: dir * 32, trailStartX: cx - dir * 18, paintedSlowed: false,
+          kind: "cart", relX: cRel, x: getCourseCenter(y, z) + cRel, y, r: 22,
+          dir, vx: dir * 32, trailRelStartX: cRel - dir * 18, trailStartX: getCourseCenter(y, z) + cRel - dir * 18, paintedSlowed: false,
         });
       } else if (slot === 8) {
         const dir = Math.random() < 0.5 ? 1 : -1;
@@ -191,7 +217,8 @@
           r: 18, dir, startX, flightT: 0, flightDur: 1.15, landed: false, spin: 0,
         });
       } else {
-        obstacles.push({ kind: "cone", x, y: H + 52, r: 17 });
+        const y = H + 52;
+        obstacles.push({ kind: "cone", relX, x: getCourseCenter(y, z) + relX, y, r: 17 });
       }
     } else if (z.hazard === "hurdle") {
       // Roughly half of track hurdles include a steeplechase water pit right after the barrier;
@@ -207,26 +234,29 @@
         });
       } else {
         const waterPit = (steepleCounter % 2 === 0);
-        obstacles.push({ kind: "hurdle", x, y: H + (waterPit ? 82 : 52), r: 24, w: 56, waterPit });
+        const y = H + (waterPit ? 82 : 52);
+        obstacles.push({ kind: "hurdle", relX, x: getCourseCenter(y, z) + relX, y, r: 24, w: 56, waterPit });
       }
     } else {
       // Wooded XC Trail: pine trees + all 7 requested XC hazards (NO fallen log!)
       xcCycle += 1;
-      const dw = Math.min(W - 56, W * 0.74);
-      const dx = (W - dw) / 2;
-      const trailX = dx + 38 + Math.random() * Math.max(40, dw - 76);
+      const trailRel = (Math.random() * 2 - 1) * Math.max(22, hw - 42);
       const slot = xcCycle % 12;
       if (slot === 2) {
-        obstacles.push({ kind: "mud", x: trailX, y: H + 56, rx: 46, ry: 26, r: 34, splashed: false });
+        const y = H + 56;
+        obstacles.push({ kind: "mud", relX: trailRel, x: getCourseCenter(y, z) + trailRel, y, rx: 46, ry: 26, r: 34, splashed: false });
       } else if (slot === 4) {
-        obstacles.push({ kind: "roots", x: trailX, y: H + 48, w: 72, r: 28 });
+        const y = H + 48;
+        obstacles.push({ kind: "roots", relX: trailRel, x: getCourseCenter(y, z) + trailRel, y, w: 72, r: 28 });
       } else if (slot === 6) {
-        obstacles.push({ kind: "hay", x: trailX, y: H + 52, w: 58, r: 26 });
+        const y = H + 52;
+        obstacles.push({ kind: "hay", relX: trailRel, x: getCourseCenter(y, z) + trailRel, y, w: 58, r: 26 });
       } else if (slot === 7) {
+        const y = H + 50;
         const side = Math.random() < 0.5 ? -1 : 1;
-        const ropeW = Math.min(115, dw * 0.34);
-        const fx = side === -1 ? dx + ropeW * 0.5 : dx + dw - ropeW * 0.5;
-        obstacles.push({ kind: "flags", x: fx, y: H + 50, w: ropeW, side, r: ropeW * 0.45 });
+        const ropeW = Math.min(115, hw * 0.68);
+        const fRel = side * (hw - ropeW * 0.5);
+        obstacles.push({ kind: "flags", relX: fRel, x: getCourseCenter(y, z) + fRel, y, w: ropeW, side, r: ropeW * 0.45 });
       } else if (slot === 9) {
         const dir = Math.random() < 0.5 ? 1 : -1;
         const variant = Math.random() < 0.55 ? "deer" : "squirrel";
@@ -236,30 +266,37 @@
           dir, vx: (variant === "squirrel" ? 165 : 130) * dir, phase: 0, r: variant === "deer" ? 22 : 16,
         });
       } else if (slot === 10) {
-        const bridgeW = Math.min(108, dw * 0.38);
-        const bx = dx + bridgeW * 0.55 + Math.random() * Math.max(20, dw - bridgeW * 1.1);
-        obstacles.push({ kind: "bridge", x: bx, y: H + 68, w: bridgeW, h: 58, crossed: false, splashed: false });
+        const y = H + 68;
+        const bridgeW = Math.min(108, hw * 0.76);
+        const bRel = (Math.random() * 2 - 1) * Math.max(12, hw - bridgeW * 0.55);
+        obstacles.push({ kind: "bridge", relX: bRel, x: getCourseCenter(y, z) + bRel, y, w: bridgeW, h: 58, crossed: false, splashed: false });
       } else if (slot === 11) {
+        const y = H + 54;
         const side = Math.random() < 0.5 ? -1 : 1;
-        const wx = side === -1 ? dx + 36 : dx + dw - 36;
-        obstacles.push({ kind: "water", x: wx, y: H + 54, side, r: 28 });
+        const wRel = side * Math.max(24, hw - 36);
+        obstacles.push({ kind: "water", relX: wRel, x: getCourseCenter(y, z) + wRel, y, side, r: 28 });
       } else {
-        obstacles.push({ kind: "pine", x, y: H + 68, r: 20, scale: 0.95 + Math.random() * 0.2 });
+        const y = H + 68;
+        obstacles.push({ kind: "pine", relX: trailRel, x: getCourseCenter(y, z) + trailRel, y, r: 20, scale: 0.95 + Math.random() * 0.2 });
       }
     }
   }
 
   function spawnPowerup() {
-    const pad = 54;
-    const x = pad + Math.random() * Math.max(40, W - pad * 2);
+    const z = curZone();
+    const hw = getCourseHalfW(z);
+    const relX = (Math.random() * 2 - 1) * Math.max(24, hw - 40);
+    const y = H + 48;
     dewBarToggle = (dewBarToggle + 1) % 2;
     const kind = dewBarToggle === 0 ? "dew" : "powerbar";
-    powerups.push({ kind, x, y: H + 48, phase: Math.random() * 6 });
+    powerups.push({ kind, relX, x: getCourseCenter(y, z) + relX, y, phase: Math.random() * 6 });
   }
 
   function spawnRunner() {
-    const pad = 44;
-    const x = pad + Math.random() * Math.max(40, W - pad * 2);
+    const z = curZone();
+    const hw = getCourseHalfW(z);
+    const relX = (Math.random() * 2 - 1) * Math.max(24, hw - 34);
+    const y = H + 76;
     const cues = ["STRONG STRIDE!", "KEEP PUSHING!", "GREAT FORM!", "STAY TALL!", "TRUST IT!"];
     let variant = Math.floor(Math.random() * runnerImgs.length);
     if (runnerImgs.length > 1 && variant === lastRunnerVariant) {
@@ -267,7 +304,7 @@
     }
     lastRunnerVariant = variant;
     runners.push({
-      x, y: H + 76, vy: 42 + Math.random() * 24,
+      relX, x: getCourseCenter(y, z) + relX, y, vy: 42 + Math.random() * 24,
       cheered: false, cue: cues[Math.floor(Math.random() * cues.length)],
       phase: Math.random() * 6, variant,
     });
@@ -338,24 +375,30 @@
       quoteTimer = 5.2 + Math.random() * 2.0;
     }
 
+    const cy = getCoachY();
+    const zNow = curZone();
+    const hwNow = getCourseHalfW(zNow);
+    const offCourse = zNow.id !== "field" && Math.abs(coach.x - getCourseCenter(cy, zNow)) > hwNow + 10;
+
     const baseTarget = 195 + Math.min(125, distM * 0.062);
     let curSpeed = baseTarget;
     if (stumbleTimer > 0) curSpeed *= 0.45;
     else if (mudTimer > 0) curSpeed *= 0.56;
     else if (turboActive > 0) curSpeed *= 1.55;
+    else if (offCourse) curSpeed *= 0.84;
     speedY += (curSpeed - speedY) * Math.min(1, dt * 7);
 
     const dy = speedY * dt;
     scrollY += dy;
     distM += dy * 0.195;
-    stridePhase += dt * (stumbleTimer > 0 ? 3.5 : mudTimer > 0 ? 6.5 : turboActive > 0 ? 15 : 10);
+    stridePhase += dt * (stumbleTimer > 0 ? 3.5 : mudTimer > 0 ? 6.5 : turboActive > 0 ? 15 : offCourse ? 8.5 : 10);
 
     dustTimer -= dt;
     if (dustTimer <= 0 && stumbleTimer <= 0) {
       dustTimer = turboActive > 0 ? 0.07 : 0.16;
       const side = Math.sin(stridePhase) >= 0 ? -9 : 9;
-      const puffCol = curZone().id === "track" ? "rgba(210,120,90,0.65)" : curZone().id === "xc" ? "rgba(180,145,105,0.65)" : "rgba(235,245,230,0.65)";
-      particles.push({ x: coach.x + side, y: getCoachY() + 40, vx: (Math.random() - 0.5) * 22, vy: -34 - Math.random() * 18, r: 3.5 + Math.random() * 3, color: puffCol, life: 0.36, age: 0, noStroke: true });
+      const puffCol = offCourse ? "rgba(74,222,128,0.55)" : curZone().id === "track" ? "rgba(210,120,90,0.65)" : curZone().id === "xc" ? "rgba(180,145,105,0.65)" : "rgba(235,245,230,0.65)";
+      particles.push({ x: coach.x + side, y: cy + 40, vx: (Math.random() - 0.5) * 22, vy: -34 - Math.random() * 18, r: 3.5 + Math.random() * 3, color: puffCol, life: 0.36, age: 0, noStroke: true });
     }
 
     const z = curZone();
@@ -363,7 +406,7 @@
       lastZone = z.id;
       bannerText = z.id === "track" ? "NEXT: OUTDOOR RED-CLAY TRACK" : "NEXT: WOODED CROSS-COUNTRY TRAIL";
       bannerTimer = 2.6;
-      shoutCoaching(z.id === "track" ? "HIT THE TRACK — HOLD YOUR FORM!" : "INTO THE WOODS — SHORTEN YOUR STRIDE!");
+      shoutCoaching(z.id === "track" ? "HIT THE TRACK — HOLD YOUR FORM!" : "INTO THE WOODS — FOLLOW THE CURVES!");
       window.SFX.coin();
     }
 
@@ -380,14 +423,14 @@
     coach.x = Math.max(36, Math.min(W - 36, coach.x + coach.vx * dt));
     coach.angle = Math.max(-1, Math.min(1, coach.vx / steerMax));
 
-    const cy = getCoachY();
-
     if (monster.active && Math.random() < 0.28) {
       const footSide = Math.sin(monster.anim) >= 0 ? -15 : 15;
-      prints.push({ x: monster.x + footSide, y: monster.y + 36, r: 9.5 });
+      const py = monster.y + 36;
+      prints.push({ relX: monster.x + footSide - getCourseCenter(py, z), x: monster.x + footSide, y: py, r: 9.5 });
     }
     for (let i = prints.length - 1; i >= 0; i--) {
       prints[i].y -= dy;
+      if (typeof prints[i].relX === "number") prints[i].x = getCourseCenter(prints[i].y, z) + prints[i].relX;
       if (prints[i].y < -30) prints.splice(i, 1);
     }
 
@@ -442,6 +485,7 @@
     for (let i = runners.length - 1; i >= 0; i--) {
       const rn = runners[i];
       rn.y -= (dy - rn.vy * dt);
+      if (typeof rn.relX === "number") rn.x = getCourseCenter(rn.y, z) + rn.relX;
       if (rn.y < -90) { runners.splice(i, 1); continue; }
       if (!rn.cheered && Math.hypot(rn.x - coach.x, rn.y - cy) < 92) {
         rn.cheered = true;
@@ -457,6 +501,7 @@
     for (let i = powerups.length - 1; i >= 0; i--) {
       const pu = powerups[i];
       pu.y -= dy;
+      if (typeof pu.relX === "number") pu.x = getCourseCenter(pu.y, z) + pu.relX;
       pu.phase += dt * 4.5;
       if (pu.y < -80) { powerups.splice(i, 1); continue; }
       if (Math.hypot(pu.x - coach.x, pu.y - (cy + 10)) < 44) {
@@ -500,18 +545,38 @@
           burst(o.x, o.y + 4, "#ffffff", 5);
         }
       } else if (o.kind === "soccer") {
-        o.x += o.vx * dt;
         o.spin = (o.spin || 0) + (o.vx / 14) * dt;
-        if (o.x < 40) { o.x = 40; o.vx = Math.abs(o.vx); }
-        else if (o.x > W - 40) { o.x = W - 40; o.vx = -Math.abs(o.vx); }
+        const limit = Math.max(24, getCourseHalfW(z) - 20);
+        if (typeof o.relX === "number") {
+          o.relX += o.vx * dt;
+          if (o.relX < -limit) { o.relX = -limit; o.vx = Math.abs(o.vx); }
+          else if (o.relX > limit) { o.relX = limit; o.vx = -Math.abs(o.vx); }
+          o.x = getCourseCenter(o.y, z) + o.relX;
+        } else {
+          o.x += o.vx * dt;
+          if (o.x < 40) { o.x = 40; o.vx = Math.abs(o.vx); }
+          else if (o.x > W - 40) { o.x = W - 40; o.vx = -Math.abs(o.vx); }
+        }
       } else if (o.kind === "cart") {
-        o.x += o.vx * dt;
-        if (o.x < 56) { o.x = 56; o.vx = 0; }
-        else if (o.x > W - 56) { o.x = W - 56; o.vx = 0; }
+        const limit = Math.max(30, getCourseHalfW(z) - 32);
+        if (typeof o.relX === "number") {
+          o.relX += o.vx * dt;
+          if (o.relX < -limit) { o.relX = -limit; o.vx = 0; }
+          else if (o.relX > limit) { o.relX = limit; o.vx = 0; }
+          const cxNow = getCourseCenter(o.y, z);
+          o.x = cxNow + o.relX;
+          o.trailStartX = cxNow + (o.trailRelStartX ?? (o.relX - o.dir * 18));
+        } else {
+          o.x += o.vx * dt;
+          if (o.x < 56) { o.x = 56; o.vx = 0; }
+          else if (o.x > W - 56) { o.x = W - 56; o.vx = 0; }
+        }
       } else if (o.kind === "critter") {
         o.phase += dt * 11;
         o.x += o.vx * dt;
         if (o.x < -70 || o.x > W + 70) { obstacles.splice(i, 1); continue; }
+      } else if (typeof o.relX === "number") {
+        o.x = getCourseCenter(o.y, z) + o.relX;
       }
       if (o.y < -120) { obstacles.splice(i, 1); continue; }
 
@@ -730,41 +795,153 @@
     ctx.restore();
   }
 
+  function traceRibbon(hw, stepY = 14) {
+    ctx.beginPath();
+    for (let y = -stepY; y <= H + stepY; y += stepY) {
+      const cx = getCourseCenter(y);
+      if (y === -stepY) ctx.moveTo(cx - hw, y);
+      else ctx.lineTo(cx - hw, y);
+    }
+    for (let y = H + stepY; y >= -stepY; y -= stepY) {
+      const cx = getCourseCenter(y);
+      ctx.lineTo(cx + hw, y);
+    }
+    ctx.closePath();
+  }
+
+  function strokeCurveLine(offsetFromCenter, stepY = 14) {
+    ctx.beginPath();
+    for (let y = -stepY; y <= H + stepY; y += stepY) {
+      const x = getCourseCenter(y) + offsetFromCenter;
+      if (y === -stepY) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  function drawTurnChevrons(hw, z) {
+    // Draw bright yellow/black roadside chevron markers along sharp curves ahead!
+    const step = 132;
+    const startWorld = Math.floor(scrollY / step) * step;
+    for (let wy = startWorld; wy < scrollY + H + step; wy += step) {
+      const y = wy - scrollY;
+      if (y < -20 || y > H + 20) continue;
+      const slope = getCourseCurveAt(wy + 38, z) - getCourseCurveAt(wy - 38, z);
+      const minSlope = z.id === "xc" ? 8 : 6;
+      if (Math.abs(slope) < minSlope) continue;
+      // Outside of the turn points in the direction the road bends!
+      const side = slope > 0 ? -1 : 1;
+      const cx = getCourseCenter(y, z);
+      const signX = cx + side * (hw + 22);
+      if (signX < 12 || signX > W - 12) continue;
+      ctx.save();
+      ctx.translate(signX, y);
+      ctx.fillStyle = "#facc15";
+      ctx.strokeStyle = "#14121d";
+      ctx.lineWidth = 1.6;
+      rr(-8, -9, 16, 18, 3); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#14121d";
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      const dir = slope > 0 ? 1 : -1;
+      ctx.beginPath();
+      ctx.moveTo(-dir * 3, -4);
+      ctx.lineTo(dir * 3, 0);
+      ctx.lineTo(-dir * 3, 4);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   function drawCourse(z) {
+    const hw = getCourseHalfW(z);
     if (z.id === "field") {
       ctx.fillStyle = "#52b75b"; ctx.fillRect(0, 0, W, H);
       const stripeH = 74;
       const off = -(scrollY % (stripeH * 2));
       ctx.fillStyle = "#48a650";
       for (let y = off; y < H + stripeH * 2; y += stripeH * 2) ctx.fillRect(0, y, W, stripeH);
+      // Curved white field sidelines & yard lines spanning sideline-to-sideline
       const yOff = -(scrollY % 148);
       ctx.fillStyle = "rgba(255,255,255,0.65)";
-      for (let y = yOff; y < H + 148; y += 148) ctx.fillRect(24, y, W - 48, 3);
-      ctx.fillRect(24, 0, 4, H); ctx.fillRect(W - 28, 0, 4, H);
+      for (let y = yOff; y < H + 148; y += 148) {
+        const cx = getCourseCenter(y, z);
+        ctx.fillRect(cx - hw, y, hw * 2, 3);
+      }
+      ctx.strokeStyle = "rgba(255,255,255,0.82)";
+      ctx.lineWidth = 4;
+      strokeCurveLine(-hw);
+      strokeCurveLine(hw);
     } else if (z.id === "track") {
       ctx.fillStyle = "#48a650"; ctx.fillRect(0, 0, W, H);
-      const tx = 28, tw = W - 56;
-      ctx.fillStyle = "#c85a3b"; ctx.fillRect(tx, 0, tw, H);
-      ctx.fillStyle = "#fff";
-      for (let i = 0; i <= 5; i++) ctx.fillRect(tx + (tw / 5) * i, 0, 3, H);
-      const tOff = -(scrollY % 96);
-      ctx.fillStyle = "rgba(255,255,255,0.45)";
-      for (let y = tOff; y < H + 96; y += 96) {
-        ctx.fillRect(tx, y, 12, 3); ctx.fillRect(tx + tw - 12, y, 12, 3);
+      // Subtle mowed infield stripe sheen
+      const stripeH = 78;
+      const off = -(scrollY % (stripeH * 2));
+      ctx.fillStyle = "#429b4a";
+      for (let y = off; y < H + stripeH * 2; y += stripeH * 2) ctx.fillRect(0, y, W, stripeH);
+      // Winding terracotta red-clay track ribbon
+      ctx.fillStyle = "#9c3f26";
+      traceRibbon(hw + 4); ctx.fill();
+      ctx.fillStyle = "#c85a3b";
+      traceRibbon(hw); ctx.fill();
+      // 6 smooth curved white lane dividers
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.6;
+      for (let i = 0; i <= 5; i++) {
+        const laneOff = -hw + (hw * 2 / 5) * i;
+        strokeCurveLine(laneOff);
       }
+      // Curved yard/lap hash ticks along inside & outside edges
+      const tOff = -(scrollY % 96);
+      ctx.fillStyle = "rgba(255,255,255,0.5)";
+      for (let y = tOff; y < H + 96; y += 96) {
+        const cx = getCourseCenter(y, z);
+        ctx.fillRect(cx - hw, y, 12, 3);
+        ctx.fillRect(cx + hw - 12, y, 12, 3);
+      }
+      drawTurnChevrons(hw, z);
     } else {
       ctx.fillStyle = "#3f8d4e"; ctx.fillRect(0, 0, W, H);
-      const dw = Math.min(W - 56, W * 0.74);
-      const dx = (W - dw) / 2;
-      ctx.fillStyle = "#c99f72"; ctx.fillRect(dx, 0, dw, H);
-      ctx.fillStyle = "#9c744c"; ctx.fillRect(dx, 0, 5, H); ctx.fillRect(dx + dw - 5, 0, 5, H);
+      // Subtle decorative woodland grass/shrub tufts well OUTSIDE the winding dirt trail
+      const bushStep = 104;
+      const firstBush = Math.floor(scrollY / bushStep) * bushStep;
+      for (let wy = firstBush; wy < scrollY + H + bushStep; wy += bushStep) {
+        const y = wy - scrollY;
+        const cx = getCourseCenter(y, z);
+        const seed = Math.abs(Math.sin(wy * 0.0137));
+        const leftSpace = cx - hw;
+        if (leftSpace > 24) {
+          ctx.fillStyle = seed > 0.5 ? "#2f743d" : "#286634";
+          ctx.beginPath(); ctx.arc(leftSpace * (0.35 + seed * 0.2), y, 10 + seed * 7, 0, Math.PI * 2); ctx.fill();
+        }
+        const rightEdge = cx + hw;
+        const rightSpace = W - rightEdge;
+        if (rightSpace > 24) {
+          ctx.fillStyle = seed > 0.45 ? "#2d703a" : "#266031";
+          ctx.beginPath(); ctx.arc(rightEdge + rightSpace * (0.45 + (1 - seed) * 0.2), y + 18, 9 + (1 - seed) * 7, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      // Winding earthy brown border + sandy-tan dirt trail ribbon!
+      ctx.fillStyle = "#9c744c";
+      traceRibbon(hw + 5); ctx.fill();
+      ctx.fillStyle = "#c99f72";
+      traceRibbon(hw); ctx.fill();
+      // Subtle worn center racing line groove
+      ctx.strokeStyle = "rgba(156,116,76,0.28)";
+      ctx.lineWidth = 10;
+      strokeCurveLine(0);
+      // Alternating red (left) & white (right) XC course pennant flags hugging the curving trail!
       const pOff = -(scrollY % 116);
       for (let y = pOff; y < H + 116; y += 116) {
+        const cx = getCourseCenter(y, z);
+        const lx = cx - hw - 3;
+        const rx = cx + hw + 3;
         ctx.fillStyle = "#dc2626";
-        ctx.beginPath(); ctx.moveTo(dx - 2, y); ctx.lineTo(dx - 18, y + 8); ctx.lineTo(dx - 2, y + 16); ctx.fill();
-        ctx.fillStyle = "#fff";
-        ctx.beginPath(); ctx.moveTo(dx + dw + 2, y); ctx.lineTo(dx + dw + 18, y + 8); ctx.lineTo(dx + dw + 2, y + 16); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(lx, y); ctx.lineTo(lx - 16, y + 8); ctx.lineTo(lx, y + 16); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.moveTo(rx, y); ctx.lineTo(rx + 16, y + 8); ctx.lineTo(rx, y + 16); ctx.fill();
       }
+      drawTurnChevrons(hw, z);
     }
 
     const first = Math.floor(distM / 250) * 250;
@@ -1668,6 +1845,56 @@
         ];
         powerups = [];
       }
+      updateHUD();
+      render(performance.now());
+    },
+    previewXCCurve() {
+      distM = 1720;
+      lastZone = "xc";
+      scrollY = 210;
+      monster.active = false;
+      running = false;
+      startOverlay.hidden = true;
+      overOverlay.hidden = true;
+      const z = curZone();
+      const hw = getCourseHalfW(z);
+      const cy = getCoachY();
+      coach.x = getCourseCenter(cy, z);
+      runners = [
+        { relX: -36, x: getCourseCenter(cy + 112, z) - 36, y: cy + 112, vy: 0, cheered: false, cue: "PACE!", phase: 0.4, variant: 0 },
+        { relX: 44,  x: getCourseCenter(cy + 42, z) + 44,  y: cy + 42,  vy: 0, cheered: false, cue: "PACE!", phase: 1.5, variant: 2 },
+      ];
+      obstacles = [
+        { kind: "mud",   relX: 28,  x: getCourseCenter(cy + 150, z) + 28,  y: cy + 150, rx: 46, ry: 26, r: 34, splashed: false },
+        { kind: "hay",   relX: -hw + 44, x: getCourseCenter(cy + 62, z) - hw + 44, y: cy + 62, w: 58, r: 26 },
+        { kind: "pine",  relX: hw - 36, x: getCourseCenter(cy - 34, z) + hw - 36, y: cy - 34, r: 20, scale: 1.0 },
+      ];
+      powerups = [
+        { kind: "dew", relX: -12, x: getCourseCenter(cy + 190, z) - 12, y: cy + 190, phase: 0.3 },
+      ];
+      updateHUD();
+      render(performance.now());
+    },
+    previewTrackCurve() {
+      distM = 1020;
+      lastZone = "track";
+      scrollY = 260;
+      monster.active = false;
+      running = false;
+      startOverlay.hidden = true;
+      overOverlay.hidden = true;
+      const z = curZone();
+      const cy = getCoachY();
+      coach.x = getCourseCenter(cy, z);
+      runners = [
+        { relX: -52, x: getCourseCenter(cy + 68, z) - 52, y: cy + 68, vy: 0, cheered: false, cue: "PACE!", phase: 0.2, variant: 1 },
+        { relX: 56,  x: getCourseCenter(cy + 128, z) + 56, y: cy + 128, vy: 0, cheered: false, cue: "PACE!", phase: 1.3, variant: 3 },
+      ];
+      obstacles = [
+        { kind: "hurdle", relX: -36, x: getCourseCenter(cy + 135, z) - 36, y: cy + 135, r: 24, w: 56, waterPit: true },
+        { kind: "hurdle", relX: 62,  x: getCourseCenter(cy - 22, z) + 62,  y: cy - 22,  r: 24, w: 56, waterPit: false },
+      ];
+      powerups = [];
       updateHUD();
       render(performance.now());
     },
