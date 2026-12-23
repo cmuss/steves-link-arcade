@@ -53,7 +53,7 @@
   const LANDMARKS = [
     { id: "baker",      short: "Baker Park", name: "Baker Park",             region: "Frederick, MD",  skyTop: "#7cc2f5", skyBot: "#eaf4fb", ground: "#1f242c", stripe: "#cbd5e1", surface: "blacksidewalk", obstacle: "bench" },
     { id: "downtown",   short: "Downtown",   name: "Downtown Frederick",     region: "Market St, MD",  skyTop: "#64b5f6", skyBot: "#e0f2fe", ground: "#1f242c", stripe: "#cbd5e1", surface: "blacksidewalk", obstacle: "hydrant" },
-    { id: "carroll",    short: "Carroll",    name: "Carroll Creek",          region: "Frederick, MD",  skyTop: "#7b8eb8", skyBot: "#f6c9b8", ground: "#9a3b2c", stripe: "#d6b8a8", surface: "brick",         obstacle: "boat" },
+    { id: "carroll",    short: "Carroll Creek", name: "Carroll Creek",          region: "Frederick, MD",  skyTop: "#7b8eb8", skyBot: "#f6c9b8", ground: "#9a3b2c", stripe: "#d6b8a8", surface: "brick",         obstacle: "boat" },
     { id: "wilmington", short: "Wilm. DE",   name: "Wilmington Riverwalk",   region: "Delaware",       skyTop: "#4f9ad6", skyBot: "#d9eefc", ground: "#a38c73", stripe: "#e7e5e4", surface: "boardwalk",     obstacle: "piling" },
     { id: "rehoboth",   short: "Rehoboth",   name: "Rehoboth Boardwalk",     region: "Delaware",       skyTop: "#38bdf8", skyBot: "#bae6fd", ground: "#bfa07d", stripe: "#e5d3b3", surface: "boardwalk",     obstacle: "umbrella" },
     { id: "gettysburg", short: "Gettysburg", name: "Gettysburg Battlefield", region: "Pennsylvania",   skyTop: "#2563eb", skyBot: "#cfe7fb", ground: "#8c6239", stripe: "#65a30d", surface: "dirt",          obstacle: "cannon" },
@@ -1067,6 +1067,46 @@
         ctx.fillStyle = "#86efac"; ctx.beginPath(); ctx.arc(x + 1071, groundY - 127, 11, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#14121d";
         for (const [cx, cy] of [[1067, -129], [1074, -124], [1071, -133]]) { ctx.beginPath(); ctx.arc(x + cx, groundY + cy, 1.4, 0, Math.PI * 2); ctx.fill(); }
+        // Classic concrete corner steps + waving fuzzy brown bear mascot wearing patriotic necktie (from photo)!
+        ctx.fillStyle = "#d6d3d1"; ctx.strokeStyle = "#78716c"; ctx.lineWidth = 1.2;
+        ctx.fillRect(x + 1004, groundY - 5, 62, 5); ctx.strokeRect(x + 1004, groundY - 5, 62, 5);
+        // Two planted feet on the concrete step
+        ctx.fillStyle = "#3b2a1c"; ctx.strokeStyle = "#1c1917"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(x + 1051, groundY - 7, 5.5, 3, 0, 0, Math.PI * 2); ctx.ellipse(x + 1062, groundY - 7, 5.5, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Left relaxed arm hanging down
+        ctx.fillStyle = "#473322";
+        ctx.beginPath(); ctx.ellipse(x + 1046, groundY - 26, 4, 10, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Upright fuzzy dark-brown bear torso & belly
+        ctx.fillStyle = "#4f3926";
+        ctx.beginPath(); ctx.ellipse(x + 1056, groundY - 25, 10.5, 18.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Raised right waving arm showing cute tan paw pad + 3 toe beans!
+        ctx.fillStyle = "#473322";
+        ctx.beginPath(); ctx.ellipse(x + 1066, groundY - 31, 4.5, 9, -0.45, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x + 1070, groundY - 38, 5.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#9c8f7f";
+        ctx.beginPath(); ctx.ellipse(x + 1070, groundY - 37.2, 3.2, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#b5a898";
+        for (const [bx, by] of [[1067.6, -40.5], [1070, -41.4], [1072.4, -40.5]]) {
+          ctx.beginPath(); ctx.arc(x + bx, groundY + by, 1.0, 0, Math.PI * 2); ctx.fill();
+        }
+        // Long patriotic stars-and-stripes necktie draped down the bear's chest!
+        ctx.fillStyle = "#1d4ed8"; ctx.fillRect(x + 1050, groundY - 40, 12, 2.5); // collar band
+        ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 0.8;
+        ctx.fillRect(x + 1052.5, groundY - 38.5, 4.5, 25); ctx.strokeRect(x + 1052.5, groundY - 38.5, 4.5, 25);
+        ctx.fillStyle = "#1d4ed8";
+        for (const ty of [-37, -30, -22]) ctx.fillRect(x + 1053, groundY + ty, 3.5, 2.5);
+        ctx.fillStyle = "#dc2626";
+        for (const ty of [-33.5, -26.5, -18.5, -15.5]) ctx.fillRect(x + 1053, groundY + ty, 3.5, 1.8);
+        // Bear head, cream inner ear, tan muzzle & round black nose facing left!
+        ctx.fillStyle = "#4f3926"; ctx.strokeStyle = "#1c1917"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(x + 1055, groundY - 46, 8.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x + 1051, groundY - 52.5, 2.8, 0, Math.PI * 2); ctx.arc(x + 1060.5, groundY - 52, 3.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#efe5d5";
+        ctx.beginPath(); ctx.arc(x + 1060.5, groundY - 52, 1.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#7c6b4d";
+        ctx.beginPath(); ctx.ellipse(x + 1048.5, groundY - 44.5, 4.2, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#1c1917";
+        ctx.beginPath(); ctx.arc(x + 1045.8, groundY - 45.2, 1.6, 0, Math.PI * 2); ctx.arc(x + 1052.5, groundY - 47.6, 1.0, 0, Math.PI * 2); ctx.fill();
 
         // --- 6. TWIN BEARS BAKERY (warm cream painted brick, gold wheat stalks, black-mullioned windows, red bagel sign!) ---
         ctx.fillStyle = "#f4ecc4"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 2;
