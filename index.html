@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Steve's Link Arcade — 4 Mini-Games from the Family Chat</title>
-  <meta name="description" content="Steve sent another link! Play 4 quick phone mini-games inspired by the family chat: Link Hop, Mute the Chat, Catch the Good One, and Bear Watch SkiFree." />
+  <title>Steve's Link Arcade — 4 Persona-Themed 2026 Wrapped Games</title>
+  <meta name="description" content="Musselfamily + April 2026 Wrapped Arcade: Bike Trail Link Hop, Shoe Store Memory Match, Coach Steve's Bigfoot XC Run, and Cozy Rug Solitaire!" />
   <meta name="theme-color" content="#14121d" />
 
   <!-- Open Graph / Social Chat Preview -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://cmuss.github.io/steves-link-arcade/" />
-  <meta property="og:title" content="Steve's Link Arcade" />
-  <meta property="og:description" content="Steve sent another link. Tap to play 4 quick family-chat mini-games (including Bear Watch SkiFree!) and drop your high score!" />
+  <meta property="og:title" content="Steve's Link Arcade — 2026 Wrapped Edition" />
+  <meta property="og:description" content="4 full-body persona mini-games from the Musselfamily + April 2026 chat: Bike Hop, Shoe Store Match, Bigfoot XC & Cozy Rug Solitaire!" />
   <meta property="og:image" content="https://cmuss.github.io/steves-link-arcade/assets/og-preview.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Steve's Link Arcade" />
-  <meta name="twitter:description" content="4 quick phone mini-games straight from the family chat." />
+  <meta name="twitter:title" content="Steve's Link Arcade — 2026 Wrapped Edition" />
+  <meta name="twitter:description" content="Bike Hop · Shoe Store Match · Bigfoot XC · Cozy Rug Solitaire" />
   <meta name="twitter:image" content="https://cmuss.github.io/steves-link-arcade/assets/og-preview.jpg" />
 
   <link rel="icon" type="image/png" href="assets/icon-192.png" />
@@ -27,14 +27,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bungee&family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,500&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
   <div class="app-shell">
     <!-- Persistent Top Bar -->
     <header class="topbar" aria-label="Arcade navigation">
       <button type="button" id="btn-home" class="brand-chip" aria-label="Back to arcade home">
-        <img src="assets/sprites/steve-hero.webp" alt="Steve shocked portrait" class="brand-avatar" />
+        <img src="assets/family/steve.webp" alt="Steve portrait" class="brand-avatar" />
         <span class="brand-text">
           <span class="brand-title">STEVE'S</span>
           <span class="brand-sub">LINK ARCADE</span>
@@ -65,15 +65,14 @@
     <main id="view-hub" class="view view-active">
       <section class="hero-card" aria-labelledby="hero-heading">
         <div class="hero-copy">
-          <div class="chat-bubble-tag">Steve sent a link · just now</div>
+          <div class="chat-bubble-tag">Musselfamily + April · 2026 Wrapped</div>
           <h1 id="hero-heading" class="hero-title">STEVE'S LINK ARCADE</h1>
           <p class="hero-desc">
-            He's biking. He's driving. He's ignoring a customer waiting on a size 11. Pick a mini-game, beat your family's score, and drop the receipt back in the chat.
+            Four custom mini-games starring Steve's iconic 2026 personas—complete with full-body animation, Mid-Atlantic landmarks, real 2026 links you can tap open, Bigfoot at 2,000m, and family-portrait Solitaire!
           </p>
           <div class="hero-cta-row">
             <button type="button" id="btn-quick-play" class="btn btn-primary btn-lg">
-              Play Link Hop
-              <span aria-hidden="true">→</span>
+              Play Link Hop <span aria-hidden="true">→</span>
             </button>
             <button type="button" id="btn-share-hub" class="btn btn-secondary btn-lg">
               Share Link
@@ -81,7 +80,7 @@
           </div>
           <div id="chat-ticker" class="chat-ticker" aria-live="polite">
             <span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span id="ticker-text">Steve is typing a paragraph about a 12-minute video…</span>
+            <span id="ticker-text">234 Steve links in 2026 (82.7% of the entire chat!)</span>
           </div>
         </div>
 
@@ -90,15 +89,15 @@
             <img src="assets/scenes/steve-hero.webp" alt="Comic portrait of Steve looking shocked in a patterned cap" class="hero-portrait" />
           </div>
           <div class="sticker-float sticker-a">
-            <img src="assets/sprites/steve-bike.webp" alt="Steve texting while biking" />
+            <img src="assets/sprites/steve-bike.webp" alt="Bike Trail Steve" />
           </div>
           <div class="sticker-float sticker-b">
-            <img src="assets/sprites/steve-rug.webp" alt="Steve kicking his feet on the rug while texting" />
+            <img src="assets/sprites/steve-rug.webp" alt="Cozy Rug Steve" />
           </div>
         </div>
       </section>
 
-      <!-- Game Picker -->
+      <!-- 2x2 Game Picker -->
       <section class="section-block" aria-labelledby="games-heading">
         <div class="section-head">
           <h2 id="games-heading" class="section-title">Choose Your Game</h2>
@@ -107,64 +106,65 @@
 
         <div class="games-grid">
           <article class="game-card game-card-hop" data-launch="hop" role="button" tabindex="0" id="card-hop">
-            <div class="game-card-media">
-              <img src="assets/scenes/steve-bike.webp" alt="Steve riding a bike while looking at his phone" loading="lazy" />
+            <div class="game-card-media media-sprite-stage bg-hop">
+              <img src="assets/sprites-full/bike.webp" alt="Full-body Bike Trail Steve wearing bicyclist gloves" class="card-full-sprite" />
               <span class="game-num">01</span>
               <span class="game-best-pill">BEST <strong data-best-label="hop">0</strong></span>
             </div>
             <div class="game-card-body">
-              <h3>Link Hop</h3>
-              <p>Classic Dino-style runner. Jump shoe boxes, cones &amp; link bubbles—duck under long URLs.</p>
+              <h3>Link Hop · Bike Trail</h3>
+              <p>Ride through 7 landmarks from Baker Park &amp; Carroll Creek to Rehoboth, Gettysburg &amp; Hersheypark!</p>
               <div class="game-card-foot">
-                <span class="control-hint">Tap / Space · Duck</span>
+                <span class="control-hint">Bike Trail Steve · Tap / Duck</span>
                 <span class="play-arrow">PLAY →</span>
               </div>
             </div>
           </article>
 
-          <article class="game-card game-card-mute" data-launch="mute" role="button" tabindex="0" id="card-mute">
-            <div class="game-card-media">
-              <img src="assets/scenes/steve-shoes.webp" alt="Steve on his phone while customers need help in a shoe store" loading="lazy" />
+          <article class="game-card game-card-mute" data-launch="match" role="button" tabindex="0" id="card-match">
+            <div class="game-card-media media-sprite-stage bg-shoes">
+              <img src="assets/sprites-full/shoes.webp" alt="Full-body Shoe Store Steve checking his phone" class="card-full-sprite" />
               <span class="game-num">02</span>
-              <span class="game-best-pill">BEST <strong data-best-label="mute">0</strong></span>
+              <span class="game-best-pill">BEST <strong data-best-label="match">0</strong></span>
             </div>
             <div class="game-card-body">
-              <h3>Mute the Chat</h3>
-              <p>Whack Steve's links before unreads hit 99+. Hands off the real family texts!</p>
+              <h3>Shoe Store Match</h3>
+              <p>Flip shoebox lids to match Steve's real 2026 link art—every pair pops up the recap &amp; real link!</p>
               <div class="game-card-foot">
-                <span class="control-hint">Fast Tap / 1–9</span>
-                <span class="play-arrow">PLAY →</span>
-              </div>
-            </div>
-          </article>
-
-          <article class="game-card game-card-catch" data-launch="catch" role="button" tabindex="0" id="card-catch">
-            <div class="game-card-media">
-              <img src="assets/scenes/steve-car.webp" alt="Steve driving with sunglasses while staring at his phone" loading="lazy" />
-              <span class="game-num">03</span>
-              <span class="game-best-pill">BEST <strong data-best-label="catch">0</strong></span>
-            </div>
-            <div class="game-card-body">
-              <h3>Catch the Good One</h3>
-              <p>Slide Steve to snag golden links, Wi-Fi &amp; chargers. Dodge 12-min videos &amp; 1% battery.</p>
-              <div class="game-card-foot">
-                <span class="control-hint">Drag / ← →</span>
+                <span class="control-hint">Shoe Store Steve · 3 Modes</span>
                 <span class="play-arrow">PLAY →</span>
               </div>
             </div>
           </article>
 
           <article class="game-card game-card-ski" data-launch="ski" role="button" tabindex="0" id="card-ski">
-            <div class="game-card-media">
-              <img src="assets/scenes/steve-coach.webp" alt="Steve checking his phone while coaching cross country" loading="lazy" />
-              <span class="game-num">04</span>
+            <div class="game-card-media media-sprite-stage bg-coach">
+              <img src="assets/sprites-full/coach.webp" alt="Full-body Coach Steve running with whistle and phone" class="card-full-sprite pair-left" />
+              <img src="assets/sprites-full/bigfoot.webp" alt="Comic Bigfoot sprinting" class="card-full-sprite pair-right" />
+              <span class="game-num">03</span>
               <span class="game-best-pill">BEST <strong data-best-label="ski">0</strong></span>
             </div>
             <div class="game-card-body">
-              <h3>Bear Watch SkiFree</h3>
-              <p>Carve trees, hit ramps &amp; outrun the Downtown Frederick Bear at 300m!</p>
+              <h3>Bigfoot XC Run</h3>
+              <p>Coach the XC runners across HS field, track &amp; woods—until Bigfoot wakes up at 2,000m!</p>
               <div class="game-card-foot">
-                <span class="control-hint">Drag / ← → · Boost</span>
+                <span class="control-hint">Coach Steve · Sprint (F)</span>
+                <span class="play-arrow">PLAY →</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="game-card game-card-sol" data-launch="sol" role="button" tabindex="0" id="card-sol">
+            <div class="game-card-media media-sprite-stage bg-rug">
+              <img src="assets/sprites-full/rug.webp" alt="Full-body Cozy Rug Steve kicking his feet" class="card-full-sprite" />
+              <span class="game-num">04</span>
+              <span class="game-best-pill">BEST <strong data-best-label="sol">0</strong></span>
+            </div>
+            <div class="game-card-body">
+              <h3>Cozy Rug Solitaire</h3>
+              <p>Klondike dealt on the living-room shag rug with kicking-feet Steve &amp; real family face cards!</p>
+              <div class="game-card-foot">
+                <span class="control-hint">Cozy Rug Steve · Tap-to-Move</span>
                 <span class="play-arrow">PLAY →</span>
               </div>
             </div>
@@ -172,27 +172,34 @@
         </div>
       </section>
 
-      <!-- Steve Skin / Fighter Picker -->
-      <section class="section-block" aria-labelledby="steves-heading">
+      <!-- 2026 Family Cast & Cameos -->
+      <section class="section-block" aria-labelledby="cast-heading">
         <div class="section-head">
-          <h2 id="steves-heading" class="section-title">Pick Your Steve</h2>
-          <span class="section-sub">Used in Link Hop, Catch &amp; Bear Watch SkiFree</span>
+          <h2 id="cast-heading" class="section-title">The 2026 Cast</h2>
+          <span class="section-sub">Featured in Cozy Rug Solitaire face cards (including Highway &amp; Gym Steve!)</span>
         </div>
-        <div id="steve-picker" class="steve-picker" role="radiogroup" aria-label="Select Steve character scene">
-          <!-- Populated by app.js -->
+        <div class="cast-strip">
+          <div class="cast-pill"><img src="assets/family/steve.webp" alt="Steve" /><span>Steve</span></div>
+          <div class="cast-pill"><img src="assets/family/candice.webp" alt="Candice" /><span>Candice</span></div>
+          <div class="cast-pill"><img src="assets/family/courtney.webp" alt="Courtney" /><span>Courtney</span></div>
+          <div class="cast-pill"><img src="assets/family/sherry.webp" alt="Sherry" /><span>Sherry</span></div>
+          <div class="cast-pill"><img src="assets/family/colin.webp" alt="Colin" /><span>Colin</span></div>
+          <div class="cast-pill"><img src="assets/family/april.webp" alt="April" /><span>April</span></div>
+          <div class="cast-pill"><img src="assets/sprites/steve-car.webp" alt="Highway Steve cameo" /><span>Hwy Steve</span></div>
+          <div class="cast-pill"><img src="assets/sprites/steve-gym.webp" alt="Cardio Gym Steve cameo" /><span>Gym Steve</span></div>
         </div>
       </section>
 
       <footer class="arcade-footer">
-        <span>High scores save right on your phone. Bragging happens in the group chat.</span>
+        <span>Strictly Jan 1 – Dec 19, 2026 · Family-safe edition · Scores save right on your phone.</span>
       </footer>
     </main>
 
-    <!-- GAME 1: LINK HOP -->
+    <!-- GAME 01: LINK HOP (MID-ATLANTIC BIKE TRAIL) -->
     <section id="view-hop" class="view game-view" aria-label="Link Hop game" hidden>
       <div class="game-topbar">
         <button type="button" class="btn btn-sm btn-ghost" data-back>← Arcade</button>
-        <div class="game-title-inline">LINK HOP</div>
+        <div class="game-title-inline">LINK HOP · <span id="hop-zone">Baker Park</span></div>
         <div class="hud-pills">
           <span class="hud-pill">SCORE <strong id="hop-score">0</strong></span>
           <span class="hud-pill hud-gold">BEST <strong id="hop-best">0</strong></span>
@@ -202,33 +209,31 @@
       <div class="canvas-stage" id="hop-stage">
         <canvas id="hop-canvas" aria-label="Link Hop endless runner canvas"></canvas>
 
-        <!-- Start / Idle Overlay -->
         <div id="hop-start-overlay" class="stage-overlay">
           <div class="overlay-card">
-            <img id="hop-start-avatar" src="assets/sprites/steve-bike.webp" alt="Selected Steve" class="overlay-avatar" />
-            <h2>Ready to Hop?</h2>
-            <p>Tap anywhere (or press <strong>Space</strong>) to jump. Hold <strong>DUCK</strong> (or swipe down) under giant link cards.</p>
+            <img src="assets/sprites-full/bike.webp" alt="Full-body Bike Trail Steve with bicyclist gloves" class="overlay-full-sprite" />
+            <h2>Mid-Atlantic Bike Trail</h2>
+            <p>Tap anywhere (or <strong>Space</strong>) to bunny-hop. Hold <strong>DUCK</strong> under low branches, lights, drone flyers &amp; coaster tracks across all 7 landmarks!</p>
             <div class="mini-legend">
-              <span>⚡ Shield</span>
-              <span>📶 +25</span>
+              <span>🏖️ Permit Shield</span>
+              <span>🥫 No Cork</span>
               <span>⭐ +50</span>
             </div>
-            <button type="button" id="btn-hop-start" class="btn btn-primary btn-lg">Start Running</button>
+            <button type="button" id="btn-hop-start" class="btn btn-primary btn-lg">Start Riding</button>
           </div>
         </div>
 
-        <!-- Game Over Overlay -->
         <div id="hop-over-overlay" class="stage-overlay" hidden>
           <div class="overlay-card">
-            <div class="over-kicker" id="hop-over-kicker">UNREAD COLLISION</div>
-            <img id="hop-over-scene" src="assets/scenes/steve-bike.webp" alt="Steve game over scene" class="over-scene" />
+            <div class="over-kicker" id="hop-over-kicker">BIKE TRAIL BONK!</div>
+            <img src="assets/scenes/steve-bike.webp" alt="Bike Trail Steve" class="over-scene" />
             <div class="over-score-row">
               <div><small>SCORE</small><strong id="hop-final-score">0</strong></div>
               <div><small>BEST</small><strong id="hop-final-best">0</strong></div>
             </div>
-            <p id="hop-over-quote" class="over-quote">He never looked up from his phone once.</p>
+            <p id="hop-over-quote" class="over-quote">He never took off his bicyclist gloves once.</p>
             <div class="over-actions">
-              <button type="button" id="btn-hop-retry" class="btn btn-primary">Run Again</button>
+              <button type="button" id="btn-hop-retry" class="btn btn-primary">Ride Again</button>
               <button type="button" id="btn-hop-share" class="btn btn-secondary">Brag in Chat</button>
             </div>
           </div>
@@ -236,161 +241,87 @@
       </div>
 
       <div class="game-controls-bar">
-        <button type="button" id="btn-hop-duck" class="touch-pad touch-pad-duck">
-          <span aria-hidden="true">▼</span> HOLD TO DUCK
-        </button>
-        <button type="button" id="btn-hop-jump" class="touch-pad touch-pad-jump">
-          <span aria-hidden="true">▲</span> TAP TO JUMP
-        </button>
-      </div>
-      <div class="inline-picker-row">
-        <span class="inline-picker-label">Steve:</span>
-        <div id="hop-mini-picker" class="mini-picker"></div>
+        <button type="button" id="btn-hop-duck" class="touch-pad touch-pad-duck">▼ HOLD TO DUCK</button>
+        <button type="button" id="btn-hop-jump" class="touch-pad touch-pad-jump">▲ TAP TO JUMP</button>
       </div>
     </section>
 
-    <!-- GAME 2: MUTE THE CHAT -->
-    <section id="view-mute" class="view game-view" aria-label="Mute the Chat game" hidden>
+    <!-- GAME 02: SHOE STORE MATCH (MEMORY GAME WITH REAL 2026 LINKS!) -->
+    <section id="view-match" class="view game-view" aria-label="Shoe Store Match game" hidden>
       <div class="game-topbar">
         <button type="button" class="btn btn-sm btn-ghost" data-back>← Arcade</button>
-        <div class="game-title-inline">MUTE THE CHAT</div>
+        <div class="game-title-inline">SHOE STORE MATCH</div>
         <div class="hud-pills">
-          <span class="hud-pill">SCORE <strong id="mute-score">0</strong></span>
-          <span class="hud-pill hud-gold">BEST <strong id="mute-best">0</strong></span>
+          <span class="hud-pill">PAIRS <strong id="match-pairs">0/8</strong></span>
+          <span class="hud-pill">FLIPS <strong id="match-moves">0</strong></span>
+          <span class="hud-pill hud-gold" id="match-timer-wrap" hidden>TIME <strong id="match-timer">60s</strong></span>
+          <span class="hud-pill hud-gold">BEST <strong id="match-best">0</strong></span>
         </div>
       </div>
 
-      <div class="mute-status-bar">
-        <div class="unread-meter-wrap">
-          <div class="unread-label-row">
-            <span>UNREADS</span>
-            <strong id="mute-unread-text">0 / 99</strong>
-          </div>
-          <div class="meter-track">
-            <div id="mute-unread-fill" class="meter-fill" style="width: 0%"></div>
-          </div>
-        </div>
-        <div class="mute-meta-right">
-          <span id="mute-combo" class="combo-badge" hidden>×2</span>
-          <div id="mute-lives" class="hearts-row" aria-label="Strikes remaining">
-            <span class="heart">💬</span>
-            <span class="heart">💬</span>
-            <span class="heart">💬</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="mute-board-wrap">
-        <div id="mute-grid" class="mute-grid" aria-label="Notification grid">
-          <!-- 9 slots built by mute.js -->
+      <div class="shoe-stage">
+        <div class="shoe-wall-strip">
+          <img id="match-steve-avatar" src="assets/sprites-full/shoes.webp" alt="Full-body Shoe Store Steve" class="shoe-steve-full" />
+          <div class="shoe-speech" id="match-steve-speech">Flip two matching links!</div>
         </div>
 
-        <div id="mute-toast" class="mute-toast" aria-live="polite"></div>
+        <div id="match-board" class="match-board grid-4x4" aria-label="Memory match shoebox grid"></div>
 
         <!-- Start Overlay -->
-        <div id="mute-start-overlay" class="stage-overlay">
+        <div id="match-start-overlay" class="stage-overlay">
           <div class="overlay-card">
-            <img src="assets/sprites/steve-shoes.webp" alt="Steve texting at the shoe store" class="overlay-avatar" />
-            <h2>Silence the Spam!</h2>
-            <p>Tap <strong>Steve's link alerts</strong> to mute them before unreads hit <strong>99+</strong>. Tap golden <strong>ALL CAPS</strong> pops for big relief—but <strong>don't mute green family texts!</strong></p>
-            <div class="mini-legend">
-              <span>Tap Steve = +10</span>
-              <span>Gold = +30</span>
-              <span>Green = Skip!</span>
+            <img src="assets/sprites-full/shoes.webp" alt="Shoe Store Steve" class="overlay-full-sprite tall" />
+            <h2>Shoe Store Match</h2>
+            <p>Flip Dick's <strong>SZ 11</strong> shoebox lids to match illustrations from Steve's real 2026 links. Every match pops up the recap &amp; a live link out!</p>
+            <div class="mode-pills" role="group" aria-label="Select match mode">
+              <button type="button" class="mode-pill selected" data-match-mode="quick">4×4 Quick</button>
+              <button type="button" class="mode-pill" data-match-mode="full">4×6 Full 12</button>
+              <button type="button" class="mode-pill" data-match-mode="rush">60s Rush</button>
             </div>
-            <button type="button" id="btn-mute-start" class="btn btn-primary btn-lg">Start Muting</button>
+            <button type="button" id="btn-match-start" class="btn btn-primary btn-lg">Start Matching</button>
+          </div>
+        </div>
+
+        <!-- Real 2026 Link Recap Pop-Up! -->
+        <div id="match-link-popup" class="stage-overlay" hidden>
+          <div class="overlay-card mlp-card">
+            <span class="mlp-badge" id="mlp-badge">Threads · @baltimoresun</span>
+            <img id="mlp-img" src="assets/links/bear.webp" alt="Matched link illustration" class="mlp-img" />
+            <h2 id="mlp-title">Downtown Bear Watch</h2>
+            <small id="mlp-meta" class="mlp-meta">Shared Jul 19, 2026</small>
+            <p id="mlp-recap" class="mlp-recap"></p>
+            <div class="over-actions">
+              <a id="mlp-open" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Open Link ↗</a>
+              <button type="button" id="mlp-close" class="btn btn-primary">Keep Playing</button>
+            </div>
           </div>
         </div>
 
         <!-- Game Over Overlay -->
-        <div id="mute-over-overlay" class="stage-overlay" hidden>
+        <div id="match-over-overlay" class="stage-overlay" hidden>
           <div class="overlay-card">
-            <div class="over-kicker" id="mute-over-kicker">99+ UNREADS!</div>
-            <img id="mute-over-scene" src="assets/scenes/steve-shoes.webp" alt="Steve ignoring everyone in the store" class="over-scene" />
+            <div class="over-kicker" id="match-over-kicker">ALL LINKS MATCHED!</div>
+            <img src="assets/scenes/steve-shoes.webp" alt="Shoe Store Steve" class="over-scene" />
             <div class="over-score-row">
-              <div><small>SCORE</small><strong id="mute-final-score">0</strong></div>
-              <div><small>MUTED</small><strong id="mute-final-count">0</strong></div>
-              <div><small>BEST</small><strong id="mute-final-best">0</strong></div>
+              <div><small>SCORE</small><strong id="match-final-score">0</strong></div>
+              <div><small>FLIPS</small><strong id="match-final-moves">0</strong></div>
+              <div><small>BEST</small><strong id="match-final-best">0</strong></div>
             </div>
-            <p id="mute-over-quote" class="over-quote">Your phone buzzed right off the kitchen counter.</p>
+            <p id="match-over-quote" class="over-quote"></p>
             <div class="over-actions">
-              <button type="button" id="btn-mute-retry" class="btn btn-primary">Play Again</button>
-              <button type="button" id="btn-mute-share" class="btn btn-secondary">Brag in Chat</button>
+              <button type="button" id="btn-match-retry" class="btn btn-primary">Play Again</button>
+              <button type="button" id="btn-match-share" class="btn btn-secondary">Brag in Chat</button>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- GAME 3: CATCH THE GOOD ONE -->
-    <section id="view-catch" class="view game-view" aria-label="Catch the Good One game" hidden>
+    <!-- GAME 03: COACH STEVE'S BIGFOOT XC RUN -->
+    <section id="view-ski" class="view game-view" aria-label="Coach Steve's Bigfoot XC Run" hidden>
       <div class="game-topbar">
         <button type="button" class="btn btn-sm btn-ghost" data-back>← Arcade</button>
-        <div class="game-title-inline">CATCH THE GOOD ONE</div>
-        <div class="hud-pills">
-          <span class="hud-pill">SCORE <strong id="catch-score">0</strong></span>
-          <span class="hud-pill hud-gold">BEST <strong id="catch-best">0</strong></span>
-        </div>
-      </div>
-
-      <div class="catch-status-bar">
-        <div id="catch-lives" class="hearts-row" aria-label="Battery lives">
-          <span class="heart">🔋</span>
-          <span class="heart">🔋</span>
-          <span class="heart">🔋</span>
-        </div>
-        <span id="catch-streak" class="streak-pill">STREAK 0</span>
-        <span id="catch-fever" class="fever-pill" hidden>×2 FEVER!</span>
-      </div>
-
-      <div class="canvas-stage catch-stage" id="catch-stage">
-        <canvas id="catch-canvas" aria-label="Catch the Good One falling items canvas"></canvas>
-
-        <!-- Start Overlay -->
-        <div id="catch-start-overlay" class="stage-overlay">
-          <div class="overlay-card">
-            <img id="catch-start-avatar" src="assets/sprites/steve-car.webp" alt="Selected Steve" class="overlay-avatar" />
-            <h2>Catch the Good Links!</h2>
-            <p>Drag Steve left &amp; right to catch <strong>stars, Wi-Fi, chargers &amp; memes</strong>. Dodge <strong>12-min videos, shoe boxes &amp; 1% battery!</strong></p>
-            <div class="mini-legend">
-              <span>⭐ +40</span>
-              <span>⚡ +Life</span>
-              <span>🎬 Dodge!</span>
-            </div>
-            <button type="button" id="btn-catch-start" class="btn btn-primary btn-lg">Start Catching</button>
-          </div>
-        </div>
-
-        <!-- Game Over Overlay -->
-        <div id="catch-over-overlay" class="stage-overlay" hidden>
-          <div class="overlay-card">
-            <div class="over-kicker" id="catch-over-kicker">BATTERY DEAD</div>
-            <img id="catch-over-scene" src="assets/scenes/steve-car.webp" alt="Steve game over scene" class="over-scene" />
-            <div class="over-score-row">
-              <div><small>SCORE</small><strong id="catch-final-score">0</strong></div>
-              <div><small>CAUGHT</small><strong id="catch-final-caught">0</strong></div>
-              <div><small>BEST</small><strong id="catch-final-best">0</strong></div>
-            </div>
-            <p id="catch-over-quote" class="over-quote">One too many 12-minute video links.</p>
-            <div class="over-actions">
-              <button type="button" id="btn-catch-retry" class="btn btn-primary">Play Again</button>
-              <button type="button" id="btn-catch-share" class="btn btn-secondary">Brag in Chat</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="inline-picker-row">
-        <span class="inline-picker-label">Steve:</span>
-        <div id="catch-mini-picker" class="mini-picker"></div>
-      </div>
-    </section>
-
-    <!-- GAME 4: BEAR WATCH SKIFREE -->
-    <section id="view-ski" class="view game-view" aria-label="Bear Watch SkiFree game" hidden>
-      <div class="game-topbar">
-        <button type="button" class="btn btn-sm btn-ghost" data-back>← Arcade</button>
-        <div class="game-title-inline">BEAR WATCH SKIFREE</div>
+        <div class="game-title-inline">XC · <span id="ski-zone">HS Athletic Field</span></div>
         <div class="hud-pills">
           <span class="hud-pill">DIST <strong id="ski-dist">0m</strong></span>
           <span class="hud-pill">SCORE <strong id="ski-score">0</strong></span>
@@ -401,8 +332,8 @@
       <div class="ski-status-bar">
         <div class="turbo-meter-wrap">
           <div class="unread-label-row">
-            <span>⚡ 2-MIN BOOST</span>
-            <span id="ski-bear-badge" class="bear-badge" hidden>🐻 BEAR CHASE!</span>
+            <span>⚡ WHISTLE SPRINT (F / Space)</span>
+            <span id="ski-bear-badge" class="bear-badge" hidden>👣 BIGFOOT CHASE!</span>
           </div>
           <div class="meter-track">
             <div id="ski-turbo-fill" class="meter-fill turbo-fill" style="width: 100%"></div>
@@ -411,36 +342,37 @@
       </div>
 
       <div class="canvas-stage ski-stage" id="ski-stage">
-        <canvas id="ski-canvas" aria-label="Bear Watch SkiFree downhill skiing canvas"></canvas>
+        <canvas id="ski-canvas" aria-label="Coach Steve's Bigfoot XC Run canvas"></canvas>
 
-        <!-- Start Overlay -->
         <div id="ski-start-overlay" class="stage-overlay">
           <div class="overlay-card">
-            <img id="ski-start-avatar" src="assets/sprites/steve-bike.webp" alt="Selected Steve" class="overlay-avatar" />
-            <h2>Bear Watch SkiFree!</h2>
-            <p>Drag left/right (or use arrows) to carve trees, Solstice boats &amp; shoe boxes. Hit <strong>rainbow ramps</strong>—and watch out at <strong>300m</strong> when the Frederick Bear wakes up!</p>
-            <div class="mini-legend">
-              <span>🌈 +50 AIR</span>
-              <span>🥫 No Cork!</span>
-              <span>🐻 300m!</span>
+            <div class="overlay-pair-sprites">
+              <img src="assets/sprites-full/coach.webp" alt="Coach Steve" />
+              <img src="assets/sprites-full/bigfoot.webp" alt="Bigfoot" />
             </div>
-            <button type="button" id="btn-ski-start" class="btn btn-primary btn-lg">Hit the Slope</button>
+            <h2>Bigfoot XC Run!</h2>
+            <p>Coach the XC runners across <strong>HS Field → Outdoor Track → Wooded XC Trail</strong>. At <strong>2,000m</strong> (classic 1991 SkiFree!), <strong>Bigfoot</strong> enters the course!</p>
+            <div class="mini-legend">
+              <span>🏃‍♀️ +40 Cheer</span>
+              <span>⏱️ +Boost</span>
+              <span>👣 2,000m!</span>
+            </div>
+            <button type="button" id="btn-ski-start" class="btn btn-primary btn-lg">Start Coaching</button>
           </div>
         </div>
 
-        <!-- Game Over Overlay -->
         <div id="ski-over-overlay" class="stage-overlay" hidden>
           <div class="overlay-card">
-            <div class="over-kicker" id="ski-over-kicker">BEAR GOT STEVE!</div>
-            <img id="ski-over-scene" src="assets/scenes/steve-coach.webp" alt="Steve game over scene" class="over-scene" />
+            <div class="over-kicker" id="ski-over-kicker">BIGFOOT GOT COACH!</div>
+            <img src="assets/sprites-full/bigfoot.webp" alt="Bigfoot" class="overlay-full-sprite" />
             <div class="over-score-row">
               <div><small>SCORE</small><strong id="ski-final-score">0</strong></div>
               <div><small>DIST</small><strong id="ski-final-dist">0m</strong></div>
               <div><small>BEST</small><strong id="ski-final-best">0</strong></div>
             </div>
-            <p id="ski-over-quote" class="over-quote">Spotted by @baltimoresun &amp; @fox5dc—Steve never looked up from his phone.</p>
+            <p id="ski-over-quote" class="over-quote"></p>
             <div class="over-actions">
-              <button type="button" id="btn-ski-retry" class="btn btn-primary">Ski Again</button>
+              <button type="button" id="btn-ski-retry" class="btn btn-primary">Run Again</button>
               <button type="button" id="btn-ski-share" class="btn btn-secondary">Brag in Chat</button>
             </div>
           </div>
@@ -449,25 +381,87 @@
 
       <div class="ski-controls-bar">
         <button type="button" id="btn-ski-left" class="touch-pad touch-pad-duck">◄ LEFT</button>
-        <button type="button" id="btn-ski-turbo" class="touch-pad touch-pad-turbo ready">⚡ BOOST</button>
+        <button type="button" id="btn-ski-turbo" class="touch-pad touch-pad-turbo ready">⚡ SPRINT</button>
         <button type="button" id="btn-ski-right" class="touch-pad touch-pad-duck">RIGHT ►</button>
-      </div>
-      <div class="inline-picker-row">
-        <span class="inline-picker-label">Steve:</span>
-        <div id="ski-mini-picker" class="mini-picker"></div>
       </div>
     </section>
 
-    <!-- Global Toast Notification -->
+    <!-- GAME 04: COZY RUG SOLITAIRE -->
+    <section id="view-sol" class="view game-view" aria-label="Cozy Rug Solitaire game" hidden>
+      <div class="game-topbar">
+        <button type="button" class="btn btn-sm btn-ghost" data-back>← Arcade</button>
+        <div class="game-title-inline">COZY RUG SOLITAIRE</div>
+        <div class="hud-pills">
+          <span class="hud-pill">MOVES <strong id="sol-moves">0</strong></span>
+          <span class="hud-pill">TIME <strong id="sol-time">0:00</strong></span>
+          <span class="hud-pill hud-gold">WINS <strong id="sol-wins">0</strong></span>
+        </div>
+      </div>
+
+      <div class="sol-toolbar">
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-new">New Deal</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-undo">Undo</button>
+        <button type="button" class="btn btn-sm btn-secondary" id="btn-sol-hint">Hint</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-draw">Draw 1</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-sol-back">Back: Neon</button>
+      </div>
+
+      <!-- Living room sofa + rug stage -->
+      <div class="sol-room" id="sol-table">
+        <div class="sol-couch-strip">
+          <img id="sol-rug-steve" src="assets/sprites-full/rug.webp" alt="Cozy Rug Steve kicking his feet" class="sol-rug-steve kick-idle" />
+          <div class="sol-mood" id="sol-mood">Tap any card to auto-move!</div>
+          <span class="sol-mug" aria-hidden="true">☕</span>
+        </div>
+
+        <div class="sol-top-row">
+          <div class="sol-stock-group">
+            <div id="sol-stock" class="sol-slot" role="button" tabindex="0" aria-label="Draw pile"></div>
+            <div id="sol-waste" class="sol-slot sol-waste"></div>
+          </div>
+          <div class="sol-found-group">
+            <div class="sol-slot" data-sol-found="0"></div>
+            <div class="sol-slot" data-sol-found="1"></div>
+            <div class="sol-slot" data-sol-found="2"></div>
+            <div class="sol-slot" data-sol-found="3"></div>
+          </div>
+        </div>
+
+        <div class="sol-tableau">
+          <div class="sol-col" data-sol-col="0"></div>
+          <div class="sol-col" data-sol-col="1"></div>
+          <div class="sol-col" data-sol-col="2"></div>
+          <div class="sol-col" data-sol-col="3"></div>
+          <div class="sol-col" data-sol-col="4"></div>
+          <div class="sol-col" data-sol-col="5"></div>
+          <div class="sol-col" data-sol-col="6"></div>
+        </div>
+
+        <!-- Win Overlay -->
+        <div id="sol-win-overlay" class="stage-overlay" hidden>
+          <div class="overlay-card">
+            <div class="over-kicker">SOLITAIRE CHAMPION!</div>
+            <img src="assets/sprites-full/rug.webp" alt="Cozy Rug Steve celebrating" class="overlay-full-sprite" />
+            <h2>You Cleared the Rug!</h2>
+            <p id="sol-win-stats" class="over-quote"></p>
+            <div class="over-actions">
+              <button type="button" id="btn-sol-win-new" class="btn btn-primary">Deal Again</button>
+              <button type="button" id="btn-sol-win-share" class="btn btn-secondary">Brag in Chat</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <div id="global-toast" class="global-toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script src="js/data.js?v=4"></script>
-  <script src="js/sound.js?v=4"></script>
-  <script src="js/hop.js?v=4"></script>
-  <script src="js/mute.js?v=4"></script>
-  <script src="js/catch.js?v=4"></script>
-  <script src="js/ski.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/data.js?v=5"></script>
+  <script src="js/sound.js?v=5"></script>
+  <script src="js/hop.js?v=5"></script>
+  <script src="js/match.js?v=5"></script>
+  <script src="js/ski.js?v=5"></script>
+  <script src="js/solitaire.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>

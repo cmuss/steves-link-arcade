@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360">
+  <rect width="360" height="360" fill="#FEE2E2"/>
+  <!-- Festive snowflakes -->
+  <g fill="#EF4444" opacity="0.22"><circle cx="52" cy="60" r="18"/><circle cx="312" cy="70" r="22"/><circle cx="48" cy="260" r="16"/><circle cx="316" cy="250" r="18"/></g>
+  <!-- Plate -->
+  <circle cx="180" cy="166" r="126" fill="#14121d" transform="translate(5,7)"/>
+  <circle cx="180" cy="166" r="126" fill="#FFFFFF" stroke="#14121d" stroke-width="5"/>
+  <!-- Pizza crust -->
+  <circle cx="180" cy="166" r="102" fill="#F59E0B" stroke="#14121d" stroke-width="5"/>
+  <circle cx="180" cy="166" r="84" fill="#FBBF24"/>
+  <!-- Pepperoni Santa Hat -->
+  <path d="M98 150 Q140 60 264 134 Z" fill="#DC2626" stroke="#14121d" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Fluffy mozzarella brim & beard -->
+  <g fill="#FFFBEB" stroke="#14121d" stroke-width="3.5">
+    <circle cx="106" cy="146" r="15"/><circle cx="132" cy="138" r="16"/><circle cx="160" cy="132" r="16"/>
+    <circle cx="188" cy="132" r="16"/><circle cx="216" cy="136" r="16"/><circle cx="244" cy="142" r="15"/>
+    <circle cx="272" cy="128" r="15"/>
+    <!-- Beard puffs -->
+    <circle cx="118" cy="204" r="19"/><circle cx="144" cy="228" r="22"/><circle cx="180" cy="236" r="24"/>
+    <circle cx="216" cy="228" r="22"/><circle cx="242" cy="204" r="19"/>
+  </g>
+  <!-- Olive eyes & pepperoni nose -->
+  <circle cx="152" cy="172" r="10" fill="#14121d"/>
+  <circle cx="208" cy="172" r="10" fill="#14121d"/>
+  <circle cx="180" cy="194" r="14" fill="#DC2626" stroke="#14121d" stroke-width="3.5"/>
+  <rect x="34" y="302" width="292" height="40" rx="12" fill="#16A34A" stroke="#14121d" stroke-width="4.5"/>
+  <text x="180" y="329" font-family="Arial Black, sans-serif" font-size="18" text-anchor="middle" fill="#fff">SANTA MINI PIZZAS</text>
+</svg>

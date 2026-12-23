@@ -1,4 +1,4 @@
-/* Game 4: Bear Watch SkiFree ("Downhill Steve") — classic SkiFree with the Downtown Frederick Bear! */
+/* Game 03: Coach Steve's Bigfoot XC Run — HS Field -> Red-Clay Track -> Wooded XC Trail + Bigfoot at 2,000m (original 1991 SkiFree timing!) */
 (function () {
   const stage = document.getElementById("ski-stage");
   const canvas = document.getElementById("ski-canvas");
@@ -6,10 +6,10 @@
 
   const startOverlay = document.getElementById("ski-start-overlay");
   const overOverlay = document.getElementById("ski-over-overlay");
-  const startAvatarEl = document.getElementById("ski-start-avatar");
   const scoreEl = document.getElementById("ski-score");
   const bestEl = document.getElementById("ski-best");
   const distEl = document.getElementById("ski-dist");
+  const zoneEl = document.getElementById("ski-zone");
   const turboFillEl = document.getElementById("ski-turbo-fill");
   const bearBadgeEl = document.getElementById("ski-bear-badge");
 
@@ -18,96 +18,40 @@
   const finalBestEl = document.getElementById("ski-final-best");
   const overKickerEl = document.getElementById("ski-over-kicker");
   const overQuoteEl = document.getElementById("ski-over-quote");
-  const overSceneEl = document.getElementById("ski-over-scene");
 
   const btnLeft = document.getElementById("btn-ski-left");
   const btnRight = document.getElementById("btn-ski-right");
   const btnTurbo = document.getElementById("btn-ski-turbo");
 
-  const BEAR_TRIGGER_M = 300; // meters before Downtown Frederick Bear joins the chase!
+  // Authentic 1991 Windows SkiFree Abominable Snow Monster boundary: 2,000m!
+  const BIGFOOT_TRIGGER_M = 2000;
 
-  let W = 640;
-  let H = 460;
-  let dpr = 1;
-  let rafId = null;
-  let lastTime = 0;
+  let W = 640, H = 460, dpr = 1;
+  let rafId = null, lastTime = 0;
+  let activeView = false, running = false;
+  let caughtFreeze = 0, caughtDone = false;
 
-  let activeView = false;
-  let running = false;
-  let caughtFreeze = 0;
-  let caughtDone = false;
+  let score = 0, bonus = 0, distM = 0, cheers = 0, elapsed = 0;
+  let speedY = 260, scrollY = 0, shakeTime = 0;
+  let turboEnergy = 1.0, turboActive = 0, stumbleTimer = 0;
+  let lastZone = "";
+  let bannerText = "", bannerTimer = 0;
 
-  let score = 0;
-  let bonus = 0;
-  let distM = 0;
-  let elapsed = 0;
-  let speedY = 235;
-  let scrollY = 0;
-  let shakeTime = 0;
+  const coach = { x: 320, vx: 0, targetX: null, angle: 0 };
+  const bigfoot = { active: false, x: 320, y: -120, gap: 220, anim: 0, alertTimer: 0 };
 
-  let turboEnergy = 1.0; // 0..1
-  let turboActive = 0; // seconds left
-  let stumbleTimer = 0;
-  let jumpAir = 0; // >0 means airborne!
-  let jumpDur = 0.68;
-  let jumpCooldown = 0;
-
-  const skier = {
-    x: 320,
-    vx: 0,
-    targetX: null,
-    angle: 0, // -1 (left) to 1 (right)
-  };
-
-  // Downtown Frederick Bear state
-  const bear = {
-    active: false,
-    x: 320,
-    y: -90,
-    gap: 195, // vertical pixels behind skier (0 = caught!)
-    anim: 0,
-    alertTimer: 0,
-  };
-
-  let obstacles = [];
-  let pickups = [];
-  let ramps = [];
-  let tracks = [];
-  let particles = [];
-  let floaters = [];
-  let snowflakes = [];
-  let spawnObsTimer = 0.4;
-  let spawnPickTimer = 1.1;
-  let spawnRampTimer = 3.2;
-
+  let obstacles = [], runners = [], pickups = [], prints = [], particles = [], floaters = [];
+  let spawnObsTimer = 0.45, spawnRunTimer = 1.1, spawnPickTimer = 1.3;
   const keys = { left: false, right: false };
 
-  const spriteCache = {};
-  function getSprite(id) {
-    const s = window.STEVE_DATA.getSteve(id);
-    if (!spriteCache[id]) {
-      const im = new Image();
-      im.src = s.sprite;
-      spriteCache[id] = im;
-    }
-    return spriteCache[id];
-  }
+  const coachImg = new Image(); coachImg.src = "assets/sprites-full/coach.webp";
+  const runnerImg = new Image(); runnerImg.src = "assets/sprites-full/runner.webp";
+  const bigfootImg = new Image(); bigfootImg.src = "assets/sprites-full/bigfoot.webp";
 
-  function preload() {
-    for (const s of window.STEVE_DATA.steves) getSprite(s.id);
-  }
-
-  function initSnow() {
-    snowflakes = [];
-    for (let i = 0; i < 36; i++) {
-      snowflakes.push({
-        x: Math.random() * W,
-        y: Math.random() * H,
-        r: 1.5 + Math.random() * 2.5,
-        vy: 40 + Math.random() * 60,
-        vx: -18 + Math.random() * 36,
-      });
-    }
+  function curZone() {
+    if (distM < 700) return { id: "field", name: "HS Athletic Field" };
+    if (distM < 1400) return { id: "track", name: "Outdoor Track" };
+    return { id: "xc", name: "Wooded XC Trail" };
   }
 
   function resize() {
@@ -119,316 +63,240 @@
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    skier.x = Math.max(36, Math.min(W - 36, skier.x || W / 2));
-    if (!snowflakes.length) initSnow();
+    coach.x = Math.max(38, Math.min(W - 38, coach.x || W / 2));
   }
 
-  function refreshSteve() {
-    const s = window.STEVE_DATA.getSteve(window.ArcadeApp.getSteveId());
-    startAvatarEl.src = s.sprite;
-    getSprite(s.id);
-  }
-
-  function getSkierY() {
-    // Keep skier in upper-mid third so you can see oncoming slope clearly AND Bear behind!
-    return Math.round(H * (bear.active ? 0.48 : 0.36));
+  function getCoachY() {
+    return Math.round(H * (bigfoot.active ? 0.52 : 0.4));
   }
 
   function updateHUD() {
     scoreEl.textContent = String(Math.floor(score));
     bestEl.textContent = String(window.ArcadeApp.getBest("ski"));
     distEl.textContent = `${Math.floor(distM)}m`;
+    if (zoneEl) zoneEl.textContent = curZone().name;
     turboFillEl.style.width = `${Math.round(turboEnergy * 100)}%`;
     btnTurbo.classList.toggle("ready", turboEnergy >= 0.35);
-    bearBadgeEl.hidden = !bear.active;
+    bearBadgeEl.hidden = !bigfoot.active;
   }
 
   function burst(x, y, color, count = 10) {
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
       const sp = 55 + Math.random() * 170;
-      particles.push({
-        x,
-        y,
-        vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp,
-        r: 3 + Math.random() * 4,
-        color,
-        life: 0.42 + Math.random() * 0.25,
-        age: 0,
-      });
+      particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 3 + Math.random() * 4, color, life: 0.42 + Math.random() * 0.2, age: 0 });
     }
   }
 
-  function addFloater(x, y, text, color = "#14121d") {
-    floaters.push({ x, y, text, color, age: 0, life: 0.8 });
+  function addFloater(x, y, text, color = "#fff") {
+    floaters.push({ x, y, text, color, age: 0, life: 0.85 });
   }
 
-  function triggerTurbo() {
+  function triggerSprint() {
     if (!running || !activeView || caughtFreeze > 0) return;
     window.SFX.unlock();
     if (turboEnergy < 0.35 || turboActive > 0) return;
-    turboActive = 1.6;
-    turboEnergy = Math.max(0, turboEnergy - 0.48);
+    turboActive = 1.75;
+    turboEnergy = Math.max(0, turboEnergy - 0.45);
     window.SFX.shield();
-    burst(skier.x, getSkierY() + 18, "#00b8d9", 10);
-    addFloater(skier.x, getSkierY() - 40, "2-MIN BOOST!", "#00b8d9");
-    if (bear.active) {
-      bear.gap = Math.min(265, bear.gap + 42);
-    }
+    burst(coach.x, getCoachY() + 26, "#ffc629", 10);
+    addFloater(coach.x, getCoachY() - 48, "WHISTLE SPRINT!", "#ffc629");
+    if (bigfoot.active) bigfoot.gap = Math.min(280, bigfoot.gap + 52);
     updateHUD();
   }
 
   function spawnObstacle() {
-    const pad = 28;
+    const z = curZone().id;
+    const pad = 34;
     const x = pad + Math.random() * Math.max(40, W - pad * 2);
-    const roll = Math.random();
-    if (roll < 0.46) {
-      obstacles.push({ kind: "tree", x, y: H + 60, r: 21, scale: 0.88 + Math.random() * 0.32 });
-    } else if (roll < 0.65) {
-      obstacles.push({ kind: "rock", x, y: H + 40, r: 18 });
-    } else if (roll < 0.80) {
-      obstacles.push({ kind: "cone", x, y: H + 40, r: 16 });
-    } else if (roll < 0.91) {
-      obstacles.push({ kind: "shoebox", x, y: H + 44, r: 20 });
+    const r = Math.random();
+    if (z === "field") {
+      if (r < 0.5) obstacles.push({ kind: "cone", x, y: H + 46, r: 16 });
+      else if (r < 0.82) obstacles.push({ kind: "cooler", x, y: H + 48, r: 18 });
+      else obstacles.push({ kind: "shoebox", x, y: H + 48, r: 20 });
+    } else if (z === "track") {
+      if (r < 0.52) obstacles.push({ kind: "hurdle", x, y: H + 44, r: 22, w: 50 });
+      else if (r < 0.82) obstacles.push({ kind: "cone", x, y: H + 42, r: 16 });
+      else obstacles.push({ kind: "puddle", x, y: H + 42, r: 22 });
     } else {
-      obstacles.push({ kind: "boat", x, y: H + 48, r: 22 });
+      if (r < 0.42) obstacles.push({ kind: "tree", x, y: H + 60, r: 22, scale: 0.9 + Math.random() * 0.25 });
+      else if (r < 0.68) obstacles.push({ kind: "hay", x, y: H + 46, r: 20 });
+      else if (r < 0.86) obstacles.push({ kind: "puddle", x, y: H + 42, r: 22 });
+      else obstacles.push({ kind: "cone", x, y: H + 42, r: 16 });
     }
+  }
+
+  function spawnRunner() {
+    const pad = 42;
+    const x = pad + Math.random() * Math.max(40, W - pad * 2);
+    const cues = ["PACE!", "KICK!", "GREAT FORM!", "EYES UP!", "STRONG!"];
+    runners.push({ x, y: H + 70, vy: 55 + Math.random() * 35, cheered: false, cue: cues[Math.floor(Math.random() * cues.length)], phase: Math.random() * 6 });
   }
 
   function spawnPickup() {
-    const pad = 34;
+    const pad = 38;
     const x = pad + Math.random() * Math.max(40, W - pad * 2);
-    const roll = Math.random();
-    if (roll < 0.38) {
-      pickups.push({ kind: "star", x, y: H + 40, r: 19, icon: "⭐", pts: 50, label: "+50", bg: "#fff4c7" });
-    } else if (roll < 0.64) {
-      pickups.push({ kind: "wine", x, y: H + 40, r: 19, icon: "🥫", pts: 35, label: "NO CORK!", bg: "#fde7f3" });
-    } else if (roll < 0.84) {
-      pickups.push({ kind: "pizza", x, y: H + 40, r: 19, icon: "🍕", pts: 40, label: "+40", bg: "#ffe8d6" });
-    } else {
-      pickups.push({ kind: "permit", x, y: H + 40, r: 20, icon: "🏖️", pts: 60, label: "PERMIT!", bg: "#dcf7fc" });
-    }
-  }
-
-  function spawnRamp() {
-    const pad = 54;
-    const x = pad + Math.random() * Math.max(40, W - pad * 2);
-    ramps.push({ x, y: H + 46, w: 54, h: 24, used: false });
+    const r = Math.random();
+    if (r < 0.42) pickups.push({ kind: "stopwatch", x, y: H + 44, r: 19, icon: "⏱️", pts: 50, label: "+50 BOOST!", bg: "#dcf7fc" });
+    else if (r < 0.74) pickups.push({ kind: "water", x, y: H + 44, r: 18, icon: "🥤", pts: 35, label: "+35", bg: "#dcfce7" });
+    else pickups.push({ kind: "star", x, y: H + 44, r: 19, icon: "⭐", pts: 45, label: "+45", bg: "#fff4c7" });
   }
 
   function resetState() {
-    score = 0;
-    bonus = 0;
-    distM = 0;
-    elapsed = 0;
-    speedY = 235;
-    scrollY = 0;
-    shakeTime = 0;
-    turboEnergy = 1.0;
-    turboActive = 0;
-    stumbleTimer = 0;
-    jumpAir = 0;
-    jumpCooldown = 0;
-    caughtFreeze = 0;
-    caughtDone = false;
-
-    skier.x = W / 2;
-    skier.vx = 0;
-    skier.targetX = null;
-    skier.angle = 0;
-
-    bear.active = false;
-    bear.x = W / 2;
-    bear.y = -90;
-    bear.gap = 205;
-    bear.anim = 0;
-    bear.alertTimer = 0;
-
-    obstacles = [];
-    pickups = [];
-    ramps = [];
-    tracks = [];
-    particles = [];
-    floaters = [];
-    spawnObsTimer = 0.35;
-    spawnPickTimer = 1.0;
-    spawnRampTimer = 2.6;
-    if (!snowflakes.length) initSnow();
-    refreshSteve();
+    score = 0; bonus = 0; distM = 0; cheers = 0; elapsed = 0;
+    speedY = 260; scrollY = 0; shakeTime = 0;
+    turboEnergy = 1.0; turboActive = 0; stumbleTimer = 0;
+    caughtFreeze = 0; caughtDone = false;
+    coach.x = W / 2; coach.vx = 0; coach.targetX = null; coach.angle = 0;
+    bigfoot.active = false; bigfoot.x = W / 2; bigfoot.y = -120; bigfoot.gap = 225; bigfoot.anim = 0; bigfoot.alertTimer = 0;
+    obstacles = []; runners = []; pickups = []; prints = []; particles = []; floaters = [];
+    spawnObsTimer = 0.45; spawnRunTimer = 0.8; spawnPickTimer = 1.25;
+    lastZone = "field";
+    bannerText = "START: HIGH SCHOOL ATHLETIC FIELD";
+    bannerTimer = 2.4;
     updateHUD();
   }
 
   function showGameOver() {
-    running = false;
-    caughtDone = true;
+    running = false; caughtDone = true;
     const finalScore = Math.floor(score);
     const isBest = window.ArcadeApp.recordBest("ski", finalScore);
-    const steve = window.STEVE_DATA.getSteve(window.ArcadeApp.getSteveId());
-
-    overKickerEl.textContent = isBest ? "NEW PERSONAL BEST!" : "BEAR GOT STEVE!";
-    overSceneEl.src = steve.scene;
+    overKickerEl.textContent = isBest ? "NEW PERSONAL BEST!" : "BIGFOOT GOT COACH!";
     finalScoreEl.textContent = String(finalScore);
     finalDistEl.textContent = `${Math.floor(distM)}m`;
     finalBestEl.textContent = String(window.ArcadeApp.getBest("ski"));
-    overQuoteEl.textContent =
-      distM >= 650
-        ? `Outran the Frederick Bear for ${Math.floor(distM - BEAR_TRIGGER_M)}m while texting!`
-        : "Spotted by @baltimoresun & @fox5dc—Steve never looked up from his phone.";
+    overQuoteEl.textContent = `Coached ${cheers} XC athletes & hit ${Math.floor(distM)}m before Bigfoot caught him mid-text!`;
     overOverlay.hidden = false;
     updateHUD();
   }
 
   function step(dt) {
-    // Animate ambient snow always
-    for (const sf of snowflakes) {
-      sf.x += sf.vx * dt;
-      sf.y += sf.vy * dt * (running ? 1.4 : 0.6);
-      if (sf.y > H + 10) {
-        sf.y = -10;
-        sf.x = Math.random() * W;
-      }
-      if (sf.x < -10) sf.x = W + 10;
-      if (sf.x > W + 10) sf.x = -10;
-    }
-
     if (!running) return;
-
     if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
 
-    // Chomp freeze-frame before Game Over card
     if (caughtFreeze > 0) {
       caughtFreeze -= dt;
       for (let i = particles.length - 1; i >= 0; i--) {
-        const pt = particles[i];
-        pt.age += dt;
+        const pt = particles[i]; pt.age += dt;
         if (pt.age >= pt.life) { particles.splice(i, 1); continue; }
-        pt.x += pt.vx * dt;
-        pt.y += pt.vy * dt;
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt;
       }
-      if (caughtFreeze <= 0 && !caughtDone) {
-        showGameOver();
-      }
+      if (caughtFreeze <= 0 && !caughtDone) showGameOver();
       return;
     }
 
     elapsed += dt;
+    if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
     if (stumbleTimer > 0) stumbleTimer = Math.max(0, stumbleTimer - dt);
-    if (jumpCooldown > 0) jumpCooldown = Math.max(0, jumpCooldown - dt);
-    if (jumpAir > 0) jumpAir = Math.max(0, jumpAir - dt);
     if (turboActive > 0) turboActive = Math.max(0, turboActive - dt);
     else turboEnergy = Math.min(1, turboEnergy + dt * 0.14);
 
-    // Downhill speed calculation
-    const baseTarget = 235 + Math.min(200, distM * 0.17);
+    // Speed calibrated so 2,000m takes ~45-55s normal cruising (just like 1991 SkiFree!) or ~28s holding Sprint!
+    const baseTarget = 265 + Math.min(165, distM * 0.08);
     let curSpeed = baseTarget;
     if (stumbleTimer > 0) curSpeed *= 0.42;
-    else if (turboActive > 0) curSpeed *= 1.52;
-    else if (jumpAir > 0) curSpeed *= 1.24;
+    else if (turboActive > 0) curSpeed *= 1.68;
     speedY += (curSpeed - speedY) * Math.min(1, dt * 8);
 
     const dy = speedY * dt;
     scrollY += dy;
-    distM += dy * 0.11;
-    score = distM + bonus;
+    distM += dy * 0.155; // ~41 m/s cruising -> 2,000m in ~49s!
+    score = distM * 0.5 + bonus;
 
-    // Horizontal steering
-    const steerMax = W < 480 ? 310 : 380;
+    // Zone transitions
+    const z = curZone();
+    if (z.id !== lastZone) {
+      lastZone = z.id;
+      bannerText = z.id === "track" ? "ENTERING: OUTDOOR RED-CLAY TRACK" : "ENTERING: WOODED CROSS-COUNTRY TRAIL";
+      bannerTimer = 2.8;
+      window.SFX.coin();
+    }
+
+    // Steering
+    const steerMax = W < 480 ? 320 : 390;
     let desiredVx = 0;
     if (keys.left && !keys.right) desiredVx = -steerMax;
     else if (keys.right && !keys.left) desiredVx = steerMax;
-    else if (skier.targetX !== null) {
-      const diff = skier.targetX - skier.x;
-      if (Math.abs(diff) > 4) {
-        desiredVx = Math.max(-steerMax, Math.min(steerMax, diff * 7.5));
-      }
+    else if (coach.targetX !== null) {
+      const diff = coach.targetX - coach.x;
+      if (Math.abs(diff) > 4) desiredVx = Math.max(-steerMax, Math.min(steerMax, diff * 7.5));
     }
     if (stumbleTimer > 0) desiredVx *= 0.25;
-    skier.vx += (desiredVx - skier.vx) * Math.min(1, dt * 14);
-    skier.x = Math.max(30, Math.min(W - 30, skier.x + skier.vx * dt));
-    skier.angle = Math.max(-1, Math.min(1, skier.vx / steerMax));
+    coach.vx += (desiredVx - coach.vx) * Math.min(1, dt * 14);
+    coach.x = Math.max(34, Math.min(W - 34, coach.x + coach.vx * dt));
+    coach.angle = Math.max(-1, Math.min(1, coach.vx / steerMax));
 
-    const sy = getSkierY();
+    const cy = getCoachY();
 
-    // Leave carved twin ski tracks on snow!
-    if (jumpAir <= 0 && stumbleTimer <= 0) {
-      tracks.push({ x: skier.x, y: sy + 18, angle: skier.angle });
+    // Footprints left by Bigfoot
+    if (bigfoot.active && Math.random() < 0.25) {
+      prints.push({ x: bigfoot.x + (Math.random() > 0.5 ? -16 : 16), y: bigfoot.y + 34, r: 9 });
     }
-    for (let i = tracks.length - 1; i >= 0; i--) {
-      tracks[i].y -= dy;
-      if (tracks[i].y < -30) tracks.splice(i, 1);
+    for (let i = prints.length - 1; i >= 0; i--) {
+      prints[i].y -= dy;
+      if (prints[i].y < -30) prints.splice(i, 1);
     }
 
     // Spawners
     spawnObsTimer -= dt;
     if (spawnObsTimer <= 0) {
       spawnObstacle();
-      const density = Math.max(0.24, 0.56 - distM * 0.00028);
-      spawnObsTimer = density + Math.random() * 0.22;
+      spawnObsTimer = Math.max(0.28, 0.62 - distM * 0.00012) + Math.random() * 0.25;
+    }
+    spawnRunTimer -= dt;
+    if (spawnRunTimer <= 0) {
+      spawnRunner();
+      spawnRunTimer = 1.65 + Math.random() * 1.4;
     }
     spawnPickTimer -= dt;
     if (spawnPickTimer <= 0) {
       spawnPickup();
-      spawnPickTimer = 1.45 + Math.random() * 1.1;
-    }
-    spawnRampTimer -= dt;
-    if (spawnRampTimer <= 0) {
-      spawnRamp();
-      spawnRampTimer = 4.2 + Math.random() * 2.4;
+      spawnPickTimer = 1.7 + Math.random() * 1.2;
     }
 
-    // Trigger Downtown Frederick Bear Watch!
-    if (!bear.active && distM >= BEAR_TRIGGER_M) {
-      bear.active = true;
-      bear.x = skier.x + (Math.random() > 0.5 ? 55 : -55);
-      bear.gap = 195;
-      bear.alertTimer = 4.2;
+    // Bigfoot trigger at 2,000m (authentic 1991 SkiFree!)
+    if (!bigfoot.active && distM >= BIGFOOT_TRIGGER_M) {
+      bigfoot.active = true;
+      bigfoot.x = coach.x;
+      bigfoot.gap = 230;
+      bigfoot.alertTimer = 4.2;
       window.SFX.oops();
-      addFloater(W / 2, 110, "BEAR WATCH!", "#ff3b30");
+      addFloater(W / 2, 118, "BIGFOOT!", "#dc2626");
     }
 
-    if (bear.active) {
-      bear.anim += dt * 11;
-      if (bear.alertTimer > 0) bear.alertTimer = Math.max(0, bear.alertTimer - dt);
-
-      // Bear closes in faster as distance grows; stumble gives bear a big surge!
-      let gapDelta = -(12 + Math.min(24, (distM - BEAR_TRIGGER_M) * 0.028));
+    if (bigfoot.active) {
+      bigfoot.anim += dt * 10;
+      if (bigfoot.alertTimer > 0) bigfoot.alertTimer = Math.max(0, bigfoot.alertTimer - dt);
+      let gapDelta = -(15 + Math.min(28, (distM - BIGFOOT_TRIGGER_M) * 0.025));
       if (stumbleTimer > 0) gapDelta -= 95;
-      if (turboActive > 0) gapDelta += 44;
-      if (jumpAir > 0) gapDelta += 26;
-      bear.gap = Math.max(0, Math.min(265, bear.gap + gapDelta * dt));
+      if (turboActive > 0) gapDelta += 46;
+      bigfoot.gap = Math.max(0, Math.min(280, bigfoot.gap + gapDelta * dt));
+      bigfoot.x += (coach.x - bigfoot.x) * Math.min(1, dt * (stumbleTimer > 0 ? 5.2 : 2.8));
+      bigfoot.y = cy - bigfoot.gap;
 
-      bear.x += (skier.x - bear.x) * Math.min(1, dt * (stumbleTimer > 0 ? 5.0 : 2.6));
-      bear.y = sy - bear.gap;
-
-      // Bear caught Steve!
-      if (bear.gap <= 22 && jumpAir <= 0) {
-        caughtFreeze = 0.85;
+      if (bigfoot.gap <= 26) {
+        caughtFreeze = 0.9;
         shakeTime = 0.45;
-        window.SFX.hit();
-        window.SFX.over();
-        burst(skier.x, sy, "#ffffff", 20);
-        burst(skier.x, sy, "#ff5c35", 10);
-        addFloater(skier.x, sy - 38, "CHOMP!", "#ff3b30");
+        window.SFX.hit(); window.SFX.over();
+        burst(coach.x, cy, "#fde68a", 18);
+        burst(coach.x, cy, "#92400e", 14);
+        addFloater(coach.x, cy - 52, "GOTCHA!", "#ff3b30");
         return;
       }
     }
 
-    // Ramps
-    for (let i = ramps.length - 1; i >= 0; i--) {
-      const r = ramps[i];
-      r.y -= dy;
-      if (r.y < -60) { ramps.splice(i, 1); continue; }
-      if (!r.used && jumpAir <= 0 && stumbleTimer <= 0) {
-        if (Math.abs(r.x - skier.x) < r.w * 0.56 && Math.abs(r.y - (sy + 14)) < 22) {
-          r.used = true;
-          jumpAir = jumpDur;
-          jumpCooldown = 0.25;
-          bonus += 50;
-          window.SFX.jump();
-          burst(skier.x, sy + 18, "#ffc629", 10);
-          addFloater(skier.x, sy - 36, "+50 AIR!", "#e6a800");
-        }
+    // Female XC runners ahead — cheer near them for bonus points!
+    for (let i = runners.length - 1; i >= 0; i--) {
+      const rn = runners[i];
+      rn.y -= (dy - rn.vy * dt);
+      if (rn.y < -90) { runners.splice(i, 1); continue; }
+      if (!rn.cheered && Math.hypot(rn.x - coach.x, rn.y - cy) < 88) {
+        rn.cheered = true;
+        cheers += 1;
+        bonus += 40;
+        window.SFX.coin();
+        burst(rn.x, rn.y - 20, "#ffc629", 8);
+        addFloater(rn.x, rn.y - 42, rn.cue + " +40", "#ffc629");
       }
     }
 
@@ -437,16 +305,15 @@
       const o = obstacles[i];
       o.y -= dy;
       if (o.y < -80) { obstacles.splice(i, 1); continue; }
-      if (jumpAir <= 0 && stumbleTimer <= 0) {
-        const d = Math.hypot(o.x - skier.x, o.y - (sy + 10));
-        if (d < o.r + 16) {
-          stumbleTimer = 0.72;
+      if (stumbleTimer <= 0) {
+        const hitW = o.kind === "hurdle" ? 28 : o.r + 14;
+        if (Math.abs(o.x - coach.x) < hitW && Math.abs(o.y - (cy + 16)) < 20) {
+          stumbleTimer = o.kind === "puddle" ? 0.52 : 0.72;
           shakeTime = 0.22;
           turboActive = 0;
           window.SFX.hit();
-          burst(o.x, o.y, "#ffffff", 14);
-          burst(o.x, o.y, "#ff5c35", 6);
-          addFloater(skier.x, sy - 30, bear.active ? "WHOA! BEAR!" : "BONK!", "#ff5c35");
+          burst(o.x, o.y, o.kind === "puddle" ? "#38bdf8" : "#fff", 12);
+          addFloater(coach.x, cy - 42, bigfoot.active ? "WATCH OUT! BIGFOOT!" : o.kind === "puddle" ? "SPLASH!" : "WHOA!", "#ff5c35");
           obstacles.splice(i, 1);
         }
       }
@@ -457,508 +324,244 @@
       const p = pickups[i];
       p.y -= dy;
       if (p.y < -60) { pickups.splice(i, 1); continue; }
-      const d = Math.hypot(p.x - skier.x, p.y - sy);
-      if (d < p.r + 28) {
+      if (Math.hypot(p.x - coach.x, p.y - cy) < p.r + 30) {
         bonus += p.pts;
-        if (p.kind === "permit") {
-          turboEnergy = Math.min(1, turboEnergy + 0.55);
-          window.SFX.shield();
-          burst(p.x, p.y, "#00b8d9", 10);
-          addFloater(p.x, p.y - 12, p.label, "#00b8d9");
-        } else {
-          window.SFX.gold();
-          burst(p.x, p.y, "#ffc629", 9);
-          addFloater(p.x, p.y - 12, p.label, "#e6a800");
-        }
+        if (p.kind === "stopwatch") { turboEnergy = Math.min(1, turboEnergy + 0.55); window.SFX.shield(); }
+        else window.SFX.gold();
+        burst(p.x, p.y, "#ffc629", 9);
+        addFloater(p.x, p.y - 12, p.label, "#ffc629");
         pickups.splice(i, 1);
       }
     }
 
-    // Particles & Floaters
     for (let i = particles.length - 1; i >= 0; i--) {
-      const pt = particles[i];
-      pt.age += dt;
+      const pt = particles[i]; pt.age += dt;
       if (pt.age >= pt.life) { particles.splice(i, 1); continue; }
-      pt.x += pt.vx * dt;
-      pt.y += pt.vy * dt;
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt;
     }
     for (let i = floaters.length - 1; i >= 0; i--) {
-      const f = floaters[i];
-      f.age += dt;
+      const f = floaters[i]; f.age += dt;
       if (f.age >= f.life) { floaters.splice(i, 1); continue; }
       f.y -= 48 * dt;
     }
-
     updateHUD();
   }
 
-  function roundRect(x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
+  function rr(x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
 
-  function drawSlope() {
-    ctx.fillStyle = "#f4f9ff";
-    ctx.fillRect(0, 0, W, H);
-
-    // Soft snow contour stripes scrolling upward
-    const bandH = 120;
-    const offset = -(scrollY % bandH);
-    ctx.fillStyle = "rgba(186, 224, 255, 0.28)";
-    for (let y = offset; y < H + bandH; y += bandH) {
-      ctx.beginPath();
-      ctx.ellipse(W * 0.25, y, W * 0.28, 12, 0, 0, Math.PI * 2);
-      ctx.ellipse(W * 0.78, y + 58, W * 0.24, 10, 0, 0, Math.PI * 2);
-      ctx.fill();
+  function drawCourse(z) {
+    if (z.id === "field") {
+      // Mowed High School Athletic Field stripes + white yard lines
+      ctx.fillStyle = "#52b75b"; ctx.fillRect(0, 0, W, H);
+      const stripeH = 72;
+      const off = -(scrollY % (stripeH * 2));
+      ctx.fillStyle = "#48a650";
+      for (let y = off; y < H + stripeH * 2; y += stripeH * 2) ctx.fillRect(0, y, W, stripeH);
+      // White yard lines
+      const yOff = -(scrollY % 144);
+      ctx.fillStyle = "rgba(255,255,255,0.68)";
+      for (let y = yOff; y < H + 144; y += 144) ctx.fillRect(24, y, W - 48, 3);
+      // Side chalk lines
+      ctx.fillRect(24, 0, 4, H); ctx.fillRect(W - 28, 0, 4, H);
+    } else if (z.id === "track") {
+      // Outdoor Red-Clay Running Track!
+      ctx.fillStyle = "#48a650"; ctx.fillRect(0, 0, W, H);
+      const tx = 28, tw = W - 56;
+      ctx.fillStyle = "#c85a3b"; ctx.fillRect(tx, 0, tw, H);
+      ctx.fillStyle = "#fff";
+      for (let i = 0; i <= 5; i++) ctx.fillRect(tx + (tw / 5) * i, 0, 3, H);
+      // Track ticks
+      const tOff = -(scrollY % 96);
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      for (let y = tOff; y < H + 96; y += 96) {
+        ctx.fillRect(tx, y, 12, 3); ctx.fillRect(tx + tw - 12, y, 12, 3);
+      }
+    } else {
+      // Wooded Cross-Country Dirt Trail!
+      ctx.fillStyle = "#3f8d4e"; ctx.fillRect(0, 0, W, H);
+      const dw = Math.min(W - 60, W * 0.72);
+      const dx = (W - dw) / 2;
+      ctx.fillStyle = "#c99f72"; ctx.fillRect(dx, 0, dw, H);
+      ctx.fillStyle = "#9c744c"; ctx.fillRect(dx, 0, 5, H); ctx.fillRect(dx + dw - 5, 0, 5, H);
+      // XC triangle pennants lining trail!
+      const pOff = -(scrollY % 110);
+      for (let y = pOff; y < H + 110; y += 110) {
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath(); ctx.moveTo(dx - 2, y); ctx.lineTo(dx - 18, y + 8); ctx.lineTo(dx - 2, y + 16); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.moveTo(dx + dw + 2, y); ctx.lineTo(dx + dw + 18, y + 8); ctx.lineTo(dx + dw + 2, y + 16); ctx.fill();
+      }
     }
 
-    // Distance markers every 100m on left margin
-    const pxPer100m = 100 / 0.11;
-    const firstMark = Math.floor(distM / 100) * 100;
-    ctx.save();
-    ctx.font = "800 10px 'DM Sans', sans-serif";
-    ctx.fillStyle = "rgba(20, 18, 29, 0.34)";
-    for (let m = firstMark; m <= firstMark + 200; m += 100) {
+    // Distance markers
+    const first = Math.floor(distM / 250) * 250;
+    ctx.save(); ctx.font = "800 10.5px 'DM Sans', sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.85)";
+    for (let m = first; m <= first + 500; m += 250) {
       if (m <= 0) continue;
-      const my = getSkierY() + (m - distM) / 0.11;
-      if (my > 10 && my < H - 10) {
-        ctx.fillText(m === BEAR_TRIGGER_M ? "🐻 300m" : `${m}m`, 10, my);
-      }
+      const my = getCoachY() + (m - distM) / 0.155;
+      if (my > 12 && my < H - 12) ctx.fillText(m === BIGFOOT_TRIGGER_M ? "👣 2000m" : `${m}m`, 8, my);
     }
     ctx.restore();
 
-    // Twin carved ski tracks
-    if (tracks.length > 1) {
-      ctx.save();
-      ctx.strokeStyle = "rgba(125, 173, 214, 0.55)";
-      ctx.lineWidth = 3;
-      ctx.lineCap = "round";
-      for (const side of [-8, 8]) {
-        ctx.beginPath();
-        let started = false;
-        for (let i = 0; i < tracks.length; i++) {
-          const t = tracks[i];
-          const prev = tracks[i - 1];
-          const tx = t.x + side;
-          if (!started || (prev && Math.abs(t.y - prev.y) > 40)) {
-            ctx.moveTo(tx, t.y);
-            started = true;
-          } else {
-            ctx.lineTo(tx, t.y);
-          }
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
+    // Bigfoot muddy footprints
+    ctx.fillStyle = "rgba(62, 39, 24, 0.42)";
+    for (const pr of prints) {
+      ctx.beginPath(); ctx.ellipse(pr.x, pr.y, pr.r * 0.75, pr.r * 1.25, 0, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Speed lines during Turbo boost
+    // Speed lines during Whistle Sprint
     if (turboActive > 0) {
-      ctx.save();
-      ctx.strokeStyle = "rgba(0, 184, 217, 0.32)";
-      ctx.lineWidth = 2.5;
+      ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 2.5;
       for (let i = 0; i < 8; i++) {
         const lx = ((i * 97 + scrollY * 0.2) % W);
-        const ly = ((i * 131 - scrollY * 1.4) % H + H) % H;
-        ctx.beginPath();
-        ctx.moveTo(lx, ly);
-        ctx.lineTo(lx, ly + 46);
-        ctx.stroke();
+        const ly = ((i * 131 - scrollY * 1.3) % H + H) % H;
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + 42); ctx.stroke();
       }
       ctx.restore();
     }
-  }
-
-  function drawRamp(r) {
-    ctx.save();
-    ctx.translate(r.x, r.y);
-    ctx.strokeStyle = "#14121d";
-    ctx.lineWidth = 2.5;
-    // Striped rainbow ski jump ramp
-    const colors = ["#ff5c35", "#ffc629", "#00b8d9", "#22c55e"];
-    const sw = r.w / colors.length;
-    for (let i = 0; i < colors.length; i++) {
-      ctx.fillStyle = colors[i];
-      ctx.fillRect(-r.w / 2 + i * sw, -r.h / 2, sw + 0.5, r.h);
-    }
-    roundRect(-r.w / 2, -r.h / 2, r.w, r.h, 5);
-    ctx.stroke();
-    ctx.fillStyle = "#fff";
-    ctx.font = "800 9px 'DM Sans', sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("JUMP", 0, 3);
-    ctx.restore();
   }
 
   function drawObstacle(o) {
-    ctx.save();
-    ctx.translate(o.x, o.y);
-    ctx.strokeStyle = "#14121d";
-    ctx.lineWidth = 2.6;
-
-    // Ground shadow
-    ctx.fillStyle = "rgba(20, 18, 29, 0.14)";
-    ctx.beginPath();
-    ctx.ellipse(2, 16, o.r * 0.9, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (o.kind === "tree") {
-      const s = o.scale || 1;
-      ctx.scale(s, s);
-      ctx.fillStyle = "#6c4829";
-      ctx.fillRect(-5, 4, 10, 13);
-      ctx.strokeRect(-5, 4, 10, 13);
-
-      // Layered comic evergreen
-      ctx.fillStyle = "#1f9d55";
-      ctx.beginPath();
-      ctx.moveTo(0, -34);
-      ctx.lineTo(22, 6);
-      ctx.lineTo(-22, 6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#28b865";
-      ctx.beginPath();
-      ctx.moveTo(0, -44);
-      ctx.lineTo(16, -14);
-      ctx.lineTo(-16, -14);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Snow cap
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.moveTo(0, -44);
-      ctx.lineTo(8, -29);
-      ctx.lineTo(0, -32);
-      ctx.lineTo(-8, -29);
-      ctx.closePath();
-      ctx.fill();
-    } else if (o.kind === "rock") {
-      ctx.fillStyle = "#7c8594";
-      ctx.beginPath();
-      ctx.ellipse(0, 2, 19, 13, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#fff";
-      ctx.beginPath();
-      ctx.ellipse(-2, -5, 11, 5, -0.1, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (o.kind === "cone") {
-      ctx.fillStyle = "#ff5c35";
-      ctx.beginPath();
-      ctx.moveTo(0, -18);
-      ctx.lineTo(14, 11);
-      ctx.lineTo(-14, 11);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(-6, -4, 12, 5);
+    ctx.save(); ctx.translate(o.x, o.y); ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.5;
+    if (o.kind === "cone") {
+      ctx.fillStyle = "#ff5c35"; ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(13, 12); ctx.lineTo(-13, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.fillRect(-5, -4, 10, 5);
+    } else if (o.kind === "hurdle") {
+      ctx.fillStyle = "#14121d"; ctx.fillRect(-24, -10, 5, 22); ctx.fillRect(19, -10, 5, 22);
+      ctx.fillStyle = "#fff"; rr(-26, -12, 52, 10, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#dc2626"; ctx.fillRect(-10, -11, 20, 8);
+    } else if (o.kind === "cooler") {
+      ctx.fillStyle = "#ff7d3b"; rr(-16, -14, 32, 28, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.fillRect(-16, -16, 32, 8); ctx.strokeRect(-16, -16, 32, 8);
+    } else if (o.kind === "hay") {
+      ctx.fillStyle = "#eab308"; rr(-20, -14, 40, 28, 8); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#92400e"; ctx.beginPath(); ctx.moveTo(-10, -14); ctx.lineTo(-10, 14); ctx.moveTo(10, -14); ctx.lineTo(10, 14); ctx.stroke();
+    } else if (o.kind === "puddle") {
+      ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.ellipse(0, 0, 24, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.beginPath(); ctx.ellipse(-7, -3, 7, 3, 0, 0, Math.PI * 2); ctx.fill();
     } else if (o.kind === "shoebox") {
-      ctx.fillStyle = "#ff7d3b";
-      roundRect(-19, -15, 38, 30, 5);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(-13, -3, 26, 12);
-      ctx.fillStyle = "#14121d";
-      ctx.font = "800 8px 'DM Sans', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("SZ 11", 0, 6);
+      ctx.fillStyle = "#ff7d3b"; rr(-19, -15, 38, 30, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.fillRect(-13, -3, 26, 12);
+      ctx.fillStyle = "#14121d"; ctx.font = "800 8px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.fillText("SZ 11", 0, 6);
     } else {
-      // Carroll Creek Solstice glowing holiday boat!
-      ctx.fillStyle = "#fff";
-      roundRect(-22, 0, 44, 14, 7);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#00b8d9";
-      ctx.beginPath();
-      ctx.moveTo(0, -26);
-      ctx.lineTo(14, -2);
-      ctx.lineTo(-1, -2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      // Fairy lights
-      ctx.fillStyle = "#ffc629";
-      for (const lx of [-10, 0, 10]) {
-        ctx.beginPath();
-        ctx.arc(lx, 7, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      const s = o.scale || 1; ctx.scale(s, s);
+      ctx.fillStyle = "#6c4829"; ctx.fillRect(-5, 4, 10, 12); ctx.strokeRect(-5, 4, 10, 12);
+      ctx.fillStyle = "#14532d"; ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(22, 6); ctx.lineTo(-22, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#166534"; ctx.beginPath(); ctx.moveTo(0, -44); ctx.lineTo(16, -14); ctx.lineTo(-16, -14); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawRunner(rn, nowSec) {
+    ctx.save();
+    ctx.translate(rn.x, rn.y + Math.sin(nowSec * 12 + rn.phase) * 3);
+    ctx.fillStyle = "rgba(20,18,29,0.2)";
+    ctx.beginPath(); ctx.ellipse(0, 32, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
+    if (runnerImg.complete && runnerImg.naturalWidth > 0) {
+      ctx.drawImage(runnerImg, -19, -36, 38, 72);
+    }
+    ctx.restore();
+  }
+
+  function drawCoach(nowSec) {
+    const cy = getCoachY();
+    const bob = Math.sin(nowSec * (turboActive > 0 ? 22 : 14)) * 3.5;
+    ctx.save();
+    ctx.translate(coach.x, cy + bob);
+    ctx.rotate(stumbleTimer > 0 ? Math.sin(nowSec * 28) * 0.35 : coach.angle * 0.16);
+    // Ground shadow
+    ctx.fillStyle = "rgba(20,18,29,0.26)";
+    ctx.beginPath(); ctx.ellipse(0, 38, 22, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+    if (turboActive > 0) {
+      ctx.strokeStyle = "#ffc629"; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(0, 0, 42 + Math.sin(nowSec * 20) * 4, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (coachImg.complete && coachImg.naturalWidth > 0) {
+      ctx.drawImage(coachImg, -27, -48, 54, 96);
+    }
+    ctx.restore();
+  }
+
+  function drawBigfoot(nowSec) {
+    if (!bigfoot.active) return;
+    const closeScale = bigfoot.gap < 110 ? 1.18 : 1.0;
+    const stomp = Math.sin(nowSec * 14) * 5;
+    ctx.save();
+    ctx.translate(bigfoot.x, bigfoot.y + stomp);
+    ctx.scale(closeScale, closeScale);
+    ctx.fillStyle = "rgba(20,18,29,0.28)";
+    ctx.beginPath(); ctx.ellipse(0, 42, 34, 9, 0, 0, Math.PI * 2); ctx.fill();
+    if (bigfootImg.complete && bigfootImg.naturalWidth > 0) {
+      ctx.drawImage(bigfootImg, -46, -50, 92, 95);
+    }
+    if (bigfoot.gap < 120 && caughtFreeze <= 0) {
+      ctx.fillStyle = "#dc2626"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.5;
+      rr(-38, -68, 76, 18, 9); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = "800 9.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("BIGFOOT!", 0, -56);
     }
     ctx.restore();
   }
 
   function drawPickup(p, nowSec) {
-    const bob = Math.sin(nowSec * 6 + p.x * 0.05) * 3;
-    ctx.save();
-    ctx.translate(p.x, p.y + bob);
-    ctx.fillStyle = p.bg;
-    ctx.strokeStyle = "#14121d";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, p.r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.font = "18px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(p.icon, 0, 1);
-    ctx.restore();
-  }
-
-  function drawSkier(nowSec) {
-    const sy = getSkierY();
-    const airRatio = jumpAir > 0 ? Math.sin((jumpAir / jumpDur) * Math.PI) : 0;
-    const lift = airRatio * 46;
-    const scale = 1 + airRatio * 0.25;
-
-    // Ground shadow
-    ctx.save();
-    ctx.fillStyle = "rgba(20, 18, 29, 0.22)";
-    ctx.beginPath();
-    ctx.ellipse(skier.x, sy + 20, 24 * (1 - airRatio * 0.25), 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(skier.x, sy - lift);
-    const tilt = stumbleTimer > 0 ? Math.sin(nowSec * 28) * 0.35 : skier.angle * 0.24;
-    ctx.rotate(tilt);
-    ctx.scale(scale, scale);
-
-    // Twin comic skis sticking out underneath!
-    ctx.fillStyle = turboActive > 0 ? "#00b8d9" : "#14121d";
-    for (const sx of [-10, 10]) {
-      ctx.save();
-      ctx.translate(sx, 22);
-      ctx.rotate(skier.angle * 0.14);
-      roundRect(-4.5, -18, 9, 32, 4);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Steve sticker card
-    const w = 52;
-    const h = 52;
-    ctx.fillStyle = "#14121d";
-    roundRect(-w / 2 + 3, -h / 2 + 3, w, h, 14);
-    ctx.fill();
-    ctx.fillStyle = turboActive > 0 ? "#00b8d9" : stumbleTimer > 0 ? "#ff5c35" : "#ffffff";
-    roundRect(-w / 2, -h / 2, w, h, 14);
-    ctx.fill();
-    ctx.strokeStyle = "#14121d";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    const im = getSprite(window.ArcadeApp.getSteveId());
-    if (im.complete && im.naturalWidth > 0) {
-      ctx.save();
-      roundRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 11);
-      ctx.clip();
-      ctx.drawImage(im, -w / 2 + 3, -h / 2 + 3, w - 6, h - 6);
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  function drawBear() {
-    if (!bear.active) return;
-    const stride = Math.sin(bear.anim) * 8;
-    const armWave = Math.cos(bear.anim) * 0.35;
-
-    ctx.save();
-    ctx.translate(bear.x, bear.y);
-    ctx.strokeStyle = "#14121d";
-    ctx.lineWidth = 3;
-
-    // Shadow
-    ctx.fillStyle = "rgba(20, 18, 29, 0.2)";
-    ctx.beginPath();
-    ctx.ellipse(0, 32, 34, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Pumping arms
-    for (const side of [-1, 1]) {
-      ctx.save();
-      ctx.translate(side * 28, -4);
-      ctx.rotate(side * (0.65 + armWave));
-      ctx.fillStyle = "#5c3a21";
-      roundRect(-9, -6, 18, 30, 8);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Legs
-    for (const [side, dy] of [[-1, stride], [1, -stride]]) {
-      ctx.fillStyle = "#4d2f1a";
-      roundRect(side * 14 - 9, 14 + dy * 0.4, 18, 20, 7);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // Round body
-    ctx.fillStyle = "#6e472b";
-    ctx.beginPath();
-    ctx.ellipse(0, 4, 30, 26, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Red BEAR WATCH scarf!
-    ctx.fillStyle = "#ff3b30";
-    roundRect(-22, -16, 44, 11, 5);
-    ctx.fill();
-    ctx.stroke();
-
-    // Ears
-    for (const ex of [-17, 17]) {
-      ctx.fillStyle = "#6e472b";
-      ctx.beginPath();
-      ctx.arc(ex, -36, 9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#a67550";
-      ctx.beginPath();
-      ctx.arc(ex, -36, 4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Head
-    ctx.fillStyle = "#7c5132";
-    ctx.beginPath();
-    ctx.arc(0, -24, 21, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Snout
-    ctx.fillStyle = "#c9a07a";
-    ctx.beginPath();
-    ctx.ellipse(0, -18, 10, 7.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#14121d";
-    ctx.beginPath();
-    ctx.arc(0, -21, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Goofy determined eyes
-    for (const ex of [-8, 8]) {
-      ctx.fillStyle = "#fff";
-      ctx.beginPath();
-      ctx.arc(ex, -28, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#14121d";
-      ctx.beginPath();
-      ctx.arc(ex, -27, 2.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Mini pill above Bear when close
-    if (bear.gap < 110 && caughtFreeze <= 0) {
-      ctx.fillStyle = "#ff3b30";
-      roundRect(-34, -64, 68, 17, 8);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#fff";
-      ctx.font = "800 9px 'DM Sans', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("CHOMP! →", 0, -52.5);
-    }
-
-    // If Steve was caught, Bear holds a little smartphone triumphantly!
-    if (caughtFreeze > 0) {
-      ctx.fillStyle = "#14121d";
-      roundRect(24, -18, 14, 22, 3);
-      ctx.fill();
-      ctx.fillStyle = "#00b8d9";
-      ctx.fillRect(26, -15, 10, 15);
-    }
-    ctx.restore();
-  }
-
-  function drawBearBanner() {
-    if (!bear.active || bear.alertTimer <= 0) return;
-    const pulse = Math.sin(elapsed * 14) > 0;
-    ctx.save();
-    ctx.fillStyle = pulse ? "#dc2626" : "#b91c1c";
-    ctx.fillRect(0, 0, W, 30);
-    ctx.fillStyle = "#14121d";
-    ctx.fillRect(0, 28, W, 3);
-    ctx.fillStyle = "#fff";
-    ctx.font = "800 11px 'DM Sans', sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("🐻 BREAKING · @baltimoresun · BEAR WATCH IN DOWNTOWN FREDERICK!", W / 2, 14);
-    ctx.restore();
+    const bob = Math.sin(nowSec * 6 + p.x * 0.04) * 3;
+    ctx.save(); ctx.translate(p.x, p.y + bob);
+    ctx.fillStyle = p.bg; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.font = "18px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(p.icon, 0, 1); ctx.restore();
   }
 
   function render(nowMs) {
     const nowSec = nowMs * 0.001;
+    const z = curZone();
     ctx.save();
     if (shakeTime > 0) {
       const m = shakeTime * 16;
       ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m);
     }
-
-    drawSlope();
-
-    for (const r of ramps) drawRamp(r);
+    drawCourse(z);
     for (const p of pickups) drawPickup(p, nowSec);
-    // Draw obstacles behind skier, then skier, then obstacles below skier for crisp depth
-    const sy = getSkierY();
-    for (const o of obstacles) if (o.y <= sy + 12) drawObstacle(o);
-    drawBear();
-    drawSkier(nowSec);
-    for (const o of obstacles) if (o.y > sy + 12) drawObstacle(o);
+    const cy = getCoachY();
+    for (const o of obstacles) if (o.y <= cy + 12) drawObstacle(o);
+    for (const rn of runners) if (rn.y <= cy) drawRunner(rn, nowSec);
+    drawBigfoot(nowSec);
+    drawCoach(nowSec);
+    for (const rn of runners) if (rn.y > cy) drawRunner(rn, nowSec);
+    for (const o of obstacles) if (o.y > cy + 12) drawObstacle(o);
 
-    // Snowflakes
-    ctx.fillStyle = "rgba(255,255,255,0.85)";
-    for (const sf of snowflakes) {
-      ctx.beginPath();
-      ctx.arc(sf.x, sf.y, sf.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Particles
     for (const pt of particles) {
-      ctx.save();
-      ctx.globalAlpha = 1 - pt.age / pt.life;
-      ctx.fillStyle = pt.color;
-      ctx.strokeStyle = "#14121d";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.save(); ctx.globalAlpha = 1 - pt.age / pt.life;
+      ctx.fillStyle = pt.color; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.restore();
     }
-
-    // Floaters
     for (const f of floaters) {
-      ctx.save();
-      ctx.globalAlpha = 1 - f.age / f.life;
-      ctx.font = "800 13px 'Bungee', sans-serif";
-      ctx.textAlign = "center";
-      ctx.strokeStyle = "#fff";
-      ctx.lineWidth = 4;
-      ctx.strokeText(f.text, f.x, f.y);
-      ctx.fillStyle = f.color;
-      ctx.fillText(f.text, f.x, f.y);
+      ctx.save(); ctx.globalAlpha = 1 - f.age / f.life;
+      ctx.font = "800 13px 'Bungee', sans-serif"; ctx.textAlign = "center";
+      ctx.strokeStyle = "#14121d"; ctx.lineWidth = 4; ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
       ctx.restore();
     }
 
-    drawBearBanner();
+    if (bigfoot.active && bigfoot.alertTimer > 0) {
+      ctx.fillStyle = Math.sin(elapsed * 14) > 0 ? "#dc2626" : "#991b1b";
+      ctx.fillRect(0, 0, W, 30);
+      ctx.fillStyle = "#14121d"; ctx.fillRect(0, 29, W, 3);
+      ctx.fillStyle = "#fff"; ctx.font = "800 11px 'DM Sans', sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("👣 2,000M REACHED — BIGFOOT IS ON THE CROSS-COUNTRY COURSE!", W / 2, 15);
+    } else if (bannerTimer > 0 && running) {
+      ctx.save(); ctx.globalAlpha = Math.min(1, bannerTimer * 1.5);
+      ctx.fillStyle = "#14121d"; rr(W / 2 - 148, 12, 296, 26, 13); ctx.fill();
+      ctx.fillStyle = "#ffc629"; ctx.font = "800 10.5px 'DM Sans', sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(bannerText, W / 2, 25);
+      ctx.restore();
+    }
     ctx.restore();
   }
 
@@ -967,66 +570,52 @@
     if (!lastTime) lastTime = nowMs;
     const dt = Math.min(0.05, (nowMs - lastTime) * 0.001);
     lastTime = nowMs;
-    step(dt);
-    render(nowMs);
+    step(dt); render(nowMs);
     rafId = requestAnimationFrame(loop);
   }
 
   function startRun() {
-    window.SFX.unlock();
-    window.SFX.tap();
+    window.SFX.unlock(); window.SFX.tap();
     resetState();
-    startOverlay.hidden = true;
-    overOverlay.hidden = true;
+    startOverlay.hidden = true; overOverlay.hidden = true;
     running = true;
   }
 
-  // Buttons & Controls
   document.getElementById("btn-ski-start").addEventListener("click", startRun);
   document.getElementById("btn-ski-retry").addEventListener("click", startRun);
   document.getElementById("btn-ski-share").addEventListener("click", () => {
-    window.ArcadeApp.shareText(
-      `Bear Watch SkiFree: ${Math.floor(score)} pts (${Math.floor(distM)}m down the slope!) ⛷️🐻 — can you outrun the Frederick Bear?`
-    );
+    window.ArcadeApp.shareText(`Coach Steve's Bigfoot XC Run: ${Math.floor(distM)}m & ${cheers} athletes coached! 🏃‍♀️👣`);
   });
 
-  function bindHold(el, keyName) {
-    el.addEventListener("pointerdown", (e) => { e.preventDefault(); keys[keyName] = true; skier.targetX = null; el.classList.add("active"); });
-    const release = () => { keys[keyName] = false; el.classList.remove("active"); };
-    el.addEventListener("pointerup", release);
-    el.addEventListener("pointercancel", release);
-    el.addEventListener("pointerleave", release);
+  function bindHold(el, k) {
+    el.addEventListener("pointerdown", (e) => { e.preventDefault(); keys[k] = true; coach.targetX = null; el.classList.add("active"); });
+    const rel = () => { keys[k] = false; el.classList.remove("active"); };
+    el.addEventListener("pointerup", rel); el.addEventListener("pointercancel", rel); el.addEventListener("pointerleave", rel);
   }
   bindHold(btnLeft, "left");
   bindHold(btnRight, "right");
-  btnTurbo.addEventListener("pointerdown", (e) => { e.preventDefault(); triggerTurbo(); });
+  btnTurbo.addEventListener("pointerdown", (e) => { e.preventDefault(); triggerSprint(); });
 
-  // Direct canvas drag steering
   let dragging = false;
   stage.addEventListener("pointerdown", (e) => {
     if (e.target.closest(".stage-overlay")) return;
-    e.preventDefault();
-    dragging = true;
-    const rect = canvas.getBoundingClientRect();
-    skier.targetX = e.clientX - rect.left;
+    e.preventDefault(); dragging = true;
+    coach.targetX = e.clientX - canvas.getBoundingClientRect().left;
   });
   stage.addEventListener("pointermove", (e) => {
     if (!running) return;
-    if (dragging || e.pointerType === "mouse") {
-      const rect = canvas.getBoundingClientRect();
-      skier.targetX = e.clientX - rect.left;
-    }
+    if (dragging || e.pointerType === "mouse") coach.targetX = e.clientX - canvas.getBoundingClientRect().left;
   });
   window.addEventListener("pointerup", () => { dragging = false; });
 
   window.addEventListener("keydown", (e) => {
     if (!activeView) return;
-    if (e.code === "ArrowLeft" || e.code === "KeyA") { keys.left = true; skier.targetX = null; }
-    if (e.code === "ArrowRight" || e.code === "KeyD") { keys.right = true; skier.targetX = null; }
-    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") { keys.left = true; coach.targetX = null; }
+    if (e.code === "ArrowRight" || e.code === "KeyD") { keys.right = true; coach.targetX = null; }
+    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW" || e.code === "KeyF") {
       e.preventDefault();
       if (!running && (!startOverlay.hidden || !overOverlay.hidden)) startRun();
-      else triggerTurbo();
+      else triggerSprint();
     }
   });
   window.addEventListener("keyup", (e) => {
@@ -1035,29 +624,18 @@
   });
   window.addEventListener("resize", () => { if (activeView) resize(); });
 
-  preload();
-
   window.SkiGame = {
     enter() {
-      activeView = true;
-      running = false;
-      startOverlay.hidden = false;
-      overOverlay.hidden = true;
-      resize();
-      resetState();
-      lastTime = 0;
-      if (rafId) cancelAnimationFrame(rafId);
+      activeView = true; running = false;
+      startOverlay.hidden = false; overOverlay.hidden = true;
+      resize(); resetState();
+      lastTime = 0; if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(loop);
     },
     leave() {
-      activeView = false;
-      running = false;
-      keys.left = false;
-      keys.right = false;
+      activeView = false; running = false;
+      keys.left = false; keys.right = false;
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-    },
-    onSteveChange() {
-      refreshSteve();
     },
   };
 })();
