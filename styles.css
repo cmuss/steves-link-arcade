@@ -1623,6 +1623,10 @@ button,
   text-overflow: ellipsis;
 }
 
+.mem-front.no-overlay-label .mem-front-label {
+  display: none;
+}
+
 .mem-card.is-matched .mem-front {
   border-color: var(--mint);
   box-shadow: 0 0 0 2px var(--mint), 3px 3px 0 var(--ink);
@@ -1792,7 +1796,7 @@ button,
 }
 
 .sol-card.down.back-neon {
-  background: url("assets/family/steve.webp") center/cover no-repeat;
+  background: url("assets/family/steve.webp") center 18%/cover no-repeat;
 }
 
 .sol-card.down.back-cloud {

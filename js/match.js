@@ -158,7 +158,7 @@
             <span class="mem-back-brand">SZ 11</span>
             <span class="mem-back-sub">2026</span>
           </span>
-          <span class="mem-face mem-front">
+          <span class="mem-face mem-front${card.item.img.endsWith('.svg') ? ' no-overlay-label' : ''}">
             <img src="${card.item.img}" alt="${card.item.title}" loading="eager" />
             <span class="mem-front-label">${card.item.title}</span>
           </span>
