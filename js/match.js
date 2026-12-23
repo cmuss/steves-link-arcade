@@ -1,11 +1,21 @@
-/* Game 02: Shoe Store Match — Memory Match with comic art from Steve's real 2026 links + recap pop-up linking out! */
+/* Game 02: Shoe Store Match — Dick's Sporting Goods stockroom intro, realistic cardboard shoebox backs & real 2026 link recap pop-ups! */
 (function () {
   const board = document.getElementById("match-board");
   const startOverlay = document.getElementById("match-start-overlay");
+  const introOverlay = document.getElementById("match-intro-overlay");
   const overOverlay = document.getElementById("match-over-overlay");
   const popupOverlay = document.getElementById("match-link-popup");
 
   const modeButtons = document.querySelectorAll("[data-match-mode]");
+  const modeDescEl = document.getElementById("match-mode-desc");
+  const introTitleEl = document.getElementById("match-intro-title");
+  const introCaptionEl = document.getElementById("match-intro-caption");
+  const introDots = Array.from(document.querySelectorAll("[data-intro-dot]"));
+  const introSceneEl = document.getElementById("match-intro-scene");
+  const btnIntroSkip = document.getElementById("btn-match-intro-skip");
+  const btnIntroNext = document.getElementById("btn-match-intro-next");
+  const btnReplayIntro = document.getElementById("btn-match-replay-intro");
+
   const steveAvatarEl = document.getElementById("match-steve-avatar");
   const speechEl = document.getElementById("match-steve-speech");
   const pairsEl = document.getElementById("match-pairs");
@@ -30,7 +40,43 @@
   const overBest = document.getElementById("match-final-best");
   const overQuote = document.getElementById("match-over-quote");
 
-  let mode = "quick"; // 'quick' (4x4), 'full' (4x6), 'rush' (4x4 timed 60s)
+  const MODE_INFO = {
+    quick: {
+      pairs: 8,
+      label: "4×4 Quick (8 pairs · Untimed)",
+      desc: "Relaxed warm-up: 16 shoeboxes (8 random 2026 link pairs). No clock—great for phones & quick breaks.",
+    },
+    full: {
+      pairs: 12,
+      label: "4×6 Full 12 (12 pairs · Untimed)",
+      desc: "The whole archive: all 24 shoeboxes (every single one of Steve's 12 featured 2026 links) with no timer.",
+    },
+    rush: {
+      pairs: 8,
+      label: "60s Rush (8 pairs · Timed)",
+      desc: "Beat the manager! 16 shoeboxes on a 60-second clock. Match 2 pairs in a row for +5 bonus seconds (clock pauses while reading pop-ups).",
+    },
+  };
+
+  const INTRO_BEATS = [
+    {
+      step: 0,
+      title: "Aisle 4 · Running Shoes",
+      caption: "\"Got an ASICS Men's 11 in the back?\" — Customer asks right as Steve gets a new link.",
+    },
+    {
+      step: 1,
+      title: "Heading Through the Doors…",
+      caption: "\"Let me check the stockroom!\" Steve slips past the display wall—still glancing at his phone.",
+    },
+    {
+      step: 2,
+      title: "Stockroom · Size 11 Wall",
+      caption: "Wall-to-wall cardboard shoeboxes. Wait—why are all of Steve's 2026 links stored in here?!",
+    },
+  ];
+
+  let mode = "quick";
   let deck = [];
   let flipped = [];
   let locked = false;
@@ -44,17 +90,21 @@
   let won = false;
   let activeView = false;
 
+  let introTimers = [];
+  let introStep = 0;
+  let introAfterDone = "play"; // 'play' | 'start'
+
   const winLines = [
-    "Ooh, nice match!",
-    "Found it in the archives!",
-    "Wait till you see this one!",
-    "Size 11? Maybe later!",
+    "Ooh, nice match! Right box!",
+    "Found it in the back room!",
+    "Wait till you see this link!",
+    "Men's 11? Maybe next shelf!",
   ];
   const missLines = [
-    "Sir, excuse me!",
-    "Try checking the back!",
-    "Not a pair — keep scrolling!",
-    "Oops, wrong shoebox!",
+    "Wrong SKU—check another lid!",
+    "Wait… that's a size 10½!",
+    "Not a pair—keep digging!",
+    "Sir, excuse me, still looking!",
   ];
 
   function say(text, mood = "") {
@@ -75,6 +125,56 @@
 
   function stopTimer() {
     if (timerId) { clearInterval(timerId); timerId = null; }
+  }
+
+  function clearIntroTimers() {
+    introTimers.forEach((id) => clearTimeout(id));
+    introTimers = [];
+  }
+
+  function setIntroBeat(idx) {
+    introStep = idx;
+    const beat = INTRO_BEATS[idx];
+    if (!beat || !introSceneEl) return;
+    introSceneEl.setAttribute("data-beat", String(idx));
+    introTitleEl.textContent = beat.title;
+    introCaptionEl.textContent = beat.caption;
+    introDots.forEach((d, i) => d.classList.toggle("active", i === idx));
+    if (btnIntroNext) btnIntroNext.textContent = idx >= INTRO_BEATS.length - 1 ? "Open Boxes →" : "Next →";
+  }
+
+  function finishIntro() {
+    clearIntroTimers();
+    if (introOverlay) introOverlay.hidden = true;
+    if (introAfterDone === "play") {
+      launchBoard();
+    } else {
+      startOverlay.hidden = false;
+    }
+  }
+
+  function playIntro(afterDone = "play") {
+    introAfterDone = afterDone;
+    clearIntroTimers();
+    startOverlay.hidden = true;
+    overOverlay.hidden = true;
+    popupOverlay.hidden = true;
+    if (!introOverlay) {
+      if (afterDone === "play") launchBoard();
+      return;
+    }
+    introOverlay.hidden = false;
+    setIntroBeat(0);
+    window.SFX.tap();
+    introTimers.push(setTimeout(() => { if (activeView && !introOverlay.hidden) setIntroBeat(1); }, 1500));
+    introTimers.push(setTimeout(() => { if (activeView && !introOverlay.hidden) setIntroBeat(2); }, 3050));
+    introTimers.push(setTimeout(() => { if (activeView && !introOverlay.hidden) finishIntro(); }, 4650));
+  }
+
+  function updateModeInfo() {
+    if (modeDescEl && MODE_INFO[mode]) {
+      modeDescEl.textContent = MODE_INFO[mode].desc;
+    }
   }
 
   function updateHUD() {
@@ -119,20 +219,20 @@
     const score = computeScore();
     const isBest = window.ArcadeApp.recordBest("match", score);
     if (isWin) window.SFX.gold(); else window.SFX.over();
-    overKicker.textContent = isWin ? (isBest ? "NEW PERSONAL BEST!" : "ALL LINKS MATCHED!") : "BUSTED ON THE CLOCK!";
+    overKicker.textContent = isWin ? (isBest ? "NEW PERSONAL BEST!" : "ALL SHOEBOXES MATCHED!") : "MANAGER CHECKED IN!";
     overScore.textContent = String(score);
     overMoves.textContent = String(moves);
     overBest.textContent = String(window.ArcadeApp.getBest("match"));
     overQuote.textContent = isWin
-      ? `Matched all ${totalPairs} of Steve's 2026 links in ${moves} flips!`
-      : `The grumpy manager caught Steve at ${matchedPairs}/${totalPairs} pairs!`;
+      ? `Found all ${totalPairs} of Steve's 2026 link pairs in ${moves} flips!`
+      : `Time ran out in the stockroom at ${matchedPairs}/${totalPairs} pairs!`;
     overOverlay.hidden = false;
     updateHUD();
   }
 
   function buildBoard() {
     const all = window.STEVE_DATA.matchLinks;
-    totalPairs = mode === "full" ? 12 : 8;
+    totalPairs = MODE_INFO[mode] ? MODE_INFO[mode].pairs : 8;
     const chosen = shuffle(all).slice(0, totalPairs);
     deck = shuffle(chosen.concat(chosen).map((item, idx) => ({ uid: idx, item, matched: false })));
 
@@ -147,16 +247,24 @@
     won = false;
     pausedForPopup = false;
 
+    const skus = ["AS-11", "GT-11", "NIM-11", "KAY-11", "GLD-11", "NOV-11"];
     deck.forEach((card, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "mem-card";
-      btn.setAttribute("aria-label", `Shoebox card ${idx + 1}`);
+      btn.setAttribute("aria-label", `Shoebox ${idx + 1}, Men's size 11`);
+      const sku = skus[idx % skus.length];
       btn.innerHTML = `
         <span class="mem-card-inner">
           <span class="mem-face mem-back">
-            <span class="mem-back-brand">SZ 11</span>
-            <span class="mem-back-sub">2026</span>
+            <span class="sbox-lid-lip" aria-hidden="true"></span>
+            <span class="sbox-thumb-hole" aria-hidden="true"></span>
+            <span class="sbox-green-bar" aria-hidden="true">DSG · STOCK</span>
+            <span class="sbox-label">
+              <strong>MEN'S 11</strong>
+              <small>ASICS · D · ${sku}</small>
+              <span class="sbox-barcode" aria-hidden="true"></span>
+            </span>
           </span>
           <span class="mem-face mem-front${card.item.img.endsWith('.svg') ? ' no-overlay-label' : ''}">
             <img src="${card.item.img}" alt="${card.item.title}" loading="eager" />
@@ -172,7 +280,7 @@
     });
 
     updateHUD();
-    say(mode === "rush" ? "Manager's watching—hurry!" : "Flip two matching links!", "");
+    say(mode === "rush" ? "60s Rush! Manager's walking back!" : "Pull two lids off the Size 11 shelf!", "");
   }
 
   function flipCard(idx, el) {
@@ -206,7 +314,6 @@
         say(winLines[matchedPairs % winLines.length], "mood-win");
         updateHUD();
 
-        // Pause briefly so user sees the matched pair, then show real link recap popup!
         locked = true;
         setTimeout(() => {
           locked = false;
@@ -228,11 +335,12 @@
     }
   }
 
-  function startGame() {
+  function launchBoard() {
     window.SFX.unlock();
     window.SFX.tap();
     stopTimer();
     startOverlay.hidden = true;
+    if (introOverlay) introOverlay.hidden = true;
     overOverlay.hidden = true;
     popupOverlay.hidden = true;
     buildBoard();
@@ -249,19 +357,37 @@
     }
   }
 
+  function startGameWithIntro() {
+    window.SFX.unlock();
+    playIntro("play");
+  }
+
   modeButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       mode = btn.getAttribute("data-match-mode");
       modeButtons.forEach((b) => b.classList.toggle("selected", b === btn));
+      updateModeInfo();
       window.SFX.tap();
     });
   });
 
-  document.getElementById("btn-match-start").addEventListener("click", startGame);
-  document.getElementById("btn-match-retry").addEventListener("click", startGame);
+  document.getElementById("btn-match-start").addEventListener("click", startGameWithIntro);
+  document.getElementById("btn-match-retry").addEventListener("click", launchBoard);
+  if (btnIntroSkip) btnIntroSkip.addEventListener("click", finishIntro);
+  if (btnIntroNext) {
+    btnIntroNext.addEventListener("click", () => {
+      clearIntroTimers();
+      window.SFX.tap();
+      if (introStep >= INTRO_BEATS.length - 1) finishIntro();
+      else setIntroBeat(introStep + 1);
+    });
+  }
+  if (btnReplayIntro) {
+    btnReplayIntro.addEventListener("click", () => playIntro("start"));
+  }
   document.getElementById("btn-match-share").addEventListener("click", () => {
     window.ArcadeApp.shareText(
-      `Shoe Store Match: matched ${matchedPairs}/${totalPairs} of Steve's 2026 links in ${moves} flips! 👟🔗`
+      `Shoe Store Match: matched ${matchedPairs}/${totalPairs} of Steve's 2026 links in ${moves} flips! 👟📦`
     );
   });
   popClose.addEventListener("click", closeLinkPopup);
@@ -273,14 +399,19 @@
     enter() {
       activeView = true;
       stopTimer();
+      clearIntroTimers();
       startOverlay.hidden = false;
+      if (introOverlay) introOverlay.hidden = true;
       overOverlay.hidden = true;
       popupOverlay.hidden = true;
+      updateModeInfo();
       updateHUD();
     },
     leave() {
       activeView = false;
       stopTimer();
+      clearIntroTimers();
+      if (introOverlay) introOverlay.hidden = true;
       popupOverlay.hidden = true;
     },
   };

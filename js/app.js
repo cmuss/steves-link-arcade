@@ -98,7 +98,7 @@
   document.getElementById("btn-quick-play").addEventListener("click", () => { window.SFX.unlock(); window.SFX.tap(); switchView("hop"); });
   document.getElementById("btn-share-hub").addEventListener("click", () => {
     window.SFX.tap();
-    shareText("Steve sent another link — play Steve's 2026 Link Arcade (Bike Hop, Match, Bigfoot XC & Solitaire)! 📱🔗");
+    shareText("Steve sent another link — play Steve's 2026 Link Arcade (Bike Hop, Shoe Store Match, XC Run & Solitaire)! 📱🔗");
   });
   document.querySelectorAll("[data-back]").forEach((btn) => {
     btn.addEventListener("click", () => { window.SFX.tap(); switchView("hub"); });

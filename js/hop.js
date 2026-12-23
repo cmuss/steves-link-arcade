@@ -1,4 +1,4 @@
-/* Game 01: Link Hop — Mid-Atlantic Bike Trail featuring full-body Bike Steve (w/ bicyclist gloves!) */
+/* Game 01: Link Hop — Jump-only Mid-Atlantic Bike Trail with instant buffered jump, pedaling motion, progress bar & detailed landmark art! */
 (function () {
   const canvas = document.getElementById("hop-canvas");
   const stage = document.getElementById("hop-stage");
@@ -9,45 +9,81 @@
   const scoreEl = document.getElementById("hop-score");
   const bestEl = document.getElementById("hop-best");
   const zoneEl = document.getElementById("hop-zone");
+  const progressBarEl = document.getElementById("hop-progress-bar");
   const finalScoreEl = document.getElementById("hop-final-score");
   const finalBestEl = document.getElementById("hop-final-best");
   const overQuoteEl = document.getElementById("hop-over-quote");
   const overKickerEl = document.getElementById("hop-over-kicker");
-  const btnDuck = document.getElementById("btn-hop-duck");
   const btnJump = document.getElementById("btn-hop-jump");
 
   let W = 640, H = 360, dpr = 1;
   let rafId = null, lastTime = 0;
   let activeView = false, running = false;
 
-  let score = 0, distance = 0, bonus = 0, speed = 300;
+  let score = 0, distance = 0, bonus = 0, speed = 235;
   let groundY = 300, scrollX = 0;
-  let spawnTimer = 1.0, pickupTimer = 2.4;
-  let shakeTime = 0, shield = false, invulnTimer = 0, ducking = false;
-  let lastHitReason = "UNREAD COLLISION";
+  let spawnTimer = 1.4, pickupTimer = 2.6;
+  let shakeTime = 0, shield = false, invulnTimer = 0;
+  let lastHitReason = "BIKE TRAIL BONK!";
   let landmarkIdx = 0;
-  let bannerText = "";
-  let bannerTimer = 0;
-  let lastLandmarkName = "Baker Park";
+  let bannerText = "", bannerTimer = 0;
   let wheelSpin = 0;
+  let pedalAngle = 0;
 
-  const STAGE_SPAN = 110; // score points per landmark
+  // Responsive jump mechanics: jump buffer + coyote time!
+  let jumpBuffer = 0;
+  let coyoteTimer = 0;
 
-  const player = { x: 76, y: 0, w: 92, h: 98, vy: 0, onGround: true, squash: 0 };
+  const STAGE_SPAN = 90; // friendlier pace so players reach multiple landmarks quickly!
+  const LANDMARKS = [
+    { id: "baker",      short: "Baker",     name: "Baker Park",             region: "Frederick, MD",  skyTop: "#7bd3ff", skyBot: "#eefaff", ground: "#6b705c", stripe: "#e9ecef", jumps: ["goose", "bench", "post"] },
+    { id: "downtown",   short: "Downtown",  name: "Downtown Frederick",     region: "Market St, MD",  skyTop: "#90d5ff", skyBot: "#fff4de", ground: "#575366", stripe: "#ffc629", jumps: ["bearsign", "bag", "lamp"] },
+    { id: "carroll",    short: "Carroll",   name: "Carroll Creek",          region: "Frederick, MD",  skyTop: "#ffb478", skyBot: "#fff0d4", ground: "#4f5d75", stripe: "#7bdff2", jumps: ["boat", "fountain"] },
+    { id: "wilmington", short: "Wilm. DE",  name: "Wilmington Riverwalk",   region: "Delaware",       skyTop: "#1e3a6d", skyBot: "#5c4d7d", ground: "#6c584c", stripe: "#f4d35e", jumps: ["piling", "crabpot"] },
+    { id: "rehoboth",   short: "Rehoboth",  name: "Rehoboth Boardwalk",     region: "Delaware",       skyTop: "#38bdf8", skyBot: "#fef3c7", ground: "#c69c6d", stripe: "#8c6239", jumps: ["umbrella", "cooler", "seagull"] },
+    { id: "gettysburg", short: "Gettysbg",  name: "Gettysburg Battlefield", region: "Pennsylvania",   skyTop: "#93c5fd", skyBot: "#fef9c3", ground: "#6f7d5c", stripe: "#d1d5db", jumps: ["stonewall", "cannon"] },
+    { id: "hershey",    short: "Hershey",   name: "Hersheypark",            region: "Pennsylvania",   skyTop: "#c4b5fd", skyBot: "#fce7f3", ground: "#5b3b2c", stripe: "#f9a8d4", jumps: ["kiss", "candybar"] },
+  ];
+
+  const player = { x: 76, y: 0, w: 94, h: 99, vy: 0, onGround: true, squash: 0 };
   let obstacles = [], pickups = [], particles = [], floaters = [], clouds = [];
 
   const bikeImg = new Image();
   bikeImg.src = "assets/sprites-full/bike.webp";
 
+  function buildProgressUI() {
+    if (!progressBarEl) return;
+    progressBarEl.innerHTML = LANDMARKS.map((lm, i) => `
+      <div class="hop-stop${i === 0 ? " active" : ""}" data-hop-stop="${i}">
+        <span class="hop-stop-dot"></span>
+        <span class="hop-stop-label">${lm.short}</span>
+      </div>
+    `).join("");
+  }
+
+  function updateProgressUI() {
+    if (!progressBarEl) return;
+    const rawStage = Math.min(LANDMARKS.length - 1, Math.floor(score / STAGE_SPAN));
+    const fillEl = document.getElementById("hop-progress-fill");
+    if (fillEl) {
+      const pct = Math.min(100, (score / (STAGE_SPAN * (LANDMARKS.length - 1))) * 100);
+      fillEl.style.width = `${pct}%`;
+    }
+    progressBarEl.querySelectorAll("[data-hop-stop]").forEach((el) => {
+      const i = Number(el.getAttribute("data-hop-stop"));
+      el.classList.toggle("reached", i <= rawStage);
+      el.classList.toggle("active", i === landmarkIdx);
+    });
+  }
+
   function curLandmark() {
-    const arr = window.STEVE_DATA.landmarks;
-    return arr[Math.floor(score / STAGE_SPAN) % arr.length];
+    return LANDMARKS[Math.floor(score / STAGE_SPAN) % LANDMARKS.length];
   }
 
   function initBg() {
     clouds = [];
     for (let i = 0; i < 5; i++) {
-      clouds.push({ x: Math.random() * W, y: 40 + Math.random() * 82, s: 0.72 + Math.random() * 0.6 });
+      clouds.push({ x: Math.random() * W, y: 38 + Math.random() * 76, s: 0.7 + Math.random() * 0.55 });
     }
   }
 
@@ -61,10 +97,10 @@
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    groundY = H - 54;
-    player.x = W < 500 ? 34 : 78;
-    player.w = W < 500 ? 82 : 96;
-    player.h = W < 500 ? 87 : 102;
+    groundY = H - 56;
+    player.x = W < 520 ? 34 : 88;
+    player.w = W < 520 ? 84 : 102;
+    player.h = W < 520 ? 89 : 108;
     if (player.onGround || player.y > groundY) player.y = groundY;
     if (!clouds.length) initBg();
   }
@@ -74,15 +110,19 @@
     scoreEl.textContent = String(Math.floor(score));
     bestEl.textContent = String(window.ArcadeApp.getBest("hop"));
     if (zoneEl) zoneEl.textContent = lm.name;
+    updateProgressUI();
   }
 
   function resetState() {
     score = 0; distance = 0; bonus = 0;
-    speed = W < 500 ? 275 : 320;
-    spawnTimer = 1.1; pickupTimer = 2.1;
-    shakeTime = 0; shield = false; invulnTimer = 0; ducking = false;
-    landmarkIdx = 0; lastLandmarkName = window.STEVE_DATA.landmarks[0].name;
-    bannerText = `NOW RIDING: ${lastLandmarkName.toUpperCase()}`;
+    // Slower, super welcoming starting pace!
+    speed = W < 520 ? 215 : 248;
+    spawnTimer = 1.65;
+    pickupTimer = 2.4;
+    shakeTime = 0; shield = false; invulnTimer = 0;
+    jumpBuffer = 0; coyoteTimer = 0;
+    landmarkIdx = 0;
+    bannerText = `NOW RIDING: ${LANDMARKS[0].name.toUpperCase()}`;
     bannerTimer = 2.4;
     player.y = groundY; player.vy = 0; player.onGround = true; player.squash = 0;
     obstacles = []; pickups = []; particles = []; floaters = [];
@@ -93,81 +133,79 @@
   function burst(x, y, color, count = 10) {
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = 70 + Math.random() * 190;
-      particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 60, r: 3 + Math.random() * 4, color, life: 0.45 + Math.random() * 0.2, age: 0 });
+      const spd = 65 + Math.random() * 175;
+      particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 50, r: 3 + Math.random() * 4, color, life: 0.42 + Math.random() * 0.2, age: 0 });
     }
   }
 
-  function addFloater(x, y, text, color = "#14121d") {
+  function addFloater(x, y, text, color = "#fff") {
     floaters.push({ x, y, text, color, age: 0, life: 0.85 });
   }
 
-  function jump() {
+  function requestJump() {
     if (!running || !activeView) return;
     window.SFX.unlock();
-    if (player.onGround) {
-      player.vy = -(W < 500 ? 600 : 640);
+    jumpBuffer = 0.16; // Remember tap for 160ms if pressed right before landing!
+    executeJumpIfAllowed();
+  }
+
+  function executeJumpIfAllowed() {
+    if (jumpBuffer > 0 && (player.onGround || coyoteTimer > 0)) {
+      player.vy = -(W < 520 ? 590 : 625);
       player.onGround = false;
-      player.squash = -0.16;
+      coyoteTimer = 0;
+      jumpBuffer = 0;
+      player.squash = -0.15;
       window.SFX.jump();
-      burst(player.x + player.w * 0.35, groundY, "#fff", 6);
+      burst(player.x + player.w * 0.35, groundY, "#ffffff", 6);
     }
   }
 
-  function setDuck(val) {
-    ducking = val;
-    btnDuck.classList.toggle("active", val);
-    if (val && running && !player.onGround && player.vy < 340) player.vy = 560;
-  }
+  const OBSTACLE_DIMS = {
+    goose:     { w: 50, h: 42, label: "goose" },
+    bench:     { w: 68, h: 38, label: "park bench" },
+    post:      { w: 30, h: 48, label: "bridge post" },
+    bearsign:  { w: 46, h: 52, label: "bear sign" },
+    bag:       { w: 42, h: 46, label: "takeout bag" },
+    lamp:      { w: 28, h: 58, label: "lamppost" },
+    boat:      { w: 66, h: 52, label: "Solstice boat" },
+    fountain:  { w: 60, h: 38, label: "fountain" },
+    piling:    { w: 34, h: 50, label: "pier piling" },
+    crabpot:   { w: 48, h: 42, label: "crab trap" },
+    umbrella:  { w: 56, h: 50, label: "beach umbrella" },
+    cooler:    { w: 52, h: 38, label: "cooler" },
+    seagull:   { w: 48, h: 36, label: "seagull" },
+    stonewall: { w: 62, h: 38, label: "stone wall" },
+    cannon:    { w: 66, h: 44, label: "cannon" },
+    kiss:      { w: 44, h: 48, label: "Hershey's Kiss" },
+    candybar:  { w: 64, h: 36, label: "candy bar" },
+  };
 
   function spawnObstacle() {
     const lm = curLandmark();
-    const allowAir = score > 80;
-    if (allowAir && Math.random() > 0.72) {
-      const d = lm.ducks[0];
-      obstacles.push({
-        isDuck: true, kind: "duck", landmark: lm.id,
-        x: W + 28, y: groundY - 56 - 44, w: 124, h: 44,
-        label: d.label, sub: d.sub,
-        reason: `CLOTHESLINED AT ${lm.name.toUpperCase()}!`,
-      });
-    } else {
-      const j = lm.jumps[Math.floor(Math.random() * lm.jumps.length)];
-      obstacles.push({
-        isDuck: false, kind: j.kind, landmark: lm.id,
-        x: W + 24, y: groundY - j.h, w: j.w, h: j.h,
-        label: j.label,
-        reason: `BONKED ${j.label} AT ${lm.name.toUpperCase()}!`,
-      });
-    }
+    const kind = lm.jumps[Math.floor(Math.random() * lm.jumps.length)];
+    const d = OBSTACLE_DIMS[kind];
+    obstacles.push({
+      kind, w: d.w, h: d.h,
+      x: W + 28, y: groundY - d.h,
+      reason: `HIT A ${d.label.toUpperCase()} AT ${lm.name.toUpperCase()}!`,
+    });
   }
 
   function spawnPickup() {
     const roll = Math.random();
-    const y = Math.random() > 0.45 ? groundY - 128 : groundY - 82;
-    if (roll < 0.24 && !shield) {
-      pickups.push({ kind: "shield", x: W + 24, y, r: 19, icon: "🏖️", pts: 40, label: "PERMIT SHIELD!" });
-    } else if (roll < 0.56) {
-      pickups.push({ kind: "star", x: W + 24, y, r: 19, icon: "⭐", pts: 50, label: "+50" });
-    } else if (roll < 0.80) {
-      pickups.push({ kind: "wine", x: W + 24, y, r: 19, icon: "🥫", pts: 35, label: "NO CORK!" });
-    } else {
-      pickups.push({ kind: "pizza", x: W + 24, y, r: 19, icon: "🍕", pts: 25, label: "+25" });
-    }
+    const y = Math.random() > 0.45 ? groundY - 122 : groundY - 76;
+    if (roll < 0.24 && !shield) pickups.push({ kind: "shield", x: W + 24, y, r: 19, icon: "🏖️", pts: 40, label: "PERMIT SHIELD!" });
+    else if (roll < 0.56) pickups.push({ kind: "star", x: W + 24, y, r: 19, icon: "⭐", pts: 50, label: "+50" });
+    else pickups.push({ kind: "wine", x: W + 24, y, r: 19, icon: "🥫", pts: 35, label: "NO CORK!" });
   }
 
   function getPlayerBox() {
-    const curH = ducking && player.onGround ? Math.round(player.h * 0.62) : player.h;
-    const curW = ducking && player.onGround ? Math.round(player.w * 1.06) : player.w;
     return {
-      x: player.x + 18,
-      y: player.y - curH + 16,
-      w: curW - 36,
-      h: curH - 22,
-      drawX: player.x,
-      drawY: player.y - curH,
-      drawW: curW,
-      drawH: curH,
+      x: player.x + 22,
+      y: player.y - player.h + 18,
+      w: player.w - 44,
+      h: player.h - 24,
     };
   }
 
@@ -185,62 +223,70 @@
     overKickerEl.textContent = isBest ? "NEW PERSONAL BEST!" : lastHitReason;
     finalScoreEl.textContent = String(finalScore);
     finalBestEl.textContent = String(window.ArcadeApp.getBest("hop"));
-    overQuoteEl.textContent = `Made it all the way to ${lm.name} (${lm.region}) without dropping his phone!`;
+    overQuoteEl.textContent = `Pedaled all the way to ${lm.name} (${lm.region}) in his ASICS & bicyclist gloves!`;
     overOverlay.hidden = false;
     updateHUD();
   }
 
   function step(dt) {
-    if (!running) { scrollX += 42 * dt; wheelSpin += dt * 4; return; }
-    const maxSpeed = W < 500 ? 545 : 640;
-    speed = Math.min(maxSpeed, speed + dt * 9.0);
+    if (!running) { scrollX += 36 * dt; wheelSpin += dt * 3.5; pedalAngle += dt * 3.5; return; }
+    // Gentle progressive speed ramp
+    const maxSpeed = W < 520 ? 450 : 520;
+    speed = Math.min(maxSpeed, speed + dt * 5.8);
     scrollX += speed * dt;
-    wheelSpin += (speed / 28) * dt;
-    distance += speed * dt * 0.045;
+    wheelSpin += (speed / 26) * dt;
+    pedalAngle += (speed / 34) * dt;
+    distance += speed * dt * 0.052;
     score = distance + bonus;
     if (invulnTimer > 0) invulnTimer -= dt;
     if (shakeTime > 0) shakeTime -= dt;
     if (bannerTimer > 0) bannerTimer -= dt;
+    if (jumpBuffer > 0) jumpBuffer = Math.max(0, jumpBuffer - dt);
+    if (player.onGround) coyoteTimer = 0.09;
+    else if (coyoteTimer > 0) coyoteTimer = Math.max(0, coyoteTimer - dt);
 
-    // Landmark transition check!
-    const newIdx = Math.floor(score / STAGE_SPAN) % window.STEVE_DATA.landmarks.length;
+    const newIdx = Math.floor(score / STAGE_SPAN) % LANDMARKS.length;
     if (newIdx !== landmarkIdx) {
       landmarkIdx = newIdx;
-      const lm = window.STEVE_DATA.landmarks[newIdx];
-      lastLandmarkName = lm.name;
+      const lm = LANDMARKS[newIdx];
       bannerText = `ENTERING: ${lm.name.toUpperCase()} (${lm.region})`;
       bannerTimer = 2.8;
       window.SFX.coin();
-      addFloater(W / 2, 108, lm.name.toUpperCase() + "!", "#ffc629");
+      addFloater(W / 2, 102, lm.name.toUpperCase() + "!", "#ffc629");
     }
 
-    const gravity = 1650;
+    executeJumpIfAllowed();
+
+    // Crisp gravity for snappy non-floaty feel
+    const gravity = 1580;
     player.vy += gravity * dt;
     player.y += player.vy * dt;
     if (player.y >= groundY) {
       if (!player.onGround) {
         player.squash = 0.14;
-        burst(player.x + player.w * 0.45, groundY, "#ffe08a", 5);
+        burst(player.x + player.w * 0.45, groundY, "#ffe08a", 4);
       }
       player.y = groundY; player.vy = 0; player.onGround = true;
+      executeJumpIfAllowed(); // Execute buffered tap immediately upon touchdown!
     }
-    player.squash *= Math.pow(0.05, dt);
+    player.squash *= Math.pow(0.04, dt);
 
+    // Much more forgiving spacing early on!
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
       spawnObstacle();
-      const baseGap = Math.max(0.8, 1.65 - (speed - 290) * 0.0022);
-      spawnTimer = baseGap + Math.random() * 0.52;
+      const baseGap = Math.max(1.05, 2.2 - (speed - 220) * 0.0038);
+      spawnTimer = baseGap + Math.random() * 0.65;
     }
     pickupTimer -= dt;
     if (pickupTimer <= 0) {
       spawnPickup();
-      pickupTimer = 2.0 + Math.random() * 1.8;
+      pickupTimer = 2.2 + Math.random() * 1.9;
     }
 
     for (const c of clouds) {
-      c.x -= speed * 0.1 * dt;
-      if (c.x < -100) { c.x = W + 40 + Math.random() * 80; c.y = 34 + Math.random() * 80; }
+      c.x -= speed * 0.08 * dt;
+      if (c.x < -100) { c.x = W + 40 + Math.random() * 80; c.y = 32 + Math.random() * 76; }
     }
 
     const pBox = getPlayerBox();
@@ -248,10 +294,10 @@
       const o = obstacles[i];
       o.x -= speed * dt;
       if (o.x + o.w < -40) { obstacles.splice(i, 1); continue; }
-      const oBox = { x: o.x + 6, y: o.y + 6, w: o.w - 12, h: o.h - 10 };
+      const oBox = { x: o.x + 7, y: o.y + 8, w: o.w - 14, h: o.h - 10 };
       if (invulnTimer <= 0 && hits(pBox, oBox)) {
         if (shield) {
-          shield = false; invulnTimer = 0.85; shakeTime = 0.18;
+          shield = false; invulnTimer = 0.9; shakeTime = 0.16;
           window.SFX.pop();
           burst(o.x + o.w / 2, o.y + o.h / 2, "#00b8d9", 14);
           addFloater(player.x + player.w / 2, player.y - player.h - 8, "PERMIT SAVED!", "#00b8d9");
@@ -269,11 +315,10 @@
       const p = pickups[i];
       p.x -= speed * dt;
       if (p.x + p.r < -20) { pickups.splice(i, 1); continue; }
-      const kBox = { x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 };
-      if (hits(pBox, kBox)) {
+      if (hits(pBox, { x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 })) {
         bonus += p.pts;
         if (p.kind === "shield") { shield = true; window.SFX.shield(); burst(p.x, p.y, "#00b8d9", 12); addFloater(p.x, p.y - 12, p.label, "#00b8d9"); }
-        else { window.SFX.gold(); burst(p.x, p.y, "#ffc629", 10); addFloater(p.x, p.y - 12, p.label, "#d97706"); }
+        else { window.SFX.gold(); burst(p.x, p.y, "#ffc629", 10); addFloater(p.x, p.y - 12, p.label, "#ffc629"); }
         pickups.splice(i, 1);
       }
     }
@@ -292,170 +337,253 @@
   }
 
   function rr(x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
     ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
     ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
 
-  function drawParallaxScenery(lm) {
-    // 1. Sky gradient
+  function drawLandmarkBg(lm) {
     const g = ctx.createLinearGradient(0, 0, 0, groundY);
-    g.addColorStop(0, lm.skyTop);
-    g.addColorStop(1, lm.skyBot);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, groundY);
+    g.addColorStop(0, lm.skyTop); g.addColorStop(1, lm.skyBot);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, groundY);
 
-    // 2. SUN / MOON FIRST (drawn BEHIND clouds so clouds cleanly pass in front!)
+    // Sun / moon FIRST (always cleanly behind clouds!)
     const night = lm.id === "wilmington";
     ctx.save();
     ctx.fillStyle = night ? "#fff6c2" : "#ffc629";
-    ctx.strokeStyle = "#14121d";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(W - 72, 54, night ? 19 : 25, 0, Math.PI * 2);
-    ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(W - 72, 56, night ? 18 : 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.restore();
 
-    // 3. Clouds / stars
     if (night) {
-      ctx.fillStyle = "rgba(255,255,255,0.75)";
-      for (let i = 0; i < 16; i++) {
+      ctx.fillStyle = "rgba(255,255,255,0.8)";
+      for (let i = 0; i < 18; i++) {
         const sx = ((i * 83 - scrollX * 0.04) % W + W) % W;
-        const sy = 18 + (i * 37) % 90;
-        ctx.beginPath(); ctx.arc(sx, sy, (i % 2) + 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(sx, 16 + (i * 37) % 86, (i % 2) + 1.3, 0, Math.PI * 2); ctx.fill();
       }
-      // Sparkling drone constellation!
-      ctx.fillStyle = "#38bdf8";
-      const dx = ((W * 0.52 - scrollX * 0.08) % W + W) % W;
-      for (const [ox, oy, c] of [[0,0,"#ffc629"],[-18,16,"#22c55e"],[18,16,"#22c55e"],[-30,34,"#f472b6"],[0,34,"#38bdf8"],[30,34,"#f472b6"]]) {
-        ctx.fillStyle = c;
-        ctx.beginPath(); ctx.arc(dx + ox, 44 + oy, 3.5, 0, Math.PI * 2); ctx.fill();
+      // Sparkling Dec 2 Drone Light Show formation!
+      const dx = ((W * 0.45 - scrollX * 0.06) % W + W) % W;
+      for (const [ox, oy, c] of [[0,0,"#ffc629"],[-16,16,"#22c55e"],[16,16,"#22c55e"],[-28,34,"#f472b6"],[0,34,"#38bdf8"],[28,34,"#f472b6"],[-38,52,"#ffc629"],[-12,52,"#22c55e"],[12,52,"#22c55e"],[38,52,"#ffc629"]]) {
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(dx + ox, 36 + oy, 3.3, 0, Math.PI * 2); ctx.fill();
       }
     } else {
       for (const c of clouds) {
         ctx.save(); ctx.translate(c.x, c.y); ctx.scale(c.s, c.s);
-        ctx.fillStyle = "rgba(255,255,255,0.88)";
+        ctx.fillStyle = "rgba(255,255,255,0.9)";
         ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.arc(16, -6, 19, 0, Math.PI * 2); ctx.arc(34, 0, 14, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
     }
 
-    // 4. Landmark-specific Midground Parallax Silhouettes!
-    const tileW = 240;
-    const off = -(scrollX * 0.25) % tileW;
+    // Authentic landmark parallax scenes!
+    const tileW = 360;
+    const off = -(scrollX * 0.24) % tileW;
     ctx.save();
     for (let x = off - tileW; x < W + tileW; x += tileW) {
       if (lm.id === "baker") {
-        // Green hills + wooden footbridge + weeping willow
-        ctx.fillStyle = "rgba(74,124,89,0.28)";
-        ctx.beginPath(); ctx.ellipse(x + 60, groundY, 90, 48, 0, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = "rgba(120,82,48,0.25)";
-        ctx.fillRect(x + 150, groundY - 56, 56, 56);
-        ctx.beginPath(); ctx.moveTo(x + 140, groundY - 56); ctx.lineTo(x + 178, groundY - 82); ctx.lineTo(x + 216, groundY - 56); ctx.fill();
+        // Soft Culler Lake lawn + Joseph Dill Baker Carillon Stone Tower + RED Covered Bridge!
+        ctx.fillStyle = "#86efac"; ctx.beginPath(); ctx.ellipse(x + 90, groundY, 130, 34, 0, Math.PI, 0); ctx.fill();
+        // Baker Carillon Tower
+        ctx.fillStyle = "#cbd5e1"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 62, groundY - 122, 34, 122); ctx.strokeRect(x + 62, groundY - 122, 34, 122);
+        ctx.fillStyle = "#94a3b8"; ctx.fillRect(x + 56, groundY - 126, 46, 10);
+        // Arched belfry windows
+        ctx.fillStyle = "#1e293b";
+        for (const wx of [69, 82]) { ctx.beginPath(); ctx.arc(x + wx, groundY - 102, 4, Math.PI, 0); ctx.fillRect(x + wx - 4, groundY - 102, 8, 12); ctx.fill(); }
+        // Red Wooden Covered Bridge!
+        ctx.fillStyle = "#b91c1c"; ctx.fillRect(x + 170, groundY - 58, 92, 42); ctx.strokeRect(x + 170, groundY - 58, 92, 42);
+        ctx.fillStyle = "#7f1d1d"; ctx.beginPath(); ctx.moveTo(x + 160, groundY - 56); ctx.lineTo(x + 216, groundY - 82); ctx.lineTo(x + 272, groundY - 56); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#1f2937"; ctx.fillRect(x + 196, groundY - 40, 40, 24);
+        // Lush green weeping willow
+        ctx.fillStyle = "#16a34a"; ctx.beginPath(); ctx.arc(x + 312, groundY - 42, 28, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#78350f"; ctx.fillRect(x + 308, groundY - 24, 8, 24);
       } else if (lm.id === "downtown") {
-        // Clustered Frederick church spires & historic brick rowhouses
-        ctx.fillStyle = "rgba(146,64,14,0.2)";
-        ctx.fillRect(x + 16, groundY - 62, 46, 62);
-        ctx.fillRect(x + 66, groundY - 78, 52, 78);
-        ctx.fillRect(x + 160, groundY - 54, 48, 54);
-        // Classic spire!
-        ctx.beginPath(); ctx.moveTo(x + 130, groundY - 50); ctx.lineTo(x + 140, groundY - 122); ctx.lineTo(x + 150, groundY - 50); ctx.fill();
+        // Historic red-brick Market St facades + iconic Clustered Spires!
+        ctx.fillStyle = "#9a3412"; ctx.fillRect(x + 16, groundY - 72, 62, 72);
+        ctx.fillStyle = "#b45309"; ctx.fillRect(x + 78, groundY - 84, 54, 84);
+        ctx.fillStyle = "#7c2d12"; ctx.fillRect(x + 210, groundY - 68, 68, 68);
+        ctx.fillStyle = "#fef08a";
+        for (const wy of [groundY - 58, groundY - 36]) {
+          for (const wx of [26, 48, 88, 108, 222, 244]) ctx.fillRect(x + wx, wy, 10, 12);
+        }
+        // Clustered Church Spires rising behind!
+        for (const [sx, sh, sc] of [[156, 148, "#334155"], [186, 128, "#065f46"], [298, 138, "#475569"]]) {
+          ctx.fillStyle = sc; ctx.fillRect(x + sx - 12, groundY - sh * 0.56, 24, sh * 0.56);
+          ctx.beginPath(); ctx.moveTo(x + sx - 14, groundY - sh * 0.56); ctx.lineTo(x + sx, groundY - sh); ctx.lineTo(x + sx + 14, groundY - sh * 0.56); ctx.closePath(); ctx.fill();
+        }
+        // String lights overhead
+        ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(x + 16, groundY - 74); ctx.quadraticCurveTo(x + 140, groundY - 56, x + 278, groundY - 70); ctx.stroke();
+        ctx.fillStyle = "#fde047";
+        for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(x + 48 + i * 38, groundY - 64 + (i % 2) * 3, 2.8, 0, Math.PI * 2); ctx.fill(); }
       } else if (lm.id === "carroll") {
-        // Water ribbon + arched brick bridge + glowing masts
-        ctx.fillStyle = "rgba(2,132,199,0.22)";
-        ctx.fillRect(x, groundY - 22, tileW, 22);
-        ctx.fillStyle = "rgba(124,45,18,0.28)";
-        ctx.fillRect(x + 40, groundY - 54, 92, 32);
-        ctx.fillStyle = "rgba(255,198,41,0.55)";
-        for (const lx of [52, 74, 96, 118]) { ctx.beginPath(); ctx.arc(x + lx, groundY - 48, 3, 0, Math.PI * 2); ctx.fill(); }
+        // Canal water + arched stone pedestrian bridge + lit Winter Solstice boats!
+        ctx.fillStyle = "#0284c7"; ctx.fillRect(x, groundY - 26, tileW, 26);
+        ctx.fillStyle = "#7c2d12"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 28, groundY - 62, 138, 36);
+        ctx.fillStyle = "#ffd9b3"; ctx.beginPath(); ctx.arc(x + 97, groundY - 26, 36, Math.PI, 0); ctx.fill();
+        // Lit Solstice sailboat
+        ctx.fillStyle = "#fff"; ctx.fillRect(x + 228, groundY - 30, 56, 10);
+        ctx.fillStyle = "#ff5c35"; ctx.beginPath(); ctx.moveTo(x + 256, groundY - 78); ctx.lineTo(x + 282, groundY - 30); ctx.lineTo(x + 256, groundY - 30); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.moveTo(x + 252, groundY - 66); ctx.lineTo(x + 230, groundY - 30); ctx.lineTo(x + 252, groundY - 30); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#fde047";
+        for (const lx of [238, 256, 274]) { ctx.beginPath(); ctx.arc(x + lx, groundY - 25, 2.8, 0, Math.PI * 2); ctx.fill(); }
       } else if (lm.id === "wilmington") {
-        // Tall skyline buildings
-        ctx.fillStyle = "rgba(15,23,42,0.55)";
-        ctx.fillRect(x + 18, groundY - 94, 42, 94);
-        ctx.fillRect(x + 70, groundY - 66, 38, 66);
-        ctx.fillRect(x + 124, groundY - 112, 48, 112);
-        ctx.fillRect(x + 182, groundY - 72, 40, 72);
+        // Christina River + modern River Tower glass skyline + Kalmar Nyckel tall ship!
+        ctx.fillStyle = "#0e7490"; ctx.fillRect(x, groundY - 28, tileW, 28);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(x + 24, groundY - 96, 40, 68);
+        ctx.fillRect(x + 72, groundY - 126, 52, 98);
+        ctx.fillRect(x + 132, groundY - 78, 38, 50);
+        ctx.fillStyle = "#38bdf8";
+        for (let wy = groundY - 116; wy < groundY - 38; wy += 14) {
+          ctx.fillRect(x + 80, wy, 36, 4);
+        }
+        // Kalmar Nyckel tall ship masts!
+        ctx.fillStyle = "#78350f"; ctx.fillRect(x + 220, groundY - 40, 86, 18);
+        ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 3;
+        for (const mx of [244, 268, 288]) {
+          ctx.beginPath(); ctx.moveTo(x + mx, groundY - 40); ctx.lineTo(x + mx, groundY - 102); ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,0.78)";
+          ctx.fillRect(x + mx - 10, groundY - 88, 20, 14);
+        }
       } else if (lm.id === "rehoboth") {
-        // Ocean horizon wave + striped umbrellas
-        ctx.fillStyle = "rgba(14,165,233,0.32)";
-        ctx.fillRect(x, groundY - 30, tileW, 30);
-        ctx.fillStyle = "rgba(255,92,53,0.38)";
-        ctx.beginPath(); ctx.arc(x + 75, groundY - 40, 24, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = "rgba(255,198,41,0.45)";
-        ctx.beginPath(); ctx.arc(x + 180, groundY - 36, 20, Math.PI, 0); ctx.fill();
+        // Turquoise ocean + classic white Rehoboth Bandstand gazebo + colorful umbrellas!
+        ctx.fillStyle = "#0ea5e9"; ctx.fillRect(x, groundY - 34, tileW, 34);
+        ctx.fillStyle = "#fde68a"; ctx.fillRect(x, groundY - 16, tileW, 16);
+        // White Bandstand pavilion
+        ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 56, groundY - 62, 74, 46);
+        ctx.fillStyle = "#0369a1"; ctx.beginPath(); ctx.moveTo(x + 42, groundY - 60); ctx.lineTo(x + 93, groundY - 94); ctx.lineTo(x + 144, groundY - 60); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#fbbf24"; ctx.fillRect(x + 68, groundY - 52, 50, 20);
+        // Striped beach umbrellas
+        for (const [ux, col] of [[214, "#ef4444"], [292, "#00b8d9"]]) {
+          ctx.strokeStyle = "#78350f"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + ux, groundY - 44); ctx.lineTo(x + ux, groundY - 12); ctx.stroke();
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + ux, groundY - 44, 24, Math.PI, 0); ctx.closePath(); ctx.fill();
+        }
       } else if (lm.id === "gettysburg") {
-        // Rolling meadow + iconic obelisk monument!
-        ctx.fillStyle = "rgba(82,110,72,0.28)";
-        ctx.beginPath(); ctx.ellipse(x + 90, groundY, 130, 42, 0, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = "rgba(100,116,139,0.36)";
-        ctx.fillRect(x + 166, groundY - 88, 16, 88);
-        ctx.beginPath(); ctx.moveTo(x + 166, groundY - 88); ctx.lineTo(x + 174, groundY - 108); ctx.lineTo(x + 182, groundY - 88); ctx.fill();
+        // Rolling golden-hour hills + iconic domed State of Pennsylvania Monument!
+        ctx.fillStyle = "#a3b18a"; ctx.beginPath(); ctx.ellipse(x + 110, groundY, 170, 48, 0, Math.PI, 0); ctx.fill();
+        // PA Monument rotunda + dome + golden statue
+        ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 130, groundY - 78, 72, 78);
+        ctx.fillStyle = "#94a3b8";
+        ctx.beginPath(); ctx.arc(x + 166, groundY - 78, 30, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = "#eab308"; ctx.fillRect(x + 163, groundY - 122, 6, 16);
+        // Arches
+        ctx.fillStyle = "#475569";
+        for (const ax of [142, 166, 190]) { ctx.beginPath(); ctx.arc(x + ax, groundY - 38, 8, Math.PI, 0); ctx.fillRect(x + ax - 8, groundY - 38, 16, 38); ctx.fill(); }
+        // Split-rail fence
+        ctx.strokeStyle = "#78350f"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x + 240, groundY - 22); ctx.lineTo(x + 335, groundY - 22); ctx.moveTo(x + 240, groundY - 10); ctx.lineTo(x + 335, groundY - 10); ctx.stroke();
       } else {
-        // Hersheypark roller coaster loop & ferris wheel!
-        ctx.strokeStyle = "rgba(219,39,119,0.28)";
-        ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(x + 76, groundY - 52, 42, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(x + 120, groundY); ctx.quadraticCurveTo(x + 180, groundY - 110, x + 240, groundY); ctx.stroke();
+        // Hersheypark: 250-ft Kissing Tower + vertical steel loop + chocolate hills + Ferris wheel!
+        // White sooperdooperLooper vertical loop
+        ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.arc(x + 86, groundY - 58, 44, 0, Math.PI * 2); ctx.stroke();
+        // Chocolate-brown Candymonium coaster hill
+        ctx.strokeStyle = "#78350f"; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(x + 130, groundY); ctx.quadraticCurveTo(x + 205, groundY - 120, x + 280, groundY); ctx.stroke();
+        // Kissing Tower with cabin ring!
+        ctx.fillStyle = "#e2e8f0"; ctx.fillRect(x + 204, groundY - 134, 18, 134);
+        ctx.fillStyle = "#f472b6"; ctx.fillRect(x + 190, groundY - 110, 46, 18);
+        ctx.fillStyle = "#7c3aed"; ctx.beginPath(); ctx.moveTo(x + 194, groundY - 134); ctx.lineTo(x + 213, groundY - 150); ctx.lineTo(x + 232, groundY - 134); ctx.closePath(); ctx.fill();
+        // Ferris Wheel
+        ctx.strokeStyle = "#db2777"; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(x + 314, groundY - 64, 42, 0, Math.PI * 2); ctx.stroke();
+        for (let a = 0; a < 8; a++) {
+          const ang = a * (Math.PI / 4) + scrollX * 0.008;
+          ctx.beginPath(); ctx.moveTo(x + 314, groundY - 64); ctx.lineTo(x + 314 + Math.cos(ang)*42, groundY - 64 + Math.sin(ang)*42); ctx.stroke();
+        }
       }
     }
     ctx.restore();
   }
 
   function drawGround(lm) {
-    ctx.fillStyle = lm.ground;
-    ctx.fillRect(0, groundY, W, H - groundY);
-    ctx.fillStyle = lm.stripe;
-    ctx.fillRect(0, groundY, W, 6);
-    ctx.fillStyle = "#14121d";
-    ctx.fillRect(0, groundY - 2, W, 3);
+    ctx.fillStyle = lm.ground; ctx.fillRect(0, groundY, W, H - groundY);
+    ctx.fillStyle = lm.stripe; ctx.fillRect(0, groundY, W, 6);
+    ctx.fillStyle = "#14121d"; ctx.fillRect(0, groundY - 2, W, 3);
     const off = -(scrollX % 76);
-    ctx.fillStyle = "rgba(255,255,255,0.65)";
-    for (let x = off; x < W; x += 76) {
-      rr(x, groundY + 24, 38, 5, 3);
-      ctx.fill();
-    }
+    ctx.fillStyle = "rgba(255,255,255,0.6)";
+    for (let x = off; x < W; x += 76) { rr(x, groundY + 25, 38, 5, 3); ctx.fill(); }
   }
 
   function drawObstacle(o) {
-    ctx.save();
-    ctx.strokeStyle = "#14121d";
-    ctx.lineWidth = 2.8;
-    if (o.isDuck) {
-      ctx.fillStyle = "#14121d";
-      rr(o.x + 3, o.y + 3, o.w, o.h, 11); ctx.fill();
-      ctx.fillStyle = o.landmark === "hershey" ? "#db2777" : o.landmark === "rehoboth" ? "#0284c7" : "#dc2626";
-      rr(o.x, o.y, o.w, o.h, 11); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.font = "800 10.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(o.label, o.x + o.w / 2, o.y + 19);
-      ctx.fillStyle = "#ffe066"; ctx.font = "800 9.5px 'DM Sans', sans-serif";
-      ctx.fillText(o.sub, o.x + o.w / 2, o.y + 35);
+    ctx.save(); ctx.translate(o.x, o.y); ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.6;
+    if (o.kind === "goose") {
+      // Canada goose!
+      ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.ellipse(24, 28, 18, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#14121d"; ctx.beginPath(); ctx.moveTo(32, 22); ctx.lineTo(42, 6); ctx.lineTo(36, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(43, 8, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.fillRect(39, 9, 4, 4);
+      ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(16, 36); ctx.lineTo(16, 42); ctx.moveTo(28, 36); ctx.lineTo(28, 42); ctx.stroke();
+    } else if (o.kind === "bench") {
+      // Slatted wooden park bench
+      ctx.fillStyle = "#334155"; ctx.fillRect(8, 22, 6, 16); ctx.fillRect(54, 22, 6, 16);
+      ctx.fillStyle = "#92400e"; rr(2, 18, 64, 8, 3); ctx.fill(); ctx.stroke();
+      rr(4, 2, 60, 12, 3); ctx.fill(); ctx.stroke();
+    } else if (o.kind === "post") {
+      ctx.fillStyle = "#78350f"; rr(5, 4, 20, 44, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fbbf24"; ctx.fillRect(5, 14, 20, 6);
+    } else if (o.kind === "bearsign") {
+      ctx.fillStyle = "#64748b"; ctx.fillRect(20, 26, 6, 26); ctx.strokeRect(20, 26, 6, 26);
+      ctx.fillStyle = "#ffc629";
+      ctx.beginPath(); ctx.moveTo(23, 0); ctx.lineTo(44, 20); ctx.lineTo(23, 40); ctx.lineTo(2, 20); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#14121d"; ctx.beginPath(); ctx.ellipse(23, 21, 9, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(15, 18, 3.5, 0, Math.PI * 2); ctx.fill();
+    } else if (o.kind === "bag") {
+      ctx.fillStyle = "#d97706"; rr(4, 14, 34, 32, 4); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(21, 14, 9, Math.PI, 0); ctx.stroke();
+      ctx.fillStyle = "#fef3c7"; ctx.fillRect(10, 24, 22, 10);
+    } else if (o.kind === "lamp") {
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(11, 16, 6, 42); ctx.fillRect(6, 52, 16, 6);
+      ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(14, 10, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     } else if (o.kind === "boat") {
-      ctx.fillStyle = "#fff"; rr(o.x, o.y + 26, o.w, 22, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#ff5c35";
-      ctx.beginPath(); ctx.moveTo(o.x + o.w * 0.48, o.y); ctx.lineTo(o.x + o.w - 8, o.y + 26); ctx.lineTo(o.x + o.w * 0.48, o.y + 26); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#22c55e";
-      ctx.beginPath(); ctx.moveTo(o.x + o.w * 0.44, o.y + 8); ctx.lineTo(o.x + 10, o.y + 26); ctx.lineTo(o.x + o.w * 0.44, o.y + 26); ctx.closePath(); ctx.fill(); ctx.stroke();
-    } else if (o.kind === "kiss") {
-      ctx.fillStyle = "#a855f7";
-      ctx.beginPath(); ctx.moveTo(o.x + o.w / 2, o.y); ctx.lineTo(o.x + o.w - 2, o.y + o.h); ctx.lineTo(o.x + 2, o.y + o.h); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.font = "800 8.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("KISS", o.x + o.w / 2, o.y + o.h - 10);
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(4, 34); ctx.lineTo(62, 34); ctx.lineTo(52, 50); ctx.lineTo(14, 50); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ff5c35"; ctx.beginPath(); ctx.moveTo(32, 2); ctx.lineTo(56, 32); ctx.lineTo(32, 32); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.moveTo(28, 12); ctx.lineTo(10, 32); ctx.lineTo(28, 32); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fde047"; for (const lx of [20, 33, 46]) { ctx.beginPath(); ctx.arc(lx, 41, 3, 0, Math.PI * 2); ctx.fill(); }
+    } else if (o.kind === "fountain") {
+      ctx.fillStyle = "#94a3b8"; rr(4, 22, 52, 16, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.ellipse(30, 20, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#0ea5e9"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(30, 20); ctx.quadraticCurveTo(18, 2, 10, 16); ctx.moveTo(30, 20); ctx.quadraticCurveTo(42, 2, 50, 16); ctx.stroke();
+    } else if (o.kind === "piling") {
+      ctx.fillStyle = "#6c4829"; rr(4, 4, 26, 46, 5); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(4, 18); ctx.lineTo(30, 22); ctx.moveTo(4, 26); ctx.lineTo(30, 30); ctx.stroke();
+    } else if (o.kind === "crabpot") {
+      ctx.fillStyle = "#64748b"; rr(4, 14, 40, 28, 4); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(14, 14); ctx.lineTo(14, 42); ctx.moveTo(34, 14); ctx.lineTo(34, 42); ctx.moveTo(4, 28); ctx.lineTo(44, 28); ctx.stroke();
+      ctx.fillStyle = "#ef4444"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(24, 6, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     } else if (o.kind === "umbrella") {
-      ctx.strokeStyle = "#14121d"; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(o.x + o.w / 2, o.y + 22); ctx.lineTo(o.x + o.w / 2, o.y + o.h); ctx.stroke();
-      ctx.lineWidth = 2.8; ctx.fillStyle = "#ff5c35";
-      ctx.beginPath(); ctx.arc(o.x + o.w / 2, o.y + 26, o.w * 0.46, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#78350f"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(28, 20); ctx.lineTo(28, 50); ctx.stroke();
+      ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.6; ctx.fillStyle = "#ff5c35";
+      ctx.beginPath(); ctx.arc(28, 24, 24, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(28, 0); ctx.lineTo(20, 24); ctx.lineTo(36, 24); ctx.closePath(); ctx.fill();
+    } else if (o.kind === "cooler") {
+      ctx.fillStyle = "#ef4444"; rr(4, 10, 44, 28, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff"; rr(2, 6, 48, 9, 4); ctx.fill(); ctx.stroke();
+    } else if (o.kind === "seagull") {
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(24, 20, 14, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(10, 18); ctx.quadraticCurveTo(2, 2, 18, 12); ctx.moveTo(38, 18); ctx.quadraticCurveTo(46, 2, 30, 12); ctx.stroke();
+      ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.moveTo(36, 18); ctx.lineTo(46, 21); ctx.lineTo(36, 24); ctx.closePath(); ctx.fill();
+    } else if (o.kind === "stonewall") {
+      for (const [bx, by, bw, bh] of [[2,22,28,16],[30,22,28,16],[12,6,34,16]]) {
+        ctx.fillStyle = "#94a3b8"; rr(bx, by, bw, bh, 5); ctx.fill(); ctx.stroke();
+      }
     } else if (o.kind === "cannon") {
-      ctx.fillStyle = "#334155"; rr(o.x + 4, o.y + 8, o.w - 8, 22, 10); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#78350f"; ctx.beginPath(); ctx.arc(o.x + 24, o.y + 30, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#334155"; rr(8, 10, 48, 16, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#78350f"; ctx.beginPath(); ctx.arc(28, 28, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#cbd5e1"; ctx.beginPath(); ctx.arc(28, 28, 4, 0, Math.PI * 2); ctx.fill();
+    } else if (o.kind === "kiss") {
+      ctx.fillStyle = "#cbd5e1";
+      ctx.beginPath(); ctx.moveTo(22, 10); ctx.lineTo(42, 46); ctx.lineTo(2, 46); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.fillRect(21, 0, 14, 7); ctx.strokeRect(21, 0, 14, 7);
     } else {
-      const col = o.kind === "sign" ? "#ffc629" : o.kind === "geese" ? "#f8fafc" : o.kind === "wall" ? "#94a3b8" : o.kind === "candy" ? "#f43f5e" : o.kind === "bench" ? "#92400e" : "#00b8d9";
-      ctx.fillStyle = "#14121d"; rr(o.x + 3, o.y + 3, o.w, o.h, 9); ctx.fill();
-      ctx.fillStyle = col; rr(o.x, o.y, o.w, o.h, 9); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = (col === "#ffc629" || col === "#f8fafc") ? "#14121d" : "#fff";
-      ctx.font = "800 9.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(o.label, o.x + o.w / 2, o.y + o.h / 2 + 3);
+      // Unwrapped chocolate candy bar!
+      ctx.fillStyle = "#5b3b2c"; rr(4, 10, 56, 24, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#db2777"; rr(2, 10, 26, 24, 4); ctx.fill(); ctx.stroke();
     }
     ctx.restore();
   }
@@ -463,58 +591,70 @@
   function drawPickup(p, nowSec) {
     const bob = Math.sin(nowSec * 6 + p.x * 0.03) * 4;
     ctx.save(); ctx.translate(p.x, p.y + bob);
-    ctx.fillStyle = p.kind === "shield" ? "#dcf7fc" : p.kind === "star" ? "#fff4c7" : "#ffe4e6";
+    ctx.fillStyle = p.kind === "shield" ? "#dcf7fc" : "#fff4c7";
     ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.font = "18px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(p.icon, 0, 1);
-    ctx.restore();
+    ctx.fillText(p.icon, 0, 1); ctx.restore();
   }
 
   function drawPlayer(nowSec) {
-    const box = getPlayerBox();
-    const bob = player.onGround && running ? Math.sin(nowSec * 16) * 2.5 : 0;
-    const tilt = !player.onGround ? Math.max(-0.26, Math.min(0.22, player.vy * 0.00038)) : ducking ? 0.16 : 0;
+    const pedalBob = running && player.onGround ? Math.sin(pedalAngle * 2) * 3.5 : 0;
+    const tilt = !player.onGround ? Math.max(-0.24, Math.min(0.20, player.vy * 0.00038)) : Math.sin(pedalAngle) * 0.028;
 
     // Ground shadow
     const hr = Math.max(0.25, 1 - (groundY - player.y) / 180);
     ctx.save();
     ctx.fillStyle = "rgba(20,18,29,0.24)";
     ctx.beginPath();
-    ctx.ellipse(box.drawX + box.drawW * 0.48, groundY + 3, box.drawW * 0.42 * hr, 6.5 * hr, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    ctx.ellipse(player.x + player.w * 0.48, groundY + 3, player.w * 0.42 * hr, 6.5 * hr, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.restore();
 
     ctx.save();
-    ctx.translate(box.drawX + box.drawW / 2, box.drawY + box.drawH / 2 + bob);
+    ctx.translate(player.x + player.w / 2, player.y - player.h / 2 + pedalBob);
     ctx.rotate(tilt);
     ctx.scale(1 + player.squash, 1 - player.squash);
     if (invulnTimer > 0 && Math.floor(nowSec * 14) % 2 === 0) ctx.globalAlpha = 0.55;
 
     if (shield) {
-      ctx.save();
-      ctx.strokeStyle = "#00b8d9"; ctx.lineWidth = 4; ctx.setLineDash([7, 5]);
-      ctx.beginPath(); ctx.arc(0, 0, box.drawW * 0.58, nowSec * 2.5, nowSec * 2.5 + Math.PI * 2); ctx.stroke();
+      ctx.save(); ctx.strokeStyle = "#00b8d9"; ctx.lineWidth = 4; ctx.setLineDash([7, 5]);
+      ctx.beginPath(); ctx.arc(0, 0, player.w * 0.56, nowSec * 2.5, nowSec * 2.5 + Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
 
-    // Subtle spinning wheel motion blur arcs behind sprite wheels!
-    if (running && player.onGround) {
-      ctx.save();
-      ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 2.5;
-      for (const wx of [-box.drawW * 0.28, box.drawW * 0.28]) {
-        const wy = box.drawH * 0.28;
-        ctx.beginPath();
-        ctx.arc(wx, wy, box.drawW * 0.14, wheelSpin, wheelSpin + 1.2);
-        ctx.stroke();
+    // Draw spinning wheel spoke arcs!
+    if (running) {
+      ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.lineWidth = 2.6;
+      for (const wx of [-player.w * 0.30, player.w * 0.28]) {
+        const wy = player.h * 0.27;
+        for (let k = 0; k < 2; k++) {
+          ctx.beginPath(); ctx.arc(wx, wy, player.w * 0.145, wheelSpin + k * Math.PI, wheelSpin + k * Math.PI + 1.0); ctx.stroke();
+        }
       }
       ctx.restore();
     }
 
-    // Full-body transparent Bike Trail Steve WITH bicyclist gloves!
+    // Full-body transparent Bike Trail Steve (with bicyclist gloves & ASICS shoes!)
     if (bikeImg.complete && bikeImg.naturalWidth > 0) {
-      ctx.drawImage(bikeImg, -box.drawW / 2, -box.drawH / 2, box.drawW, box.drawH);
+      ctx.drawImage(bikeImg, -player.w / 2, -player.h / 2, player.w, player.h);
     }
+
+    // Active animated crankset / pedaling circle overlay so he visibly pedals instead of gliding!
+    const crankX = -player.w * 0.04;
+    const crankY = player.h * 0.27;
+    const rad = player.w * 0.095;
+    const px1 = crankX + Math.cos(pedalAngle) * rad;
+    const py1 = crankY + Math.sin(pedalAngle) * rad;
+    const px2 = crankX - Math.cos(pedalAngle) * rad;
+    const py2 = crankY - Math.sin(pedalAngle) * rad;
+    ctx.save();
+    ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 3.2; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(px2, py2); ctx.lineTo(px1, py1); ctx.stroke();
+    // Moving pedal dot + bright ASICS-blue accent shoe tap!
+    ctx.fillStyle = "#14121d"; ctx.fillRect(px1 - 5, py1 - 2, 10, 4);
+    ctx.fillStyle = "#64748b"; ctx.fillRect(px2 - 4, py2 - 2, 8, 4);
+    ctx.restore();
+
     ctx.restore();
   }
 
@@ -523,10 +663,10 @@
     const lm = curLandmark();
     ctx.save();
     if (shakeTime > 0) {
-      const m = shakeTime * 18;
+      const m = shakeTime * 16;
       ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m);
     }
-    drawParallaxScenery(lm);
+    drawLandmarkBg(lm);
     drawGround(lm);
     for (const p of pickups) drawPickup(p, nowSec);
     for (const o of obstacles) drawObstacle(o);
@@ -535,27 +675,19 @@
     for (const pt of particles) {
       ctx.save(); ctx.globalAlpha = 1 - pt.age / pt.life;
       ctx.fillStyle = pt.color; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.restore();
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
     }
     for (const f of floaters) {
       ctx.save(); ctx.globalAlpha = 1 - f.age / f.life;
       ctx.font = "800 13px 'Bungee', sans-serif"; ctx.textAlign = "center";
       ctx.strokeStyle = "#14121d"; ctx.lineWidth = 4; ctx.strokeText(f.text, f.x, f.y);
-      ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
-      ctx.restore();
+      ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y); ctx.restore();
     }
-
-    // Landmark announcement banner
     if (bannerTimer > 0 && running) {
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, bannerTimer * 1.6);
-      ctx.fillStyle = "#14121d";
-      rr(W / 2 - 148, 12, 296, 28, 14); ctx.fill();
+      ctx.save(); ctx.globalAlpha = Math.min(1, bannerTimer * 1.6);
+      ctx.fillStyle = "#14121d"; rr(W / 2 - 148, 12, 296, 26, 13); ctx.fill();
       ctx.fillStyle = "#ffc629"; ctx.font = "800 10.5px 'DM Sans', sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(bannerText, W / 2, 26);
-      ctx.restore();
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(bannerText, W / 2, 25); ctx.restore();
     }
     ctx.restore();
   }
@@ -579,33 +711,27 @@
   document.getElementById("btn-hop-start").addEventListener("click", startRun);
   document.getElementById("btn-hop-retry").addEventListener("click", startRun);
   document.getElementById("btn-hop-share").addEventListener("click", () => {
-    window.ArcadeApp.shareText(`Bike Trail Link Hop: ${Math.floor(score)} pts (reached ${lastLandmarkName}!) 🚲🧤`);
+    window.ArcadeApp.shareText(`Bike Trail Link Hop: ${Math.floor(score)} pts (reached ${curLandmark().name}!) 🚲🧤`);
   });
 
-  btnJump.addEventListener("pointerdown", (e) => { e.preventDefault(); jump(); });
-  btnDuck.addEventListener("pointerdown", (e) => { e.preventDefault(); setDuck(true); });
-  window.addEventListener("pointerup", () => { if (ducking) setDuck(false); });
-  btnDuck.addEventListener("pointercancel", () => setDuck(false));
-  btnDuck.addEventListener("pointerleave", () => { if (ducking) setDuck(false); });
-
-  let touchStartY = null;
+  // Ultra-responsive immediate jump on pointerdown / touchstart!
+  btnJump.addEventListener("pointerdown", (e) => { e.preventDefault(); requestJump(); });
   stage.addEventListener("pointerdown", (e) => {
     if (e.target.closest(".stage-overlay")) return;
-    e.preventDefault(); touchStartY = e.clientY; jump();
+    e.preventDefault(); requestJump();
   });
-  stage.addEventListener("pointermove", (e) => { if (touchStartY !== null && e.clientY - touchStartY > 28) setDuck(true); });
-  stage.addEventListener("pointerup", () => { touchStartY = null; setDuck(false); });
 
   window.addEventListener("keydown", (e) => {
-    if (!activeView) return;
+    if (!activeView || e.repeat) return;
     if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
       e.preventDefault();
       if (!running && (!startOverlay.hidden || !overOverlay.hidden)) startRun();
-      else jump();
-    } else if (e.code === "ArrowDown" || e.code === "KeyS") { e.preventDefault(); setDuck(true); }
+      else requestJump();
+    }
   });
-  window.addEventListener("keyup", (e) => { if (e.code === "ArrowDown" || e.code === "KeyS") setDuck(false); });
   window.addEventListener("resize", () => { if (activeView) resize(); });
+
+  buildProgressUI();
 
   window.HopGame = {
     enter() {
@@ -616,7 +742,7 @@
       rafId = requestAnimationFrame(loop);
     },
     leave() {
-      activeView = false; running = false; setDuck(false);
+      activeView = false; running = false;
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     },
   };

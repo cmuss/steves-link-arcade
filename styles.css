@@ -1876,3 +1876,831 @@ button,
   .mem-front-label { font-size: 0.48rem; }
   .mlp-img { width: 150px; height: 150px; }
 }
+
+/* =====================================================================
+   V6 UPGRADES: Mobile / Tablet / Laptop Polish, Link Hop Progress Bar,
+   Dick's Shoe Store Branding & Stockroom Intro, Real Shoebox Backs,
+   and Solitaire Pips, Nameless Portraits, Drag-Drop & Win FX!
+   ===================================================================== */
+
+/* Wider responsive shell for laptops & tablets */
+.app-shell {
+  max-width: 1120px;
+}
+
+/* ---------- LINK HOP V6: 7-STOP PROGRESS BAR & SINGLE JUMP PAD ---------- */
+.hop-progress-wrap {
+  position: relative;
+  background: var(--surface);
+  border: var(--border-sm);
+  border-radius: 14px;
+  padding: 10px 14px 8px;
+  box-shadow: var(--shadow-sm);
+}
+
+.hop-progress-track {
+  position: absolute;
+  left: 26px;
+  right: 26px;
+  top: 17px;
+  height: 6px;
+  border-radius: 999px;
+  background: #e7e1d4;
+  border: 1.5px solid var(--ink);
+  overflow: hidden;
+  z-index: 1;
+}
+
+.hop-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #22c55e, #00b8d9 50%, #ff5c35);
+  transition: width 0.25s ease;
+}
+
+.hop-stops-row {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  align-items: start;
+}
+
+.hop-stop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.hop-stop-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2.5px solid var(--ink);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.hop-stop.reached .hop-stop-dot {
+  background: var(--mint);
+}
+
+.hop-stop.active .hop-stop-dot {
+  background: var(--gold);
+  transform: scale(1.28);
+  box-shadow: 0 0 0 3px rgba(255, 198, 41, 0.45);
+}
+
+.hop-stop-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.hop-stop.reached .hop-stop-label,
+.hop-stop.active .hop-stop-label {
+  color: var(--ink);
+}
+
+.game-controls-bar.single-control {
+  grid-template-columns: 1fr;
+}
+
+.hop-stage {
+  height: clamp(320px, 52vh, 460px);
+}
+
+/* ---------- DICK'S SPORTING GOODS THEME & STOCKROOM INTRO ---------- */
+:root {
+  --dsg-green: #006847;
+  --dsg-green-dark: #004d34;
+  --dsg-gold: #f5b800;
+}
+
+.dsg-title {
+  color: var(--dsg-green);
+}
+
+.shoe-stage.dsg-theme {
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 104, 71, 0.05) 0 46px, transparent 46px 92px),
+    linear-gradient(180deg, #dde6df 0%, #c9d6cb 74%, #9e917d 74%, #8a7c68 100%);
+  min-height: 520px;
+}
+
+.dsg-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  margin-bottom: 10px;
+  background: var(--dsg-green);
+  color: #fff;
+  border: var(--border-sm);
+  border-radius: 12px;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.dsg-logo-mark {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: var(--dsg-green-dark);
+  padding: 2px 9px;
+  border-radius: 6px;
+  border: 2px solid var(--dsg-gold);
+}
+
+.dsg-aisle-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  opacity: 0.95;
+  flex: 1;
+  min-width: 0;
+}
+
+.dsg-replay-btn {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.dsg-replay-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.dsg-chip {
+  padding: 4px 11px;
+  background: var(--dsg-green);
+  color: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.dsg-btn {
+  background: var(--dsg-green);
+  color: #fff;
+}
+
+.dsg-btn:hover {
+  background: var(--dsg-green-dark);
+}
+
+.dsg-overlay-card {
+  width: min(100%, 440px);
+}
+
+.mode-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.mode-cards .mode-pill {
+  border-radius: 12px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  line-height: 1.15;
+}
+
+.mode-cards .mode-pill strong {
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.mode-cards .mode-pill small {
+  font-size: 0.66rem;
+  font-weight: 700;
+  opacity: 0.78;
+}
+
+.mode-cards .mode-pill.selected {
+  background: var(--dsg-gold);
+  border-color: var(--ink);
+  box-shadow: 2.5px 2.5px 0 var(--ink);
+}
+
+.mode-desc-box {
+  width: 100%;
+  padding: 8px 11px;
+  background: #eff7f3;
+  border: 2px solid var(--dsg-green);
+  border-radius: 11px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+/* 3-Beat Animated Intro Scene */
+.dsg-intro-card {
+  width: min(100%, 420px);
+}
+
+.dsg-intro-scene {
+  position: relative;
+  width: 100%;
+  height: 196px;
+  border: var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #e9f2ed;
+}
+
+.intro-bg-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px;
+}
+
+.dsg-intro-scene[data-beat="0"] .intro-floor,
+.dsg-intro-scene[data-beat="1"] .intro-door,
+.dsg-intro-scene[data-beat="2"] .intro-stock {
+  opacity: 1;
+}
+
+.intro-floor {
+  background: linear-gradient(180deg, #e7f0eb 0%, #d2dfd8 68%, #90a497 68%, #778b7e 100%);
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.intro-aisle-sign {
+  background: var(--dsg-green);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+
+.intro-shoe-rack {
+  position: absolute;
+  right: 16px;
+  top: 46px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.intro-shoe-rack span {
+  display: block;
+  width: 96px;
+  height: 14px;
+  background: linear-gradient(90deg, #c79a6b 0 28px, #006847 28px 56px, #2563eb 56px 96px);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+}
+
+.intro-door {
+  background: linear-gradient(180deg, #cfd8d3 0%, #b7c3bd 72%, #7f8a84 72%, #68736d 100%);
+  justify-content: center;
+}
+
+.intro-double-doors {
+  display: flex;
+  gap: 4px;
+  height: 136px;
+  margin-top: 14px;
+}
+
+.door-left,
+.door-right {
+  width: 78px;
+  height: 100%;
+  background: var(--dsg-green);
+  border: 3px solid var(--ink);
+  border-radius: 6px 6px 0 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 16px;
+  color: #fff;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 0.56rem;
+  text-align: center;
+}
+
+.door-left em,
+.door-right em {
+  font-style: normal;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
+.dsg-intro-scene[data-beat="1"] .door-left {
+  animation: swingDoorL 0.8s ease forwards 0.25s;
+}
+.dsg-intro-scene[data-beat="1"] .door-right {
+  animation: swingDoorR 0.8s ease forwards 0.25s;
+}
+
+@keyframes swingDoorL {
+  to { transform: perspective(360px) rotateY(-46deg); transform-origin: left center; }
+}
+@keyframes swingDoorR {
+  to { transform: perspective(360px) rotateY(46deg); transform-origin: right center; }
+}
+
+.intro-stock {
+  background: linear-gradient(180deg, #d6ccc2 0%, #c4b6a6 72%, #8d7b68 72%, #766654 100%);
+  align-items: flex-end;
+}
+
+.intro-box-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.intro-box-stack span {
+  display: block;
+  width: 66px;
+  padding: 5px 4px;
+  background: #d9b081;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  font-size: 0.58rem;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 2px 2px 0 rgba(20, 18, 29, 0.25);
+}
+
+.intro-steve-walk {
+  position: absolute;
+  bottom: 6px;
+  height: 126px;
+  width: auto;
+  object-fit: contain;
+  left: 18px;
+  transition: left 0.85s cubic-bezier(0.3, 0.85, 0.3, 1), transform 0.85s ease;
+  filter: drop-shadow(0 4px 0 rgba(20, 18, 29, 0.22));
+}
+
+.dsg-intro-scene[data-beat="0"] .intro-steve-walk { left: 16%; }
+.dsg-intro-scene[data-beat="1"] .intro-steve-walk { left: 41%; transform: scale(0.95); }
+.dsg-intro-scene[data-beat="2"] .intro-steve-walk { left: 38%; transform: scale(1.04); }
+
+.intro-dots {
+  display: flex;
+  gap: 7px;
+  justify-content: center;
+}
+
+.intro-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d6d3d1;
+  border: 1.5px solid var(--ink);
+}
+
+.intro-dots span.active {
+  background: var(--dsg-green);
+  transform: scale(1.22);
+}
+
+/* ---------- REALISTIC CARDBOARD SHOEBOX CARD BACKS ---------- */
+.match-board {
+  max-width: 780px;
+}
+
+.match-board.grid-4x6 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+@media (min-width: 760px) {
+  .match-board.grid-4x6 {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
+.mem-back {
+  background:
+    repeating-linear-gradient(180deg, rgba(120, 74, 34, 0.08) 0 4px, transparent 4px 10px),
+    linear-gradient(180deg, #e2bd8f 0%, #cf9f68 58%, #bc8a52 100%) !important;
+  color: var(--ink) !important;
+  justify-content: flex-end !important;
+  padding: 5px !important;
+}
+
+.sbox-lid-lip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 22%;
+  background: linear-gradient(180deg, #eccda3 0%, #d4a672 100%);
+  border-bottom: 2.5px solid rgba(20, 18, 29, 0.65);
+}
+
+.sbox-thumb-hole {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translate(-50%, -45%);
+  width: 24px;
+  height: 11px;
+  background: #5a3c20;
+  border: 2px solid var(--ink);
+  border-radius: 0 0 999px 999px;
+}
+
+.sbox-green-bar {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  padding: 1px 5px;
+  background: var(--dsg-green);
+  color: #fff;
+  border-radius: 3px;
+  font-size: 0.45rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.sbox-label {
+  width: 92%;
+  background: #fffdf9;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  padding: 3px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+  margin-bottom: 3px;
+}
+
+.sbox-label strong {
+  font-family: var(--font-display);
+  font-size: clamp(0.5rem, 1.5vw, 0.72rem);
+  color: var(--ink);
+  line-height: 1;
+}
+
+.sbox-label small {
+  font-size: clamp(0.38rem, 1.05vw, 0.5rem);
+  font-weight: 800;
+  color: var(--dsg-green);
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
+.sbox-barcode {
+  display: block;
+  width: 82%;
+  height: 6px;
+  margin-top: 2px;
+  background: repeating-linear-gradient(90deg, #14121d 0 2px, transparent 2px 3px, #14121d 3px 4px, transparent 4px 6px);
+}
+
+/* ---------- XC RUN GOOD/BAD LEGEND ---------- */
+.leg-good {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+  color: #14532d !important;
+}
+
+.leg-bad {
+  background: #fee2e2 !important;
+  border-color: #dc2626 !important;
+  color: #7f1d1d !important;
+}
+
+/* ---------- SOLITAIRE V6: PIPS, FACE MEDALLIONS, DRAG GHOST & WIN FX ---------- */
+.sol-room {
+  max-width: 980px;
+  margin-inline: auto;
+  width: 100%;
+  min-height: 580px;
+  padding: 14px 16px 26px;
+}
+
+.sol-slot {
+  width: clamp(44px, 11.4vw, 96px);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.sol-col {
+  min-height: 140px;
+  border-radius: 11px;
+  transition: box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.sol-tableau {
+  gap: 8px;
+}
+
+/* Glowing mint legal-drop targets! */
+.sol-slot.drop-valid,
+.sol-col.drop-valid {
+  box-shadow: 0 0 0 3px #22c55e, 0 0 18px rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.16);
+  border-color: #16a34a;
+}
+
+.sol-slot.drop-hover,
+.sol-col.drop-hover {
+  box-shadow: 0 0 0 4px #ffc629, 0 0 22px rgba(255, 198, 41, 0.75);
+  background: rgba(255, 198, 41, 0.24);
+}
+
+.sol-card {
+  background: linear-gradient(165deg, #fffefb 0%, #f9f3e6 100%);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  padding: 3px 4px;
+  box-shadow: 0 2px 0 rgba(20, 18, 29, 0.28);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sol-card.red { color: #c81e1e; }
+.sol-card.black { color: #161426; }
+
+.sol-card.is-face {
+  background: linear-gradient(165deg, #fffdf5 0%, #f7ebd0 100%);
+  border-color: #1f1912;
+  box-shadow: inset 0 0 0 2px #d9a738, 0 2px 0 rgba(20, 18, 29, 0.3);
+}
+
+.sol-card.is-dragging {
+  opacity: 0.25;
+}
+
+.sol-drag-ghost {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  transform: rotate(2.5deg) scale(1.04);
+  filter: drop-shadow(0 12px 20px rgba(14, 11, 34, 0.35));
+}
+
+.sol-corner {
+  font-size: clamp(0.58rem, 2.05vw, 0.94rem);
+  font-weight: 800;
+  gap: 2px;
+  line-height: 1;
+  z-index: 2;
+}
+
+.sol-corner strong {
+  font-family: var(--font-display);
+  font-size: clamp(0.56rem, 1.9vw, 0.88rem);
+  letter-spacing: -0.02em;
+}
+
+/* Geometric pip layout grid for cards 2–10 */
+.sol-pip-grid {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  margin: 1px 0;
+}
+
+.sol-pip-grid .gp {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: clamp(0.46rem, 1.45vw, 0.92rem);
+  line-height: 1;
+  font-weight: 700;
+}
+
+.sol-pip-grid .gp.inv {
+  transform: translate(-50%, -50%) rotate(180deg);
+}
+
+/* Nameless upscale portrait medallions */
+.sol-medallion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 86%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  padding: 2px;
+  background: linear-gradient(135deg, #f5c542 0%, #b47c18 100%);
+  border: 1.5px solid #14121d;
+  box-shadow: 0 2px 4px rgba(20, 18, 29, 0.22);
+  overflow: hidden;
+}
+
+.sol-medallion img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+/* Win FX Canvas + Overlay */
+.sol-win-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 18;
+}
+
+.sol-win-overlay {
+  background: rgba(14, 11, 34, 0.28);
+  backdrop-filter: none;
+  z-index: 22;
+}
+
+.fx-pill-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fx-label {
+  padding: 4px 10px;
+  background: var(--gold-soft);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+/* ---------- TABLET & PHONE REFINEMENTS ---------- */
+@media (max-width: 768px) {
+  .sol-slot {
+    width: clamp(44px, 12.2vw, 72px);
+  }
+  .sol-room {
+    padding: 12px 10px 22px;
+  }
+  .hop-stop-label {
+    font-size: 0.56rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .hop-progress-wrap {
+    padding: 8px 6px 6px;
+  }
+  .hop-progress-track {
+    left: 16px;
+    right: 16px;
+    top: 14px;
+  }
+  .hop-stop-dot {
+    width: 11px;
+    height: 11px;
+  }
+  .hop-stop-label {
+    font-size: 0.48rem;
+  }
+  .mode-cards {
+    grid-template-columns: 1fr;
+  }
+  .mode-cards .mode-pill {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 8px 12px;
+  }
+  .sol-room {
+    padding: 10px 4px 18px;
+    min-height: 460px;
+  }
+  .sol-tableau {
+    gap: 3px;
+  }
+  .sol-slot {
+    width: clamp(41px, 12.4vw, 56px);
+  }
+  .sol-card {
+    padding: 2px;
+    border-radius: 7px;
+  }
+  .sol-pip-grid .gp {
+    font-size: 0.4rem;
+  }
+  .sol-medallion {
+    width: 92%;
+    padding: 1.5px;
+  }
+  .sbox-green-bar {
+    font-size: 0.36rem;
+    padding: 1px 3px;
+  }
+  .sbox-thumb-hole {
+    width: 16px;
+    height: 7px;
+  }
+}
+
+/* ---------- V6.1 VISUAL POLISH ---------- */
+/* Bigger, crisper playing card indices & geometric pips (no Bungee Q->0 look) */
+.sol-corner {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(0.68rem, 2.25vw, 1.08rem);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  gap: 1px;
+}
+
+.sol-corner strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(0.68rem, 2.25vw, 1.08rem);
+  font-weight: 900;
+  letter-spacing: -0.05em;
+}
+
+.sol-pip-grid .gp {
+  font-size: clamp(0.68rem, 2.35vw, 1.42rem);
+  font-weight: 700;
+}
+
+.sol-card.red .sol-pip-grid .gp,
+.sol-card.red .sol-corner {
+  color: #dc2626;
+}
+
+.sol-card.black .sol-pip-grid .gp,
+.sol-card.black .sol-corner {
+  color: #14121d;
+}
+
+.sol-pip {
+  font-size: clamp(1.4rem, 5vw, 2.5rem);
+}
+
+/* Keep shoebox SKU stickers single-line and uniform height across cards */
+.sbox-label small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  font-size: clamp(0.32rem, 0.92vw, 0.48rem);
+}
+
+@media (max-width: 480px) {
+  .sol-corner,
+  .sol-corner strong {
+    font-size: 0.64rem;
+  }
+  .sol-pip-grid .gp {
+    font-size: 0.62rem;
+  }
+  .dsg-banner {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .dsg-aisle-tag {
+    font-size: 0.56rem;
+    line-height: 1.15;
+    order: 3;
+    flex-basis: 100%;
+    text-align: center;
+  }
+  .sbox-label {
+    padding: 2px;
+  }
+  .sbox-label strong {
+    font-size: 0.48rem;
+  }
+  .sbox-label small {
+    font-size: 0.31rem;
+  }
+  .sbox-barcode {
+    height: 4px;
+  }
+}
