@@ -44,7 +44,7 @@
   let coyoteTimer = 0;
 
   // Variable-height jump hold & mid-air backflip state (generous airtime on hold!)
-  const MAX_JUMP_HOLD = 0.44;
+  const MAX_JUMP_HOLD = 0.36;
   const FLIP_DURATION = 0.50;
   let jumpHeld = false;
   let jumpHoldTimer = 0;
@@ -392,7 +392,7 @@
     if (lm.id === "riverwalk") return ["gull", "golfball"];
     if (lm.id === "rehoboth") return ["friesgull", "beachball", "kite"];
     if (lm.id === "gettysburg") return ["hawk"]; // Cannonballs are fired directly by cannons!
-    if (lm.id === "hershey") return ["ticket", "minikiss", "twizzler", "balloon"];
+    if (lm.id === "hershey") return ["ticket", "twizzler", "balloon"];
     return [];
   }
 
@@ -447,6 +447,8 @@
     } else if (kind === "cannon") {
       obs.fired = false;
       obs.flashTimer = 0;
+      obs.shotMode = Math.random() < 0.45 ? "high" : "low";
+      obs.elevAngle = obs.shotMode === "high" ? 0.34 : 0.05;
     }
     obstacles.push(obs);
   }
@@ -527,13 +529,13 @@
 
     executeJumpIfAllowed();
 
-    // EXTREME variable-height jump hold boost — holding gives huge soaring airtime!
+    // Balanced variable-height jump hold boost — big soaring airtime without hitting the ceiling!
     if (!player.onGround && jumpHeld && jumpHoldTimer > 0 && player.vy < 0 && !player.flipActive) {
       const holdSlice = Math.min(dt, jumpHoldTimer);
       jumpHoldTimer -= holdSlice;
       const liftRatio = 1 - jumpHoldTimer / MAX_JUMP_HOLD;
       jumpPowerDisplay = Math.min(1, 0.20 + liftRatio * 0.80);
-      player.vy -= 1480 * holdSlice;
+      player.vy -= 940 * holdSlice;
     }
 
     // Continuous stacked backflip rotation — snaps cleanly upright on each completed flip
@@ -547,7 +549,7 @@
       }
     }
 
-    const gravity = player.flipActive ? 1200 : (jumpHeld && player.vy < 140 ? 1320 : 1560);
+    const gravity = player.flipActive ? 1200 : (jumpHeld && player.vy < 140 ? 1350 : 1580);
     player.vy += gravity * dt;
     player.y += player.vy * dt;
 
@@ -632,22 +634,28 @@
         moveX += (o.walkSpeed || 34);
       } else if (o.kind === "cannon") {
         if (o.flashTimer > 0) o.flashTimer = Math.max(0, o.flashTimer - dt);
-        // Fire a whistling cannonball once cannon is nicely visible on screen!
+        // Fire a whistling cannonball LEFT toward Steve once cannon is nicely visible on screen!
         if (!o.fired && o.x < W * 0.88 && o.x > player.x + 210) {
           o.fired = true;
           o.flashTimer = 0.28;
+          const isHigh = o.shotMode === "high";
+          const elev = typeof o.elevAngle === "number" ? o.elevAngle : (isHigh ? 0.34 : 0.05);
+          const muzX = o.x + 30 - Math.cos(elev) * 34;
+          const muzY = o.y + 24 - Math.sin(elev) * 34;
           const d = OBSTACLE_DIMS.cannonball;
           const ball = {
             kind: "cannonball", w: d.w, h: d.h, label: "Cannonball",
-            flyer: true, lane: "low", extraVx: lapCount >= 1 ? 115 : 85,
-            baseY: o.y - 2, phase: 0,
-            x: o.x - 10, y: o.y - 2,
-            reason: "HIT BY A CANNONBALL AT GETTYSBURG!",
+            flyer: true, lane: isHigh ? "high" : "low",
+            shotMode: isHigh ? "high" : "low",
+            extraVx: (lapCount >= 1 ? 112 : 84) + (isHigh ? 14 : 0),
+            baseY: muzY - d.h * 0.5, phase: 0,
+            x: muzX - d.w * 0.5, y: muzY - d.h * 0.5,
+            reason: isHigh ? "CLIPPED BY A HIGH-ARC CANNONBALL!" : "HIT BY A CANNONBALL AT GETTYSBURG!",
           };
           obstacles.push(ball);
-          burst(o.x - 2, o.y + 12, "#f8fafc", 10);
-          burst(o.x - 2, o.y + 12, "#fbbf24", 6);
-          addFloater(o.x + 12, o.y - 16, "BOOM!", "#fde047");
+          burst(muzX, muzY, "#f8fafc", 10);
+          burst(muzX, muzY, "#fbbf24", 6);
+          addFloater(muzX + 10, muzY - 18, isHigh ? "HIGH SHOT!" : "BOOM!", isHigh ? "#fb923c" : "#fde047");
           window.SFX.hit();
         }
       } else if (o.flyer) {
@@ -657,7 +665,8 @@
           const bounceH = o.kind === "beachball" ? 42 : o.kind === "bottlecap" ? 30 : 34;
           o.y = groundY - o.h - Math.abs(Math.sin(o.phase * 0.8)) * bounceH;
         } else if (o.kind === "cannonball") {
-          o.y = o.baseY - Math.sin(Math.min(Math.PI, o.phase * 0.35)) * 28;
+          const arcH = o.shotMode === "high" ? 96 : 22;
+          o.y = Math.max(24, o.baseY - Math.sin(Math.min(Math.PI, o.phase * 0.28)) * arcH);
         } else if (o.lane === "high") {
           o.y = Math.min(groundY - player.h - o.h - 10, o.baseY + Math.sin(o.phase * 0.7) * 9);
         } else {
@@ -760,9 +769,9 @@
     const tileW = lm.id === "baker" ? 2580
       : lm.id === "downtown" ? 2800
       : lm.id === "hershey" ? 2180
-      : lm.id === "rehoboth" ? 1740
+      : lm.id === "rehoboth" ? 2600
       : lm.id === "gettysburg" ? 1280
-      : lm.id === "ud" ? 840
+      : lm.id === "ud" ? 2080
       : lm.id === "riverwalk" ? 1220
       : 480;
     const off = -(scrollX * 0.22) % tileW;
@@ -1651,71 +1660,157 @@
         }
 
       } else if (lm.id === "ud") {
-        // Standalone Stage 4: University of Delaware (Memorial Hall & The Green + Delaware Blue Hens Field House)
-        if (true) {
-          ctx.save();
-          ctx.globalAlpha = alpha;
+        // Standalone Stage 4: University of Delaware campus & Newark Main Street!
+        ctx.save();
+        ctx.globalAlpha = alpha;
 
-          // Lush campus green lawn behind UD landmarks
-          ctx.fillStyle = "#4d7c0f"; ctx.fillRect(x, groundY - 26, tileW, 26);
-          ctx.fillStyle = "#65a30d";
-          for (let gx = 0; gx < tileW; gx += 48) ctx.fillRect(x + gx, groundY - 26, 24, 26);
-          // Warm diagonal red-brick walkway across The Green
-          ctx.fillStyle = "#b4533c";
-          ctx.fillRect(x, groundY - 10, tileW, 10);
+        // Lush campus green lawn + brick promenade strip
+        ctx.fillStyle = "#4d7c0f"; ctx.fillRect(x, groundY - 26, tileW, 26);
+        ctx.fillStyle = "#65a30d";
+        for (let gx = 0; gx < tileW; gx += 48) ctx.fillRect(x + gx, groundY - 26, 24, 26);
+        ctx.fillStyle = "#b4533c";
+        ctx.fillRect(x, groundY - 10, tileW, 10);
 
-          // --- UD 1: MEMORIAL HALL & THE GREEN (24..418) ---
-          // Leafy shade trees framing Memorial Hall
-          ctx.fillStyle = "#166534";
-          ctx.beginPath(); ctx.arc(x + 56, groundY - 68, 38, 0, Math.PI * 2); ctx.arc(x + 92, groundY - 56, 26, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(x + 358, groundY - 70, 36, 0, Math.PI * 2); ctx.arc(x + 394, groundY - 54, 24, 0, Math.PI * 2); ctx.fill();
-          // Georgian red-brick side wings
-          ctx.fillStyle = "#992f2b"; ctx.strokeStyle = "#450a0a"; ctx.lineWidth = 1.8;
-          ctx.fillRect(x + 86, groundY - 82, 272, 62); ctx.strokeRect(x + 86, groundY - 82, 272, 62);
-          ctx.fillStyle = "#e7e5e4";
-          for (const wx of [102, 134, 294, 326]) ctx.fillRect(x + wx, groundY - 66, 16, 28);
-          // Center red-brick pavilion + white cupola dome
-          ctx.fillStyle = "#a83632"; ctx.fillRect(x + 166, groundY - 114, 112, 94); ctx.strokeRect(x + 166, groundY - 114, 112, 94);
-          // White cupola tower!
-          ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.6;
-          ctx.fillRect(x + 204, groundY - 156, 36, 32); ctx.strokeRect(x + 204, groundY - 156, 36, 32);
-          ctx.fillStyle = "#64748b";
-          ctx.beginPath(); ctx.arc(x + 222, groundY - 156, 18, Math.PI, 0); ctx.closePath(); ctx.fill();
-          // Classical white triangular pediment + 4 tall white columns!
-          ctx.fillStyle = "#f8fafc";
-          ctx.beginPath(); ctx.moveTo(x + 160, groundY - 114); ctx.lineTo(x + 222, groundY - 134); ctx.lineTo(x + 284, groundY - 114); ctx.closePath(); ctx.fill(); ctx.stroke();
-          for (const cx of [174, 200, 232, 258]) ctx.fillRect(x + cx, groundY - 114, 10, 94);
-          ctx.fillStyle = "#1d4ed8"; ctx.font = "900 8px Georgia, serif"; ctx.textAlign = "center";
-          ctx.fillText("UNIVERSITY OF DELAWARE · MEMORIAL HALL", x + 222, groundY - 178);
+        // --- UD 1: MEMORIAL HALL & THE GREEN (24..418) ---
+        ctx.fillStyle = "#166534";
+        ctx.beginPath(); ctx.arc(x + 56, groundY - 68, 38, 0, Math.PI * 2); ctx.arc(x + 92, groundY - 56, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 358, groundY - 70, 36, 0, Math.PI * 2); ctx.arc(x + 394, groundY - 54, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#992f2b"; ctx.strokeStyle = "#450a0a"; ctx.lineWidth = 1.8;
+        ctx.fillRect(x + 86, groundY - 82, 272, 62); ctx.strokeRect(x + 86, groundY - 82, 272, 62);
+        ctx.fillStyle = "#e7e5e4";
+        for (const wx of [102, 134, 294, 326]) ctx.fillRect(x + wx, groundY - 66, 16, 28);
+        ctx.fillStyle = "#a83632"; ctx.fillRect(x + 166, groundY - 114, 112, 94); ctx.strokeRect(x + 166, groundY - 114, 112, 94);
+        ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.6;
+        ctx.fillRect(x + 204, groundY - 156, 36, 32); ctx.strokeRect(x + 204, groundY - 156, 36, 32);
+        ctx.fillStyle = "#64748b";
+        ctx.beginPath(); ctx.arc(x + 222, groundY - 156, 18, Math.PI, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#f8fafc";
+        ctx.beginPath(); ctx.moveTo(x + 160, groundY - 114); ctx.lineTo(x + 222, groundY - 134); ctx.lineTo(x + 284, groundY - 114); ctx.closePath(); ctx.fill(); ctx.stroke();
+        for (const cx of [174, 200, 232, 258]) ctx.fillRect(x + cx, groundY - 114, 10, 94);
 
-          // --- UD 2: DELAWARE BLUE HENS FIELD HOUSE (448..814) ---
-          // Red brick base + wide arched cream barrel roof
-          ctx.fillStyle = "#f5f0e1"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(x + 458, groundY - 26);
-          ctx.lineTo(x + 458, groundY - 118);
-          ctx.quadraticCurveTo(x + 631, groundY - 184, x + 804, groundY - 118);
-          ctx.lineTo(x + 804, groundY - 26);
-          ctx.closePath();
-          ctx.fill(); ctx.stroke();
-          // Brick base reading "FIELD HOUSE"
-          ctx.fillStyle = "#924034"; ctx.fillRect(x + 458, groundY - 56, 346, 30);
-          ctx.fillStyle = "#f8fafc"; ctx.font = "800 9px Georgia, serif"; ctx.textAlign = "center";
-          ctx.fillText("FIELD HOUSE", x + 631, groundY - 38);
-          // Blue & gold Blue Hen crest silhouette + "DELAWARE BLUE HENS" lettering!
-          ctx.fillStyle = "#1d4ed8"; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.4;
-          ctx.beginPath(); ctx.arc(x + 631, groundY - 124, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = "#facc15"; // beak & comb
-          ctx.beginPath(); ctx.moveTo(x + 644, groundY - 126); ctx.lineTo(x + 659, groundY - 120); ctx.lineTo(x + 644, groundY - 116); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 3.5;
-          ctx.font = "italic 900 18px 'DM Sans', sans-serif"; ctx.textAlign = "center";
-          ctx.strokeText("DELAWARE", x + 631, groundY - 88);
-          ctx.fillStyle = "#facc15"; ctx.fillText("DELAWARE", x + 631, groundY - 88);
-          ctx.font = "italic 900 13px 'DM Sans', sans-serif";
-          ctx.strokeText("BLUE HENS", x + 631, groundY - 72);
-          ctx.fillText("BLUE HENS", x + 631, groundY - 72);
-          ctx.restore();
+        // Classic campus lamp posts on The Green
+        for (const lx of [34, 424, 1072, 1432]) {
+          ctx.fillStyle = "#1e293b"; ctx.fillRect(x + lx, groundY - 64, 4, 44);
+          ctx.fillStyle = night ? "#fef08a" : "#fde68a";
+          ctx.beginPath(); ctx.arc(x + lx + 2, groundY - 66, 5.5, 0, Math.PI * 2); ctx.fill();
         }
+
+        // --- UD 2: DELAWARE BLUE HENS FIELD HOUSE (448..804) ---
+        ctx.fillStyle = "#f5f0e1"; ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + 458, groundY - 26);
+        ctx.lineTo(x + 458, groundY - 118);
+        ctx.quadraticCurveTo(x + 631, groundY - 184, x + 804, groundY - 118);
+        ctx.lineTo(x + 804, groundY - 26);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#924034"; ctx.fillRect(x + 458, groundY - 56, 346, 30);
+        ctx.fillStyle = "#f8fafc"; ctx.font = "800 9px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText("FIELD HOUSE", x + 631, groundY - 38);
+        ctx.fillStyle = "#1d4ed8"; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(x + 631, groundY - 124, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath(); ctx.moveTo(x + 644, groundY - 126); ctx.lineTo(x + 659, groundY - 120); ctx.lineTo(x + 644, groundY - 116); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 3.5;
+        ctx.font = "italic 900 18px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+        ctx.strokeText("DELAWARE", x + 631, groundY - 88);
+        ctx.fillStyle = "#facc15"; ctx.fillText("DELAWARE", x + 631, groundY - 88);
+        ctx.font = "italic 900 13px 'DM Sans', sans-serif";
+        ctx.strokeText("BLUE HENS", x + 631, groundY - 72);
+        ctx.fillText("BLUE HENS", x + 631, groundY - 72);
+
+        // --- UD 3: OLD COLLEGE HALL (832..1056) ---
+        ctx.fillStyle = "#881f1b"; ctx.strokeStyle = "#450a0a"; ctx.lineWidth = 1.8;
+        ctx.fillRect(x + 834, groundY - 96, 218, 70); ctx.strokeRect(x + 834, groundY - 96, 218, 70);
+        // Steep slate roof & slender white spire cupola
+        ctx.fillStyle = "#334155";
+        ctx.beginPath(); ctx.moveTo(x + 826, groundY - 96); ctx.lineTo(x + 943, groundY - 134); ctx.lineTo(x + 1060, groundY - 96); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#f8fafc"; ctx.fillRect(x + 927, groundY - 166, 32, 34); ctx.strokeRect(x + 927, groundY - 166, 32, 34);
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath(); ctx.moveTo(x + 923, groundY - 166); ctx.lineTo(x + 943, groundY - 188); ctx.lineTo(x + 963, groundY - 166); ctx.closePath(); ctx.fill();
+        // Arched glowing window bays & white front portico
+        for (let wx = 852; wx <= 1020; wx += 28) {
+          ctx.fillStyle = night ? "#fef08a" : "#e2e8f0";
+          ctx.fillRect(x + wx, groundY - 82, 13, 24);
+          ctx.fillRect(x + wx, groundY - 50, 13, 20);
+        }
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(x + 914, groundY - 88, 58, 62);
+        ctx.fillStyle = "#1e3a8a"; ctx.fillRect(x + 934, groundY - 54, 18, 28);
+
+        // --- UD 4: DELAWARE STADIUM (1096..1396) ---
+        // Stadium light towers on left & right
+        for (const stx of [1112, 1380]) {
+          ctx.fillStyle = "#475569"; ctx.fillRect(x + stx - 3, groundY - 168, 6, 142);
+          ctx.fillStyle = "#1e293b"; ctx.fillRect(x + stx - 20, groundY - 178, 40, 14);
+          ctx.fillStyle = night ? "#fef9c3" : "#f8fafc";
+          for (let lx = -14; lx <= 14; lx += 7) ctx.fillRect(x + stx + lx - 2, groundY - 175, 4, 8);
+        }
+        // Tiered concrete bleachers & blue/gold facade band
+        ctx.fillStyle = "#64748b"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 1126, groundY - 96, 240, 70); ctx.strokeRect(x + 1126, groundY - 96, 240, 70);
+        ctx.fillStyle = "#1d4ed8"; ctx.fillRect(x + 1126, groundY - 96, 240, 24);
+        ctx.fillStyle = "#facc15"; ctx.fillRect(x + 1126, groundY - 72, 240, 6);
+        for (let ry = 42; ry <= 62; ry += 8) {
+          ctx.fillStyle = "#cbd5e1"; ctx.fillRect(x + 1134, groundY - ry, 224, 4);
+        }
+        // Center stadium scoreboard
+        ctx.fillStyle = "#0f172a"; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 1196, groundY - 144, 100, 44); ctx.strokeRect(x + 1196, groundY - 144, 100, 44);
+        ctx.fillStyle = "#fde047"; ctx.font = "900 12px 'Bungee', Impact, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("HENS", x + 1246, groundY - 122);
+        ctx.fillStyle = "#38bdf8"; ctx.font = "800 8px 'DM Sans', sans-serif";
+        ctx.fillText("24  ·  07", x + 1246, groundY - 108);
+
+        // --- UD 5: MORRIS LIBRARY (1448..1628) ---
+        ctx.fillStyle = "#9a342a"; ctx.strokeStyle = "#450a0a"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 1448, groundY - 124, 180, 98); ctx.strokeRect(x + 1448, groundY - 124, 180, 98);
+        ctx.fillStyle = "#f1f5f9"; ctx.fillRect(x + 1444, groundY - 134, 188, 12); ctx.strokeRect(x + 1444, groundY - 134, 188, 12);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.beginPath(); ctx.moveTo(x + 1486, groundY - 134); ctx.lineTo(x + 1538, groundY - 156); ctx.lineTo(x + 1590, groundY - 134); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Tall vertical library windows
+        for (let wx = 1464; wx <= 1598; wx += 26) {
+          ctx.fillStyle = night ? "#fef08a" : "#dbeafe";
+          ctx.fillRect(x + wx, groundY - 112, 16, 62);
+          ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 1.4; ctx.strokeRect(x + wx, groundY - 112, 16, 62);
+        }
+        ctx.fillStyle = "#1e3a8a"; ctx.fillRect(x + 1518, groundY - 46, 40, 20);
+
+        // --- UD 6: NEWARK MAIN STREET (Klondike Kate's · Deer Park Tavern · UDairy Creamery) ---
+        // Klondike Kate's (1648..1782)
+        ctx.fillStyle = "#7c2d12"; ctx.strokeStyle = "#292524"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 1648, groundY - 112, 134, 86); ctx.strokeRect(x + 1648, groundY - 112, 134, 86);
+        ctx.fillStyle = "#14532d"; ctx.fillRect(x + 1644, groundY - 118, 142, 22);
+        ctx.fillStyle = "#fde68a"; ctx.font = "900 9.5px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText("KLONDIKE KATE'S", x + 1715, groundY - 103);
+        for (const wx of [1662, 1700, 1738]) {
+          ctx.fillStyle = night ? "#fef08a" : "#cbd5e1"; ctx.fillRect(x + wx, groundY - 82, 24, 34);
+        }
+
+        // Deer Park Tavern (1792..1928)
+        ctx.fillStyle = "#3f2c22"; ctx.strokeStyle = "#1c1917"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 1792, groundY - 116, 136, 90); ctx.strokeRect(x + 1792, groundY - 116, 136, 90);
+        ctx.fillStyle = "#78350f";
+        ctx.beginPath(); ctx.moveTo(x + 1786, groundY - 116); ctx.lineTo(x + 1860, groundY - 144); ctx.lineTo(x + 1934, groundY - 116); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#18181b"; ctx.fillRect(x + 1804, groundY - 94, 112, 22);
+        ctx.fillStyle = "#fef08a"; ctx.font = "900 9.5px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText("DEER PARK TAVERN", x + 1860, groundY - 79);
+        ctx.fillStyle = night ? "#fde68a" : "#fed7aa";
+        ctx.fillRect(x + 1812, groundY - 62, 30, 30); ctx.fillRect(x + 1878, groundY - 62, 30, 30);
+
+        // UDairy Creamery (1938..2068)
+        ctx.fillStyle = "#e0f2fe"; ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 1938, groundY - 96, 130, 70); ctx.strokeRect(x + 1938, groundY - 96, 130, 70);
+        ctx.fillStyle = "#1d4ed8"; ctx.fillRect(x + 1934, groundY - 108, 138, 24);
+        ctx.fillStyle = "#facc15"; ctx.font = "900 10.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("UDairy", x + 2003, groundY - 92);
+        // Cute roof ice cream scoop cone icon
+        ctx.fillStyle = "#d97706";
+        ctx.beginPath(); ctx.moveTo(x + 1995, groundY - 108); ctx.lineTo(x + 2011, groundY - 108); ctx.lineTo(x + 2003, groundY - 122); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#fde68a"; ctx.beginPath(); ctx.arc(x + 2003, groundY - 126, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = night ? "#fef08a" : "#bae6fd"; ctx.fillRect(x + 1954, groundY - 72, 98, 34);
+
+        ctx.restore();
 
       } else if (lm.id === "riverwalk") {
         // Standalone Stage 5: Wilmington Riverwalk (Hyatt Place + Iron Hill Brewery + Children's Museum + Mini Golf)
@@ -1837,10 +1932,35 @@
         }
 
       } else if (lm.id === "rehoboth") {
-        // FULL 9-STORE Rehoboth Boardwalk lineup from ALL user reference photos:
-        // Thrasher's · Kohr Bros · Grotto Pizza · Dolle's · Sunsations · The Beach Shop · Sea Shell Shop · Fisher's Popcorn · T-Shirt World
+        // FULL Rehoboth Boardwalk lineup: all 9 branded favorites + Mini Golf + 6 generic boardwalk shops in between!
+        const drawGenericShop = (sx, w, h, wall, awningA, awningB, title, signCol, accent) => {
+          ctx.fillStyle = wall; ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
+          ctx.fillRect(x + sx, groundY - h, w, h); ctx.strokeRect(x + sx, groundY - h, w, h);
+          // Sign fascia
+          ctx.fillStyle = signCol;
+          ctx.fillRect(x + sx + 6, groundY - h + 8, w - 12, 22);
+          ctx.fillStyle = "#ffffff"; ctx.font = "900 9.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(title, x + sx + w / 2, groundY - h + 22);
+          // Striped boardwalk awning
+          const awY = groundY - Math.min(68, h - 34);
+          const stripes = Math.max(4, Math.floor((w - 8) / 14));
+          const sw = (w - 8) / stripes;
+          for (let i = 0; i < stripes; i++) {
+            ctx.fillStyle = i % 2 === 0 ? awningA : awningB;
+            ctx.fillRect(x + sx + 4 + i * sw, awY, sw + 0.5, 14);
+          }
+          ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1.4;
+          ctx.strokeRect(x + sx + 4, awY, w - 8, 14);
+          // Storefront window & door
+          ctx.fillStyle = night ? "#fef08a" : "#1e293b";
+          ctx.fillRect(x + sx + 12, awY + 20, w - 24, Math.max(24, groundY - (awY + 26)));
+          ctx.fillStyle = accent;
+          ctx.fillRect(x + sx + 16, awY + 24, Math.max(12, (w - 40) * 0.45), 14);
+          ctx.fillStyle = "rgba(255,255,255,0.22)";
+          ctx.fillRect(x + sx + w - 26, awY + 22, 8, Math.max(18, groundY - (awY + 32)));
+        };
 
-        // --- 1. THRASHER'S ---
+        // --- 1. THRASHER'S (12..160) ---
         ctx.fillStyle = "#c9b399"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 2;
         ctx.fillRect(x + 12, groundY - 110, 148, 110); ctx.strokeRect(x + 12, groundY - 110, 148, 110);
         const plankCols = ["#a47e5c","#6f8d9c","#d4bfa5","#876a52","#527385"];
@@ -1858,7 +1978,14 @@
         ctx.fillStyle = "#ffffff"; ctx.fillText("Thrasher's", x + 86, groundY - 87);
         ctx.restore();
 
-        // --- 2. KOHR BROS ---
+        // Generic shop A: SURF SHOP (172..296)
+        drawGenericShop(172, 124, 104, "#e0f2fe", "#0284c7", "#ffffff", "SURF SHOP", "#0369a1", "#fb7185");
+        // Cute standing surfboards outside Surf Shop
+        ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.ellipse(x + 186, groundY - 22, 4, 16, -0.1, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.ellipse(x + 196, groundY - 20, 4, 14, 0.08, 0, Math.PI * 2); ctx.fill();
+
+        // --- 2. KOHR BROS (+136) ---
+        ctx.save(); ctx.translate(136, 0);
         ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
         ctx.fillRect(x + 172, groundY - 114, 152, 114); ctx.strokeRect(x + 172, groundY - 114, 152, 114);
         ctx.fillStyle = "#38bdf8"; ctx.fillRect(x + 174, groundY - 36, 148, 34);
@@ -1867,7 +1994,6 @@
         ctx.fillStyle = "#fef9c3"; ctx.fillRect(x + 190, groundY - 76, 116, 40);
         ctx.fillStyle = "#0284c7"; ctx.strokeStyle = "#0369a1"; ctx.lineWidth = 2;
         ctx.fillRect(x + 174, groundY - 112, 148, 36); ctx.strokeRect(x + 174, groundY - 112, 148, 36);
-        ctx.save();
         ctx.fillStyle = "#ffffff"; ctx.font = "900 17px Georgia, serif"; ctx.textAlign = "left";
         ctx.fillText("KOHR", x + 180, groundY - 89);
         ctx.textAlign = "right"; ctx.fillText("BROS", x + 316, groundY - 89);
@@ -1876,7 +2002,11 @@
         ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x + 250, groundY - 97, 5.5, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
 
-        // --- 3. GROTTO PIZZA ---
+        // Generic shop B: FUNNEL CAKE (472..596)
+        drawGenericShop(472, 124, 98, "#fff7ed", "#dc2626", "#fef3c7", "FUNNEL CAKE", "#991b1b", "#facc15");
+
+        // --- 3. GROTTO PIZZA (+272) ---
+        ctx.save(); ctx.translate(272, 0);
         ctx.fillStyle = "#fef3c7"; ctx.strokeStyle = "#44403c"; ctx.lineWidth = 2;
         ctx.fillRect(x + 336, groundY - 86, 166, 86); ctx.strokeRect(x + 336, groundY - 86, 166, 86);
         ctx.fillStyle = "#991b1b";
@@ -1891,14 +2021,18 @@
         ctx.fillStyle = "#292524"; ctx.fillRect(x + 402, groundY - 56, 34, 56);
         ctx.fillStyle = "#1d4ed8"; ctx.fillRect(x + 440, groundY - 64, 10, 10);
         ctx.fillStyle = "#dc2626"; ctx.fillRect(x + 450, groundY - 64, 14, 10);
+        ctx.restore();
 
-        // --- 4. DOLLE'S SALT WATER TAFFY ---
+        // Generic shop C: ARCADE · SKEE-BALL (792..924)
+        drawGenericShop(792, 132, 118, "#1e1b4b", "#ec4899", "#38bdf8", "ARCADE GAMES", "#831843", "#22d3ee");
+
+        // --- 4. DOLLE'S SALT WATER TAFFY (+422) ---
+        ctx.save(); ctx.translate(422, 0);
         ctx.fillStyle = "#e2e8f0"; ctx.fillRect(x + 536, groundY - 150, 128, 150);
         ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
         ctx.fillRect(x + 514, groundY - 114, 152, 114); ctx.strokeRect(x + 514, groundY - 114, 152, 114);
         ctx.fillStyle = "#06b6d4"; ctx.fillRect(x + 510, groundY - 118, 160, 14);
         ctx.fillStyle = "#0284c7"; ctx.fillRect(x + 530, groundY - 64, 120, 10);
-        ctx.save();
         ctx.strokeStyle = "#14121d"; ctx.lineWidth = 4;
         ctx.font = "italic 900 32px Georgia, serif"; ctx.textAlign = "center";
         ctx.strokeText("Dolle's", x + 590, groundY - 142);
@@ -1907,10 +2041,13 @@
         ctx.fillStyle = "#ea580c"; ctx.fillText("SALT WATER TAFFY", x + 590, groundY - 127);
         ctx.restore();
 
-        // --- 5. SUNSATIONS (seafoam-blue painted brick, wave splash, red-to-yellow gradient "SUNSATIONS" + smiling sun w/ shades!) ---
+        // Generic shop D: SHADES & TOWELS (1102..1224)
+        drawGenericShop(1102, 122, 102, "#fef9c3", "#0d9488", "#fde047", "SHADES & TOWELS", "#115e59", "#f43f5e");
+
+        // --- 5. SUNSATIONS & 6. THE BEACH SHOP (+558) ---
+        ctx.save(); ctx.translate(558, 0);
         ctx.fillStyle = "#cfe8ee"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
         ctx.fillRect(x + 678, groundY - 124, 154, 124); ctx.strokeRect(x + 678, groundY - 124, 154, 124);
-        // Dark-blue wave band behind sign
         ctx.fillStyle = "#0369a1";
         ctx.beginPath(); ctx.moveTo(x + 678, groundY - 82); ctx.quadraticCurveTo(x + 755, groundY - 112, x + 832, groundY - 86); ctx.lineTo(x + 832, groundY - 72); ctx.lineTo(x + 678, groundY - 72); ctx.closePath(); ctx.fill();
         ctx.save();
@@ -1924,46 +2061,41 @@
         ctx.textAlign = "left";
         ctx.strokeText("NS", x + 784, groundY - 92);
         ctx.fillText("NS", x + 784, groundY - 92);
-        // Cute sun wearing shades replacing the "O" exactly between I and N!
         ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#ea580c"; ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.arc(x + 774, groundY - 98, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#0f172a"; ctx.fillRect(x + 768, groundY - 101, 12, 3.8);
         ctx.restore();
-        // Blue-framed glass storefront windows & gooseneck lamps
         ctx.fillStyle = "#0284c7"; ctx.fillRect(x + 688, groundY - 62, 134, 62);
         ctx.fillStyle = "#e0f2fe"; ctx.fillRect(x + 694, groundY - 56, 38, 44); ctx.fillRect(x + 738, groundY - 56, 34, 52); ctx.fillRect(x + 778, groundY - 56, 38, 44);
         ctx.fillStyle = "#f97316"; ctx.fillRect(x + 704, groundY - 46, 14, 16); ctx.fillStyle = "#f43f5e"; ctx.fillRect(x + 788, groundY - 46, 14, 16);
         for (const lx of [712, 755, 798]) { ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(x + lx, groundY - 66, 4, Math.PI, 0); ctx.fill(); }
 
-        // --- 6. THE BEACH SHOP (warm red brick, black sign w/ white "THE BEACH SHOP", white slatted bench & chalkboard) ---
         ctx.fillStyle = "#9e3b2e"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 2;
         ctx.fillRect(x + 844, groundY - 122, 148, 122); ctx.strokeRect(x + 844, groundY - 122, 148, 122);
-        // Sleek black rectangular fascia sign
         ctx.fillStyle = "#18181b"; ctx.fillRect(x + 850, groundY - 104, 136, 26);
         ctx.strokeStyle = "#f5f5f4"; ctx.lineWidth = 1.2; ctx.strokeRect(x + 853, groundY - 101, 130, 20);
         ctx.fillStyle = "#ffffff"; ctx.font = "800 11.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
         ctx.fillText("THE BEACH SHOP", x + 918, groundY - 87);
-        // Copper gooseneck lamps
         for (const lx of [872, 918, 964]) { ctx.fillStyle = "#b45309"; ctx.beginPath(); ctx.arc(x + lx, groundY - 108, 4.5, Math.PI, 0); ctx.fill(); }
-        // Tall dark glass storefront windows
         ctx.fillStyle = "#1e293b"; ctx.fillRect(x + 856, groundY - 68, 56, 60); ctx.fillRect(x + 924, groundY - 68, 56, 60);
         ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fillRect(x + 862, groundY - 60, 12, 42); ctx.fillRect(x + 930, groundY - 60, 12, 42);
-        // White slatted bench & wooden A-frame chalkboard out front
         ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.4;
         ctx.fillRect(x + 854, groundY - 20, 42, 6); ctx.fillRect(x + 854, groundY - 12, 42, 4);
         ctx.fillStyle = "#78350f"; ctx.fillRect(x + 952, groundY - 26, 18, 26);
         ctx.fillStyle = "#18181b"; ctx.fillRect(x + 955, groundY - 23, 12, 18);
+        ctx.restore();
 
-        // --- 7. SEA SHELL SHOP (pale mint wood siding, aqua metal roof, peaked gable w/ blue scalloped seashell icon!) ---
+        // Generic shop E: LEMONADE & SNACKS (1562..1688)
+        drawGenericShop(1562, 126, 94, "#fef3c7", "#eab308", "#ffffff", "LEMONADE", "#a16207", "#84cc16");
+
+        // --- 7. SEA SHELL SHOP & 8. FISHER'S POPCORN (+696) ---
+        ctx.save(); ctx.translate(696, 0);
         ctx.fillStyle = "#d8efe8"; ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 2;
         ctx.fillRect(x + 1004, groundY - 88, 152, 88); ctx.strokeRect(x + 1004, groundY - 88, 152, 88);
-        // Aqua pitched metal roof
         ctx.fillStyle = "#06b6d4"; ctx.strokeStyle = "#0e7490"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(x + 998, groundY - 84); ctx.lineTo(x + 1080, groundY - 142); ctx.lineTo(x + 1162, groundY - 84); ctx.closePath(); ctx.fill(); ctx.stroke();
-        // Inner white/mint peaked gable
         ctx.fillStyle = "#ecfeff";
         ctx.beginPath(); ctx.moveTo(x + 1018, groundY - 86); ctx.lineTo(x + 1080, groundY - 130); ctx.lineTo(x + 1142, groundY - 86); ctx.closePath(); ctx.fill();
-        // Blue scalloped seashell semicircle icon!
         ctx.fillStyle = "#0284c7";
         ctx.beginPath(); ctx.arc(x + 1080, groundY - 98, 16, Math.PI, 0); ctx.closePath(); ctx.fill();
         ctx.strokeStyle = "#ecfeff"; ctx.lineWidth = 1.2;
@@ -1972,53 +2104,49 @@
         }
         ctx.fillStyle = "#0f766e"; ctx.font = "900 10.5px Georgia, serif"; ctx.textAlign = "center";
         ctx.fillText("SEA SHELL SHOP", x + 1080, groundY - 86);
-        // Teal double doors & porch columns
         ctx.fillStyle = "#0d9488"; ctx.fillRect(x + 1062, groundY - 56, 36, 56);
         ctx.fillStyle = "#bae6fd"; ctx.fillRect(x + 1020, groundY - 56, 30, 38); ctx.fillRect(x + 1110, groundY - 56, 30, 38);
         ctx.fillStyle = "#ffffff";
         for (const cx of [1008, 1054, 1102, 1148]) ctx.fillRect(x + cx, groundY - 84, 5, 84);
 
-        // --- 8. FISHER'S POPCORN (pale yellow clapboard, white wooden sign w/ gold corners, puffy buttered popcorn tuft, red lamps) ---
         ctx.fillStyle = "#fef3b8"; ctx.strokeStyle = "#854d0e"; ctx.lineWidth = 2;
         ctx.fillRect(x + 1168, groundY - 118, 148, 118); ctx.strokeRect(x + 1168, groundY - 118, 148, 118);
         ctx.strokeStyle = "rgba(180,130,30,0.22)"; ctx.lineWidth = 1;
         for (let py = groundY - 106; py < groundY; py += 9) { ctx.beginPath(); ctx.moveTo(x + 1168, py); ctx.lineTo(x + 1316, py); ctx.stroke(); }
-        // White sign w/ gold corner brackets
         ctx.fillStyle = "#fffdf7"; ctx.strokeStyle = "#a16207"; ctx.lineWidth = 2;
         ctx.fillRect(x + 1176, groundY - 112, 132, 38); ctx.strokeRect(x + 1176, groundY - 112, 132, 38);
         ctx.fillStyle = "#18181b"; ctx.font = "italic 900 13.5px Georgia, serif"; ctx.textAlign = "left";
         ctx.fillText("Fisher's", x + 1184, groundY - 96);
         ctx.font = "900 13px 'DM Sans', sans-serif";
         ctx.fillText("POPCORN", x + 1184, groundY - 80);
-        // Puffy buttered popcorn illustration!
         ctx.fillStyle = "#fde047"; ctx.strokeStyle = "#b45309"; ctx.lineWidth = 1.4;
         for (const [px, py, r] of [[1284, -95, 7], [1292, -98, 6.5], [1288, -88, 6.5], [1296, -90, 5.5]]) {
           ctx.beginPath(); ctx.arc(x + px, groundY + py, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
-        // Dark black order window + red barn gooseneck lamps
         ctx.fillStyle = "#1c1917"; ctx.fillRect(x + 1188, groundY - 62, 108, 42);
         ctx.fillStyle = "#fef3c7"; ctx.fillRect(x + 1184, groundY - 22, 116, 6);
         for (const lx of [1202, 1242, 1282]) { ctx.fillStyle = "#dc2626"; ctx.beginPath(); ctx.arc(x + lx, groundY - 68, 4.5, Math.PI, 0); ctx.fill(); }
+        ctx.restore();
 
-        // --- 9. T-SHIRT WORLD (red brick, bright white sign w/ bold blue "T-SHIRT WORLD", yellow ribbon, cyan globe, hanging tees!) ---
+        // Generic shop F: BEACH GIFTS & POSTCARDS (2026..2152)
+        drawGenericShop(2026, 126, 112, "#ccfbf1", "#f97316", "#fff7ed", "BEACH GIFTS", "#0f766e", "#38bdf8");
+
+        // --- 9. T-SHIRT WORLD & 10. MINI GOLF (+838) ---
+        ctx.save(); ctx.translate(838, 0);
         ctx.fillStyle = "#9e3b2e"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 2;
         ctx.fillRect(x + 1328, groundY - 122, 140, 122); ctx.strokeRect(x + 1328, groundY - 122, 140, 122);
-        // Bright white sign box
         ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2;
         ctx.fillRect(x + 1334, groundY - 114, 128, 36); ctx.strokeRect(x + 1334, groundY - 114, 128, 36);
         ctx.fillStyle = "#1d4ed8"; ctx.font = "900 12px 'DM Sans', sans-serif"; ctx.textAlign = "left";
         ctx.fillText("T-SHIRT", x + 1340, groundY - 99);
         ctx.fillText("WORLD", x + 1342, groundY - 85);
-        // Cyan globe icon
         ctx.fillStyle = "#06b6d4"; ctx.strokeStyle = "#1e3a8a"; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.arc(x + 1442, groundY - 96, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.arc(x + 1439, groundY - 99, 4, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(x + 1445, groundY - 92, 3.5, 0, Math.PI * 2); ctx.fill();
-        // Yellow ribbon underneath
         ctx.fillStyle = "#facc15"; ctx.fillRect(x + 1334, groundY - 78, 128, 10);
         ctx.fillStyle = "#1e3a8a"; ctx.font = "800 5.6px 'DM Sans', sans-serif"; ctx.textAlign = "center";
         ctx.fillText("BEACHWEAR · GIFTS · SOUVENIRS", x + 1398, groundY - 71);
-        // Glass windows with colorful hanging graphic tees
         ctx.fillStyle = "#1e293b"; ctx.fillRect(x + 1338, groundY - 62, 120, 62);
         const teeCols = ["#ec4899","#facc15","#22c55e","#38bdf8","#f97316"];
         teeCols.forEach((tc, i) => {
@@ -2027,32 +2155,24 @@
           ctx.fillRect(tx - 3, groundY - 46, 21, 7);
         });
 
-        // --- 10. REHOBOTH BOARDWALK MINI GOLF (1492..1722: turf green, colorful lighthouse/windmill hole, neon sign, putter flags!) ---
         ctx.fillStyle = "#15803d"; ctx.strokeStyle = "#14532d"; ctx.lineWidth = 2;
         ctx.fillRect(x + 1492, groundY - 22, 232, 22); ctx.strokeRect(x + 1492, groundY - 22, 232, 22);
         ctx.fillStyle = "#22c55e";
         ctx.fillRect(x + 1502, groundY - 16, 212, 10);
-        // Brick putting curb edging
         ctx.fillStyle = "#dc2626";
-        for (let bx = 1500; bx < 1712; bx += 18) {
-          ctx.fillRect(x + bx, groundY - 22, 10, 5);
-        }
-        // Bright arched MINI GOLF neon boardwalk entrance sign!
+        for (let bx = 1500; bx < 1712; bx += 18) ctx.fillRect(x + bx, groundY - 22, 10, 5);
         ctx.fillStyle = "#0f172a"; ctx.strokeStyle = "#f472b6"; ctx.lineWidth = 2.5;
         rr(x + 1516, groundY - 118, 134, 34, 8); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#fde047"; ctx.font = "900 13px 'Bungee', Impact, sans-serif"; ctx.textAlign = "center";
         ctx.fillText("MINI GOLF", x + 1583, groundY - 96);
         ctx.fillStyle = "#38bdf8"; ctx.font = "800 6px 'DM Sans', sans-serif";
         ctx.fillText("18 HOLES · BOARDWALK", x + 1583, groundY - 88);
-        // Sign posts
         ctx.fillStyle = "#e2e8f0"; ctx.fillRect(x + 1528, groundY - 84, 6, 62); ctx.fillRect(x + 1632, groundY - 84, 6, 62);
-        // Classic rotating Dutch windmill obstacle!
         const wmX = x + 1682, wmY = groundY - 76;
         ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#1e3a8a"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(wmX - 18, groundY - 20); ctx.lineTo(wmX - 10, wmY - 16); ctx.lineTo(wmX + 10, wmY - 16); ctx.lineTo(wmX + 18, groundY - 20); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.moveTo(wmX - 13, wmY - 16); ctx.lineTo(wmX, wmY - 32); ctx.lineTo(wmX + 13, wmY - 16); ctx.closePath(); ctx.fill();
         ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(wmX, groundY - 20, 6, Math.PI, 0); ctx.fill();
-        // Spinning sails
         const bladeA = performance.now() * 0.0014;
         ctx.save(); ctx.translate(wmX, wmY - 6); ctx.rotate(bladeA);
         for (let b = 0; b < 4; b++) {
@@ -2062,11 +2182,11 @@
           ctx.fillRect(-3, 0, 6, 30); ctx.strokeRect(-3, 0, 6, 30);
         }
         ctx.restore();
-        // Little hole flagstick + cup
         ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.ellipse(x + 1576, groundY - 11, 6, 2.5, 0, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(x + 1576, groundY - 11); ctx.lineTo(x + 1576, groundY - 46); ctx.stroke();
         ctx.fillStyle = "#f43f5e"; ctx.beginPath(); ctx.moveTo(x + 1576, groundY - 46); ctx.lineTo(x + 1596, groundY - 39); ctx.lineTo(x + 1576, groundY - 32); ctx.closePath(); ctx.fill();
+        ctx.restore();
 
       } else if (lm.id === "gettysburg") {
         // Diversified 1280px Gettysburg Battlefield inspired by ALL 4 attached photos:
@@ -2901,24 +3021,59 @@
       ctx.beginPath(); ctx.arc(31, 26, 28, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(31, -2); ctx.lineTo(19, 26); ctx.lineTo(43, 26); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (o.kind === "cannon") {
-      // Muzzle flash burst when actively firing a cannonball!
-      if (o.flashTimer && o.flashTimer > 0) {
-        ctx.save();
-        ctx.fillStyle = "#fde047";
-        ctx.beginPath(); ctx.arc(-4, 15, 16 + o.flashTimer * 24, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath(); ctx.arc(-4, 15, 9 + o.flashTimer * 12, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-      }
+      // Authentic Civil War field cannon FACING LEFT toward Steve (thick breech/trail on RIGHT, flared muzzle on LEFT!)
+      const isHigh = o.shotMode === "high";
+      const elev = typeof o.elevAngle === "number" ? o.elevAngle : (isHigh ? 0.34 : 0.05);
+      // Wooden trail carriage extending down & back to the RIGHT
+      ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
+      ctx.fillStyle = "#7c4a1d";
+      ctx.beginPath();
+      ctx.moveTo(28, 22); ctx.lineTo(66, 38); ctx.lineTo(62, 44); ctx.lineTo(24, 28);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // Cast-iron cannon barrel pivoted around axle (30, 24), tilting UP for high shots!
+      ctx.save();
+      ctx.translate(30, 22);
+      ctx.rotate(elev); // Positive angle lifts LEFT tip upward & dips RIGHT breech downward!
+      // Cascabel knob & thick breech on RIGHT (+x)
+      ctx.fillStyle = "#1e293b"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(28, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#334155";
-      ctx.beginPath(); ctx.moveTo(6, 12); ctx.lineTo(66, 8); ctx.lineTo(66, 26); ctx.lineTo(6, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#78350f"; ctx.beginPath(); ctx.arc(30, 29, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = "#451a03"; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(24, -10.5);  // thick breech top-right
+      ctx.lineTo(-26, -6.5);  // slender chase top-left
+      ctx.lineTo(-32, -8.5);  // flared muzzle ring top-left
+      ctx.lineTo(-32, 8.5);   // flared muzzle ring bottom-left
+      ctx.lineTo(-26, 6.5);   // slender chase bottom-left
+      ctx.lineTo(24, 10.5);   // thick breech bottom-right
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Subtle iron highlight & reinforcing bands
+      ctx.strokeStyle = "rgba(226,232,240,0.45)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(20, -6.5); ctx.lineTo(-24, -3.5); ctx.stroke();
+      ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(8, -9); ctx.lineTo(8, 9); ctx.moveTo(-10, -7.5); ctx.lineTo(-10, 7.5); ctx.stroke();
+      // Dark bore opening at LEFT muzzle tip
+      ctx.fillStyle = "#09090b";
+      ctx.beginPath(); ctx.ellipse(-32, 0, 2.2, 6, 0, 0, Math.PI * 2); ctx.fill();
+      // Muzzle flash burst right out the LEFT muzzle tip!
+      if (o.flashTimer && o.flashTimer > 0) {
+        ctx.fillStyle = "#fde047";
+        ctx.beginPath(); ctx.arc(-40, 0, 14 + o.flashTimer * 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(-38, 0, 8 + o.flashTimer * 12, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // Big wooden spoked artillery wheel centered on axle (30, 29)
+      ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
+      ctx.fillStyle = "#78350f"; ctx.beginPath(); ctx.arc(30, 29, 16.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#b45309"; ctx.beginPath(); ctx.arc(30, 29, 12.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#451a03"; ctx.lineWidth = 2.4;
       for (let a = 0; a < 4; a++) {
         const ang = a * (Math.PI / 4);
-        ctx.beginPath(); ctx.moveTo(30 + Math.cos(ang)*16, 29 + Math.sin(ang)*16); ctx.lineTo(30 - Math.cos(ang)*16, 29 - Math.sin(ang)*16); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(30 + Math.cos(ang)*14, 29 + Math.sin(ang)*14); ctx.lineTo(30 - Math.cos(ang)*14, 29 - Math.sin(ang)*14); ctx.stroke();
       }
-      ctx.fillStyle = "#cbd5e1"; ctx.beginPath(); ctx.arc(30, 29, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#cbd5e1"; ctx.beginPath(); ctx.arc(30, 29, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     } else {
       // Walking Hershey's Kiss mascot (silver foil body, waving paper plume, friendly face, white gloves, animated walking legs!)
       const ph = o.phase || 0;
@@ -3452,13 +3607,17 @@
       bannerTimer = 0;
       const cd = OBSTACLE_DIMS.cannon;
       const bd = OBSTACLE_DIMS.cannonball;
-      const cx = Math.round(W * 0.76);
+      const cxLow = Math.round(W * 0.56);
+      const cxHigh = Math.round(W * 0.84);
       obstacles = [
-        { kind: "cannon", w: cd.w, h: cd.h, label: cd.label, x: cx, y: groundY - cd.h, fireTimer: 2.0, flashTimer: 0.22, reason: "" },
-        { kind: "cannonball", w: bd.w, h: bd.h, label: bd.label, x: cx - 108, y: groundY - 46, flyer: true, lane: "low", extraVx: 90, baseY: groundY - 46, amp: 2, freq: 1, phase: 0.5, reason: "" },
+        { kind: "cannon", w: cd.w, h: cd.h, label: cd.label, x: cxLow, y: groundY - cd.h, fired: true, shotMode: "low", elevAngle: 0.05, flashTimer: 0.22, reason: "" },
+        { kind: "cannonball", w: bd.w, h: bd.h, label: bd.label, x: cxLow - 84, y: groundY - 46, flyer: true, lane: "low", shotMode: "low", extraVx: 86, baseY: groundY - 46, phase: 0.8, reason: "" },
+        { kind: "cannon", w: cd.w, h: cd.h, label: cd.label, x: cxHigh, y: groundY - cd.h, fired: true, shotMode: "high", elevAngle: 0.34, flashTimer: 0.24, reason: "" },
+        { kind: "cannonball", w: bd.w, h: bd.h, label: bd.label, x: cxHigh - 122, y: groundY - 126, flyer: true, lane: "high", shotMode: "high", extraVx: 98, baseY: groundY - 62, phase: 2.2, reason: "" },
       ];
       floaters = [];
-      addFloater(cx + 12, groundY - cd.h - 22, "BOOM!", "#fb923c");
+      addFloater(cxLow - 4, groundY - cd.h - 20, "BOOM!", "#fde047");
+      addFloater(cxHigh - 4, groundY - cd.h - 32, "HIGH SHOT!", "#fb923c");
       player.onGround = true; player.y = groundY;
       updateHUD();
       render();

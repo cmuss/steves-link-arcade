@@ -2287,7 +2287,7 @@
       else if (!running && (!startOverlay.hidden || !overOverlay.hidden)) startRun();
       else triggerHop();
     }
-    if ((e.code === "KeyF" || e.code === "ShiftLeft" || e.code === "ShiftRight") && !e.repeat) {
+    if ((e.code === "ArrowDown" || e.code === "KeyS" || e.code === "KeyF" || e.code === "ShiftLeft" || e.code === "ShiftRight") && !e.repeat) {
       e.preventDefault();
       if (running && !paused) triggerSprint();
     }
