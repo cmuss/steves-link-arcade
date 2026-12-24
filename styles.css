@@ -1999,7 +1999,7 @@ button,
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(8, 1fr);
   gap: 2px;
   align-items: start;
 }
@@ -2383,83 +2383,63 @@ button,
 
 .mem-back {
   background:
-    repeating-linear-gradient(180deg, rgba(120, 74, 34, 0.08) 0 4px, transparent 4px 10px),
-    linear-gradient(180deg, #e2bd8f 0%, #cf9f68 58%, #bc8a52 100%) !important;
-  color: var(--ink) !important;
-  justify-content: flex-end !important;
-  padding: 5px !important;
+    radial-gradient(ellipse at 50% 28%, rgba(34, 139, 128, 0.24) 0%, transparent 65%),
+    linear-gradient(175deg, #124c46 0%, #0a312d 58%, #051e1c 100%) !important;
+  color: #ffffff !important;
+  justify-content: center !important;
+  align-items: center !important;
+  padding: 6px !important;
+  border-color: #041917 !important;
+  box-shadow: inset 0 1px 0 rgba(167, 243, 208, 0.14), 0 4px 0 rgba(20, 18, 29, 0.9) !important;
+}
+
+.mem-back:hover {
+  filter: brightness(1.08);
 }
 
 .sbox-lid-lip {
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
+  left: -1px;
+  right: -1px;
   height: 22%;
-  background: linear-gradient(180deg, #eccda3 0%, #d4a672 100%);
-  border-bottom: 2.5px solid rgba(20, 18, 29, 0.65);
+  background: linear-gradient(180deg, #1a6159 0%, #0d3c37 100%);
+  border-bottom: 2px solid rgba(2, 18, 16, 0.92);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.42);
 }
 
-.sbox-thumb-hole {
+.sbox-lid-gloss {
   position: absolute;
-  top: 22%;
-  left: 50%;
-  transform: translate(-50%, -45%);
-  width: 24px;
-  height: 11px;
-  background: #5a3c20;
-  border: 2px solid var(--ink);
-  border-radius: 0 0 999px 999px;
+  top: 2px;
+  left: 8%;
+  right: 8%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+  border-radius: 999px;
 }
 
-.sbox-green-bar {
-  position: absolute;
-  top: 4px;
-  left: 6px;
-  padding: 1px 5px;
-  background: var(--dsg-green);
-  color: #fff;
-  border-radius: 3px;
-  font-size: 0.45rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-}
-
-.sbox-label {
-  width: 92%;
-  background: #fffdf9;
-  border: 2px solid var(--ink);
-  border-radius: 5px;
-  padding: 3px 4px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
-  margin-bottom: 3px;
-}
-
-.sbox-label strong {
-  font-family: var(--font-display);
-  font-size: clamp(0.5rem, 1.5vw, 0.72rem);
-  color: var(--ink);
+.sbox-dicks-mark {
+  position: relative;
+  margin-top: 14%;
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: center;
+  font-family: "Anton", "Impact", sans-serif;
+  font-size: clamp(1.02rem, 3.1vw, 1.48rem);
+  letter-spacing: 0.04em;
   line-height: 1;
+  color: #f8fafc;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.52);
+  user-select: none;
 }
 
-.sbox-label small {
-  font-size: clamp(0.38rem, 1.05vw, 0.5rem);
-  font-weight: 800;
-  color: var(--dsg-green);
-  letter-spacing: 0.03em;
-  line-height: 1;
-}
-
-.sbox-barcode {
-  display: block;
-  width: 82%;
-  height: 6px;
-  margin-top: 2px;
-  background: repeating-linear-gradient(90deg, #14121d 0 2px, transparent 2px 3px, #14121d 3px 4px, transparent 4px 6px);
+.sbox-ball {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 0.44em;
+  height: 0.44em;
+  margin: -0.02em 0.03em 0 0.01em;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
 }
 
 /* ---------- XC RUN GOOD/BAD LEGEND ---------- */
@@ -3563,52 +3543,106 @@ button.hop-stop:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 4px 12px;
-  padding: 12px 20px 14px 18px;
+  gap: 6px 14px;
+  padding: 15px 24px 16px 20px;
   max-width: 100%;
   background:
-    radial-gradient(ellipse at 78% 50%, rgba(255, 30, 45, 0.20) 0%, transparent 56%),
-    radial-gradient(ellipse at 32% 50%, rgba(255, 255, 255, 0.14) 0%, transparent 60%),
-    linear-gradient(180deg, #1d1d24 0%, #09090d 55%, #121218 100%);
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at 74% 52%, rgba(255, 24, 52, 0.30) 0%, rgba(255, 24, 52, 0.08) 38%, transparent 66%),
+    radial-gradient(ellipse at 32% 48%, rgba(226, 232, 240, 0.16) 0%, transparent 60%),
+    linear-gradient(180deg, #16161d 0%, #07070a 52%, #0e0e14 100%);
   border: 3.5px solid #09090d;
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow:
-    inset 0 0 0 2.5px rgba(255, 255, 255, 0.94),
-    inset 0 0 18px rgba(255, 255, 255, 0.10),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.12),
+    inset 0 0 0 4px #060609,
+    inset 0 0 0 5.5px rgba(255, 244, 248, 0.65),
+    inset 0 0 24px rgba(255, 24, 52, 0.16),
     6px 6px 0 var(--ink);
   position: relative;
+  overflow: hidden;
 }
+
+/* Horizontal black steel mounting rails + brass/chrome tube standoff pins */
+.marquee-rail {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 3px;
+  background: linear-gradient(180deg, #3f3f46, #09090b);
+  border-radius: 2px;
+  pointer-events: none;
+  opacity: 0.78;
+}
+.marquee-rail-t { top: 26%; }
+.marquee-rail-b { bottom: 24%; }
+
+.marquee-standoff {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #94a3b8, #1e293b 70%, #020617);
+  border: 1px solid #020617;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.8);
+  pointer-events: none;
+}
+.marquee-standoff.s-tl { top: 10px; left: 10px; }
+.marquee-standoff.s-tr { top: 10px; right: 10px; }
+.marquee-standoff.s-bl { bottom: 10px; left: 10px; }
+.marquee-standoff.s-br { bottom: 10px; right: 10px; }
 
 .marquee-block {
   position: relative;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   font-family: "Anton", "Impact", sans-serif;
   font-size: clamp(1.75rem, 4.15vw, 2.75rem);
   font-weight: 400;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
   line-height: 0.96;
-  color: #ffffff;
-  text-transform: uppercase;
-  text-shadow:
-    0 0 6px rgba(255, 255, 255, 0.72),
-    0 0 16px rgba(226, 232, 240, 0.42),
-    0 2px 0 #1e293b;
   white-space: nowrap;
 }
 
-/* Gleaming metallic arcade coin tucked beside the S (nod to Pocket Change's coin inside P!) */
+.neon-tube-white {
+  position: relative;
+  display: inline-block;
+  color: #f8fafc;
+  -webkit-text-stroke: 0.6px rgba(255, 255, 255, 0.92);
+  text-shadow:
+    0 0 2px #ffffff,
+    0 0 6px rgba(240, 249, 255, 0.95),
+    0 0 14px rgba(186, 230, 253, 0.72),
+    0 0 28px rgba(125, 211, 252, 0.36),
+    0 3px 0 #1e293b;
+}
+
+/* Unlit bent glass backing rail beneath white tube letters */
+.neon-tube-white::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  transform: translate(1px, 3px);
+  color: rgba(30, 41, 59, 0.95);
+  -webkit-text-stroke: 3.5px #0f172a;
+  text-shadow: none;
+  z-index: -1;
+}
+
+/* Gleaming metallic arcade coin tucked beside the S */
 .marquee-coin {
   width: 0.80em;
   height: 0.80em;
   margin-right: 0.16em;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.55));
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.65));
   transform: rotate(-8deg) translateY(-0.02em);
 }
 
 .marquee-script-wrap {
   position: relative;
+  z-index: 2;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -3616,29 +3650,47 @@ button.hop-stop:focus-visible {
   padding-right: 6px;
 }
 
+/* Bent crimson neon glass tube with white-hot core + dark rubberized mount shadow */
 .marquee-script {
+  position: relative;
+  display: inline-block;
   font-family: "Yellowtail", "Georgia", serif;
-  font-size: clamp(2.15rem, 5vw, 3.35rem);
+  font-size: clamp(2.2rem, 5.1vw, 3.4rem);
   font-weight: 400;
   line-height: 0.88;
-  color: #ff2638;
+  color: #fff1f2;
   letter-spacing: 0.01em;
+  -webkit-text-stroke: 0.9px #ff2640;
   text-shadow:
-    0 0 6px rgba(255, 36, 56, 0.95),
-    0 0 16px rgba(255, 20, 40, 0.85),
-    0 0 28px rgba(220, 20, 40, 0.62),
-    0 2px 0 #6b0812;
+    0 0 2px #ffffff,
+    0 0 5px #ff6b81,
+    0 0 11px #ff1e34,
+    0 0 22px rgba(255, 20, 45, 0.92),
+    0 0 42px rgba(220, 14, 38, 0.72),
+    0 3px 0 #3b040b;
   white-space: nowrap;
+}
+
+.marquee-script::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  transform: translate(1px, 3px);
+  color: #2b0409;
+  -webkit-text-stroke: 4px #1f0306;
+  text-shadow: none;
+  z-index: -1;
 }
 
 .marquee-swoosh {
   width: 108%;
-  height: 11px;
+  height: 12px;
   margin-top: -5px;
   overflow: visible;
   filter:
-    drop-shadow(0 0 5px rgba(255, 36, 56, 0.95))
-    drop-shadow(0 0 10px rgba(255, 20, 40, 0.75));
+    drop-shadow(0 0 4px rgba(255, 60, 80, 1))
+    drop-shadow(0 0 10px rgba(255, 20, 42, 0.88))
+    drop-shadow(0 0 18px rgba(220, 14, 36, 0.55));
 }
 
 @media (max-width: 520px) {
@@ -3653,133 +3705,166 @@ button.hop-stop:focus-visible {
     font-size: 0.86rem;
   }
   .marquee-frame {
-    padding: 10px 14px 12px;
-    gap: 2px 8px;
+    padding: 12px 14px 13px;
+    gap: 4px 8px;
   }
   .marquee-block {
     font-size: 1.62rem;
   }
   .marquee-script {
-    font-size: 2.02rem;
+    font-size: 2.08rem;
   }
   .marquee-swoosh {
-    height: 9px;
+    height: 10px;
     margin-top: -4px;
   }
 }
 
 /* =====================================================================
-   V12: Authentic 90s Neon Flicker, Quick Zap-Out & Snap Back On
+   Realistic Erratic Gas-Discharge Neon Flicker + Tube Core Ignition
    ===================================================================== */
 
 @keyframes neonScriptZap {
-  0%, 19%, 22.2%, 53%, 55.5%, 69.5%, 73.2%, 100% {
-    opacity: 1;
-    color: #ff2638;
+  0%, 14%, 15.8%, 37%, 38.4%, 63%, 66.8%, 88%, 89.2%, 100% {
+    color: #fff1f2;
+    -webkit-text-stroke-color: #ff2640;
     text-shadow:
-      0 0 6px rgba(255, 36, 56, 0.95),
-      0 0 16px rgba(255, 20, 40, 0.85),
-      0 0 28px rgba(220, 20, 40, 0.62),
-      0 2px 0 #6b0812;
+      0 0 2px #ffffff,
+      0 0 5px #ff6b81,
+      0 0 11px #ff1e34,
+      0 0 22px rgba(255, 20, 45, 0.92),
+      0 0 42px rgba(220, 14, 38, 0.72),
+      0 3px 0 #3b040b;
   }
-  /* Subtle transformer stutter */
-  20%, 21.4% {
-    opacity: 0.58;
-    color: #b51524;
+  /* Subtle warm buzz dip */
+  14.8% {
+    color: #fda4af;
     text-shadow:
-      0 0 3px rgba(255, 36, 56, 0.35),
-      0 2px 0 #3a040a;
+      0 0 1px #fff,
+      0 0 6px #ff1e34,
+      0 0 14px rgba(255, 20, 45, 0.52),
+      0 3px 0 #2e0308;
   }
-  /* Quick single blink */
-  54% {
-    opacity: 0.32;
+  /* Quick electrical stutter */
+  37.6% {
     color: #6b0c16;
-    text-shadow: 0 2px 0 #260307;
+    -webkit-text-stroke-color: #46070f;
+    text-shadow: 0 3px 0 #1b0205;
   }
-  /* Main dramatic zap-out -> spark -> snap back on! */
-  70.2%, 71.1% {
-    opacity: 0.16;
-    color: #46080f;
-    text-shadow: 0 2px 0 #1b0305;
+  /* Realistic multi-pulse glass tube zap-out -> spark -> snap back on! */
+  63.6%, 64.5% {
+    color: #3d060c;
+    -webkit-text-stroke-color: #290408;
+    text-shadow: 0 3px 0 #140204;
   }
-  71.5% {
-    opacity: 0.92;
-    color: #ff4555;
+  64.9% {
+    color: #ffffff;
+    -webkit-text-stroke-color: #ff4559;
     text-shadow:
-      0 0 10px rgba(255, 65, 80, 1),
-      0 0 24px rgba(255, 20, 40, 0.92);
+      0 0 4px #ffffff,
+      0 0 14px #ff334b,
+      0 0 30px rgba(255, 20, 45, 1);
   }
-  72.1% {
-    opacity: 0.24;
-    color: #5c0912;
-    text-shadow: 0 2px 0 #1b0305;
+  65.4%, 65.9% {
+    color: #4a070f;
+    -webkit-text-stroke-color: #2d0409;
+    text-shadow: 0 3px 0 #140204;
+  }
+  66.2% {
+    color: #ffe4e6;
+    text-shadow:
+      0 0 3px #fff,
+      0 0 12px #ff2640,
+      0 0 26px rgba(255, 20, 45, 0.9);
+  }
+  88.5% {
+    color: #9f1239;
+    -webkit-text-stroke-color: #881337;
+    text-shadow: 0 0 4px rgba(255, 20, 45, 0.35), 0 3px 0 #260307;
   }
 }
 
 @keyframes neonSwooshZap {
-  0%, 19.5%, 22%, 69.2%, 73.6%, 100% {
+  0%, 14%, 15.8%, 63%, 66.8%, 88%, 89.2%, 100% {
     opacity: 1;
     filter:
-      drop-shadow(0 0 5px rgba(255, 36, 56, 0.95))
-      drop-shadow(0 0 10px rgba(255, 20, 40, 0.75));
+      drop-shadow(0 0 4px rgba(255, 60, 80, 1))
+      drop-shadow(0 0 10px rgba(255, 20, 42, 0.88))
+      drop-shadow(0 0 18px rgba(220, 14, 36, 0.55));
   }
-  20.6% {
-    opacity: 0.45;
-    filter: drop-shadow(0 0 1px rgba(255, 36, 56, 0.3));
-  }
-  70.4%, 71.4% {
-    opacity: 0.12;
+  14.8% { opacity: 0.68; }
+  63.7%, 64.5%, 65.5%, 65.9% {
+    opacity: 0.14;
     filter: none;
   }
-  72.3% {
-    opacity: 0.85;
-    filter: drop-shadow(0 0 9px rgba(255, 45, 60, 1));
+  64.9% {
+    opacity: 1;
+    filter: drop-shadow(0 0 12px rgba(255, 50, 72, 1));
   }
+  88.5% { opacity: 0.45; }
 }
 
-@keyframes lightboxHum {
-  0%, 42%, 44.5%, 70%, 73.4%, 93%, 95.5%, 100% {
-    opacity: 1;
+@keyframes neonWhiteTubeHum {
+  0%, 34%, 35.6%, 63.4%, 66.6%, 91%, 93%, 100% {
+    color: #f8fafc;
     text-shadow:
-      0 0 6px rgba(255, 255, 255, 0.72),
-      0 0 16px rgba(226, 232, 240, 0.42),
-      0 2px 0 #1e293b;
+      0 0 2px #ffffff,
+      0 0 6px rgba(240, 249, 255, 0.95),
+      0 0 14px rgba(186, 230, 253, 0.72),
+      0 0 28px rgba(125, 211, 252, 0.36),
+      0 3px 0 #1e293b;
   }
-  43.2% {
-    opacity: 0.72;
-    text-shadow: 0 0 2px rgba(255, 255, 255, 0.28), 0 2px 0 #1e293b;
+  34.8% {
+    color: #94a3b8;
+    text-shadow: 0 0 2px rgba(226, 232, 240, 0.32), 0 3px 0 #0f172a;
   }
-  /* Brief sympathetic dip during the main neon zap */
-  70.8% {
-    opacity: 0.56;
-    text-shadow: 0 0 2px rgba(255, 255, 255, 0.2), 0 2px 0 #1e293b;
+  64.2% {
+    color: #64748b;
+    text-shadow: 0 0 2px rgba(226, 232, 240, 0.2), 0 3px 0 #0f172a;
   }
-  94.2% {
-    opacity: 0.8;
-    text-shadow: 0 0 4px rgba(255, 255, 255, 0.4), 0 2px 0 #1e293b;
+  92% {
+    color: #cbd5e1;
+    text-shadow: 0 0 4px rgba(240, 249, 255, 0.55), 0 3px 0 #1e293b;
   }
 }
 
 .marquee-script {
-  animation: neonScriptZap 7.4s linear infinite;
+  animation: neonScriptZap 8.1s linear infinite;
 }
-
 .marquee-swoosh {
-  animation: neonSwooshZap 7.4s linear infinite;
+  animation: neonSwooshZap 8.1s linear infinite;
 }
-
-.marquee-block {
-  animation: lightboxHum 9.2s linear infinite;
+.neon-tube-white {
+  animation: neonWhiteTubeHum 9.8s linear infinite;
 }
-
 .brand-chip.brand-marquee .brand-sub {
-  animation: neonScriptZap 8.6s linear infinite -2.2s;
+  animation: neonScriptZap 8.8s linear infinite -2.4s;
+}
+
+/* XC Run 4-button mobile/tablet controls bar with HOP! */
+.ski-controls-4 {
+  grid-template-columns: 1fr 1fr 1.1fr 1fr !important;
+}
+.touch-pad-hop {
+  background: linear-gradient(180deg, #dcfce7 0%, #86efac 100%);
+  color: #14532d;
+  border-color: #14532d;
+}
+.touch-pad-hop.active,
+.touch-pad-hop:active {
+  background: #4ade80;
+}
+
+/* Conceal Solitaire cards cleanly while paused so player cannot peek */
+.sol-pause-overlay {
+  background: rgba(15, 23, 42, 0.94) !important;
+  backdrop-filter: blur(8px);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .marquee-script,
   .marquee-swoosh,
-  .marquee-block,
+  .neon-tube-white,
   .brand-chip.brand-marquee .brand-sub {
     animation: none;
   }

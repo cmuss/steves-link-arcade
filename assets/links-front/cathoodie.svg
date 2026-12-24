@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <rect width="240" height="240" fill="#fce7f3"/>
+  <path d="M56 76 Q120 34 184 76 L206 130 L176 142 L168 108 V206 H72 V108 L64 142 L34 130 Z" fill="#7c3aed" stroke="#14121d" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M84 142 H156 V186 Q120 198 84 186 Z" fill="#6d28d9" stroke="#14121d" stroke-width="5"/>
+  <circle cx="120" cy="126" r="24" fill="#fbbf24" stroke="#14121d" stroke-width="5"/>
+  <polygon points="100,112 96,90 114,104" fill="#fbbf24" stroke="#14121d" stroke-width="4"/>
+  <polygon points="140,112 144,90 126,104" fill="#fbbf24" stroke="#14121d" stroke-width="4"/>
+  <circle cx="112" cy="124" r="3.8" fill="#14121d"/><circle cx="128" cy="124" r="3.8" fill="#14121d"/>
+  <path d="M112 134 Q120 140 128 134" fill="none" stroke="#14121d" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="102" cy="144" r="7" fill="#fbbf24" stroke="#14121d" stroke-width="3"/>
+  <circle cx="138" cy="144" r="7" fill="#fbbf24" stroke="#14121d" stroke-width="3"/>
+</svg>

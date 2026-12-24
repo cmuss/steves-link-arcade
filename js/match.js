@@ -221,6 +221,7 @@
     popRecap.textContent = linkObj.recap;
     popOpen.href = linkObj.url;
     popupOverlay.hidden = false;
+    syncPauseUI();
   }
 
   function closeLinkPopup() {
@@ -230,6 +231,7 @@
       finishGame();
     } else {
       say("Clock running — match the next pair!", "");
+      syncPauseUI();
     }
   }
 
@@ -246,9 +248,10 @@
     const bt = getBestTime();
     overBest.textContent = bt ? fmtSec(bt) : fmtSec(elapsed);
     overQuote.textContent = penalties === 0
-      ? `Perfect memory! Cleared the Size 11 wall in ${fmtSec(elapsed)} with ZERO penalties!`
+      ? `Perfect memory! Cleared all 8 Dick's gift box pairs in ${fmtSec(elapsed)} with ZERO penalties!`
       : `Finished in ${fmtSec(elapsed)} (${penalties} repeat-flip penalt${penalties === 1 ? "y" : "ies"} = +${penalties * PENALTY_SECS}s)!`;
     overOverlay.hidden = false;
+    syncPauseUI();
     updateHUD();
   }
 
@@ -269,24 +272,16 @@
     won = false;
     setPaused(false);
 
-    const skus = ["AS-11", "GT-11", "NIM-11", "KAY-11", "GLD-11", "NOV-11"];
     deck.forEach((card, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "mem-card";
-      btn.setAttribute("aria-label", `Shoebox ${idx + 1}, Men's size 11`);
-      const sku = skus[idx % skus.length];
+      btn.setAttribute("aria-label", `Dick's gift box ${idx + 1}`);
       btn.innerHTML = `
         <span class="mem-card-inner">
           <span class="mem-face mem-back">
-            <span class="sbox-lid-lip" aria-hidden="true"></span>
-            <span class="sbox-thumb-hole" aria-hidden="true"></span>
-            <span class="sbox-green-bar" aria-hidden="true">DSG · STOCK</span>
-            <span class="sbox-label">
-              <strong>MEN'S 11</strong>
-              <small>ASICS · D · ${sku}</small>
-              <span class="sbox-barcode" aria-hidden="true"></span>
-            </span>
+            <span class="sbox-lid-lip" aria-hidden="true"><span class="sbox-lid-gloss"></span></span>
+            <span class="sbox-dicks-mark" aria-hidden="true">DICK<svg class="sbox-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#ea580c" stroke="#14121d" stroke-width="2"/><path d="M2 12 H22 M12 2 V22 M5 5 Q12 12 5 19 M19 5 Q12 12 19 19" fill="none" stroke="#14121d" stroke-width="1.6"/></svg>S</span>
           </span>
           <span class="mem-face mem-front">
             <img src="${frontImgFor(card.item)}" alt="" loading="eager" />
@@ -305,7 +300,7 @@
   }
 
   function flipCard(idx, el) {
-    if (!activeView || locked || pausedForPopup || won) return;
+    if (!activeView || locked || pausedForPopup || manualPaused || won) return;
     const card = deck[idx];
     if (card.matched || flipped.includes(idx)) return;
     window.SFX.unlock();
@@ -369,32 +364,59 @@
     }
   }
 
+  let manualPaused = false;
+  const pauseOverlay = document.getElementById("match-pause-overlay");
+  const btnPause = document.getElementById("btn-match-pause");
+  const btnResume = document.getElementById("btn-match-resume");
+  const btnPauseRestart = document.getElementById("btn-match-pause-restart");
+
+  function syncPauseUI() {
+    const canPause = activeView && !won && startOverlay.hidden && popupOverlay.hidden;
+    if (btnPause) {
+      btnPause.disabled = !canPause;
+      btnPause.textContent = manualPaused ? "▶ Resume" : "⏸ Pause";
+      btnPause.setAttribute("aria-pressed", manualPaused ? "true" : "false");
+      btnPause.classList.toggle("is-paused", manualPaused);
+    }
+    if (pauseOverlay) pauseOverlay.hidden = !manualPaused;
+  }
+
+  function setManualPaused(next) {
+    if (!activeView || won || !startOverlay.hidden || !popupOverlay.hidden) return;
+    manualPaused = Boolean(next);
+    setPaused(manualPaused);
+    window.SFX.unlock(); window.SFX.tap();
+    syncPauseUI();
+  }
+
   function launchBoard() {
     window.SFX.unlock();
     window.SFX.tap();
+    manualPaused = false;
     startOverlay.hidden = true;
     if (introOverlay) introOverlay.hidden = true;
+    if (pauseOverlay) pauseOverlay.hidden = true;
     overOverlay.hidden = true;
     popupOverlay.hidden = true;
     buildBoard();
     startTimer();
+    syncPauseUI();
   }
 
-  document.getElementById("btn-match-start").addEventListener("click", () => {
-    window.SFX.unlock();
-    playIntro("play");
-  });
+  document.getElementById("btn-match-start").addEventListener("click", launchBoard);
   document.getElementById("btn-match-retry").addEventListener("click", launchBoard);
-  if (btnIntroSkip) btnIntroSkip.addEventListener("click", finishIntro);
-  if (btnIntroNext) {
-    btnIntroNext.addEventListener("click", () => {
-      clearIntroTimers();
-      window.SFX.tap();
-      if (introStep >= INTRO_BEATS.length - 1) finishIntro();
-      else setIntroBeat(introStep + 1);
-    });
-  }
-  if (btnReplayIntro) btnReplayIntro.addEventListener("click", () => playIntro("start"));
+  if (btnPause) btnPause.addEventListener("click", () => setManualPaused(!manualPaused));
+  if (btnResume) btnResume.addEventListener("click", () => setManualPaused(false));
+  if (btnPauseRestart) btnPauseRestart.addEventListener("click", launchBoard);
+  window.addEventListener("keydown", (e) => {
+    if (!activeView) return;
+    if (e.code === "KeyP" || e.code === "Escape") {
+      if (!won && startOverlay.hidden && popupOverlay.hidden) {
+        e.preventDefault();
+        setManualPaused(!manualPaused);
+      }
+    }
+  });
   document.getElementById("btn-match-share").addEventListener("click", () => {
     window.ArcadeApp.shareText(
       `Shoe Store Match (4×4): cleared in ${fmtSec(elapsed)} with ${penalties} penalt${penalties === 1 ? "y" : "ies"}! 👟⏱️`
@@ -407,13 +429,16 @@
     getBestTime,
     enter() {
       activeView = true;
+      manualPaused = false;
       stopTimer();
       clearIntroTimers();
       setPaused(false);
       startOverlay.hidden = false;
       if (introOverlay) introOverlay.hidden = true;
+      if (pauseOverlay) pauseOverlay.hidden = true;
       overOverlay.hidden = true;
       popupOverlay.hidden = true;
+      syncPauseUI();
       updateHUD();
       if (window.Music && window.Music.enterMatch) window.Music.enterMatch();
     },

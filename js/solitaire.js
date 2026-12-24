@@ -1179,9 +1179,46 @@
 
   window.addEventListener("resize", () => { if (activeView && !fxActive) render(); });
 
+  let solPaused = false;
+  const solPauseOverlay = document.getElementById("sol-pause-overlay");
+  const btnSolPause = document.getElementById("btn-sol-pause");
+  const btnSolResume = document.getElementById("btn-sol-resume");
+  const btnSolPauseRestart = document.getElementById("btn-sol-pause-restart");
+
+  function setSolPaused(next) {
+    if (!activeView || won) return;
+    solPaused = Boolean(next);
+    if (solPauseOverlay) solPauseOverlay.hidden = !solPaused;
+    if (btnSolPause) {
+      btnSolPause.textContent = solPaused ? "▶ Resume" : "⏸ Pause";
+      btnSolPause.setAttribute("aria-pressed", solPaused ? "true" : "false");
+      btnSolPause.classList.toggle("is-paused", solPaused);
+    }
+    if (solPaused) {
+      if (timerId) { clearInterval(timerId); timerId = null; }
+    } else {
+      startTimer();
+    }
+    if (window.Music && window.Music.setDuck) window.Music.setDuck(solPaused);
+    window.SFX.unlock(); window.SFX.tap();
+  }
+  if (btnSolPause) btnSolPause.addEventListener("click", () => setSolPaused(!solPaused));
+  if (btnSolResume) btnSolResume.addEventListener("click", () => setSolPaused(false));
+  if (btnSolPauseRestart) btnSolPauseRestart.addEventListener("click", () => { setSolPaused(false); newDeal(true); });
+  window.addEventListener("keydown", (e) => {
+    if (!activeView || won) return;
+    if (e.code === "KeyP" || e.code === "Escape") {
+      e.preventDefault();
+      setSolPaused(!solPaused);
+    }
+  });
+
   window.SolitaireGame = {
     enter() {
       activeView = true;
+      solPaused = false;
+      if (solPauseOverlay) solPauseOverlay.hidden = true;
+      if (btnSolPause) { btnSolPause.textContent = "⏸ Pause"; btnSolPause.classList.remove("is-paused"); btnSolPause.setAttribute("aria-pressed", "false"); }
       if (!tab.some((c) => c.length) && !stock.length && !found.some((f) => f.length)) newDeal(true);
       else { startTimer(); render(); }
       const sc = HOLIDAY_SCENES[sceneIdx];
@@ -1190,6 +1227,9 @@
     leave() {
       if (winPopupTimer) { clearTimeout(winPopupTimer); winPopupTimer = null; }
       activeView = false;
+      solPaused = false;
+      if (solPauseOverlay) solPauseOverlay.hidden = true;
+      if (window.Music && window.Music.setDuck) window.Music.setDuck(false);
       stopWinFX();
       if (timerId) { clearInterval(timerId); timerId = null; }
     },

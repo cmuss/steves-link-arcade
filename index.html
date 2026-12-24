@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,500&family=Yellowtail&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=19" />
 </head>
 <body>
   <div class="app-shell">
@@ -68,6 +68,12 @@
           <div class="chat-bubble-tag">Musselfamily + April · 2026 Wrapped</div>
           <h1 id="hero-heading" class="hero-title pocket-marquee" aria-label="Steve's Link Arcade">
             <span class="marquee-frame">
+              <span class="marquee-rail marquee-rail-t" aria-hidden="true"></span>
+              <span class="marquee-rail marquee-rail-b" aria-hidden="true"></span>
+              <span class="marquee-standoff s-tl" aria-hidden="true"></span>
+              <span class="marquee-standoff s-tr" aria-hidden="true"></span>
+              <span class="marquee-standoff s-bl" aria-hidden="true"></span>
+              <span class="marquee-standoff s-br" aria-hidden="true"></span>
               <span class="marquee-block">
                 <svg class="marquee-coin" viewBox="0 0 36 36" aria-hidden="true">
                   <defs>
@@ -81,12 +87,14 @@
                   <circle cx="18" cy="18" r="12" fill="none" stroke="#f8fafc" stroke-width="1.2" stroke-dasharray="2 2" opacity="0.8" />
                   <text x="18" y="22.5" text-anchor="middle" font-family="Anton, sans-serif" font-size="11.5" fill="#1e293b">25¢</text>
                 </svg>
-                STEVE'S LINK
+                <span class="neon-tube-white" data-text="STEVE'S LINK">STEVE'S LINK</span>
               </span>
               <span class="marquee-script-wrap">
-                <span class="marquee-script">Arcade</span>
+                <span class="marquee-script" data-text="Arcade">Arcade</span>
                 <svg class="marquee-swoosh" viewBox="0 0 180 22" preserveAspectRatio="none" aria-hidden="true">
-                  <path d="M8 14 Q92 4 172 10" fill="none" stroke="#ff1e2d" stroke-width="4.5" stroke-linecap="round" />
+                  <path d="M8 14 Q92 4 172 10" fill="none" stroke="#3c060c" stroke-width="8" stroke-linecap="round" opacity="0.9" />
+                  <path d="M8 14 Q92 4 172 10" fill="none" stroke="#ff1e34" stroke-width="5" stroke-linecap="round" />
+                  <path d="M8 14 Q92 4 172 10" fill="none" stroke="#ffe4e8" stroke-width="1.8" stroke-linecap="round" />
                 </svg>
               </span>
             </span>
@@ -163,7 +171,6 @@
       <section class="section-block" aria-labelledby="games-heading">
         <div class="section-head">
           <h2 id="games-heading" class="section-title">Choose Your Game</h2>
-          <span id="rank-badge" class="rank-chip">Rank: Lurker</span>
         </div>
 
         <div class="games-grid">
@@ -175,9 +182,9 @@
             </div>
             <div class="game-card-body">
               <h3>Link Hop · Bike Trail</h3>
-              <p>Hold to jump higher &amp; tap mid-air to backflip through 7 Mid-Atlantic landmarks packed with authentic Frederick &amp; Rehoboth storefronts!</p>
+              <p>Hold longer for massive airtime &amp; backflip through 8 Mid-Atlantic landmarks—then ride again after dark in Night Mode!</p>
               <div class="game-card-foot">
-                <span class="control-hint">Bike Trail Steve · Hold &amp; Backflip</span>
+                <span class="control-hint">Bike Trail Steve · 8 Stops + Night Lap</span>
                 <span class="play-arrow">PLAY →</span>
               </div>
             </div>
@@ -191,9 +198,9 @@
             </div>
             <div class="game-card-body">
               <h3>Shoe Store Match</h3>
-              <p>Step into the Dick's stockroom! Race the clock to match 8 image-only pairs of Steve's real 2026 links—watch out for repeat-flip penalties!</p>
+              <p>Open iconic green Dick's gift boxes to match 8 randomized pairs from 24 real 2026 Steve links—fastest time wins!</p>
               <div class="game-card-foot">
-                <span class="control-hint">Shoe Store Steve · Fastest Time</span>
+                <span class="control-hint">Shoe Store Steve · 24 Randomized Links</span>
                 <span class="play-arrow">PLAY →</span>
               </div>
             </div>
@@ -208,9 +215,9 @@
             </div>
             <div class="game-card-body">
               <h3>Coach Steve's XC Run</h3>
-              <p>Push for the farthest distance across HS field, outdoor track, banked indoor track &amp; wooded trail—cheering athletes along the way!</p>
+              <p>Push for the farthest distance across HS field, outdoor track, banked indoor track &amp; wooded trail—hop hazards &amp; cheer Linganore runners!</p>
               <div class="game-card-foot">
-                <span class="control-hint">Coach Steve · Farthest Distance</span>
+                <span class="control-hint">Coach Steve · Hop &amp; Sprint</span>
                 <span class="play-arrow">PLAY →</span>
               </div>
             </div>
@@ -292,7 +299,7 @@
         </div>
       </div>
 
-      <!-- 7-Landmark Stage Progress Bar -->
+      <!-- 8-Landmark Stage Progress Bar -->
       <div class="hop-progress-wrap" aria-label="Landmark progress">
         <div class="hop-progress-track">
           <div id="hop-progress-fill" class="hop-progress-fill" style="width: 0%"></div>
@@ -307,7 +314,7 @@
           <div class="overlay-card">
             <img src="assets/sprites-full/bike.webp" alt="Full-body Bike Trail Steve with bicyclist gloves" class="overlay-full-sprite" />
             <h2>Mid-Atlantic Bike Trail</h2>
-            <p><strong>Hold to jump higher</strong> — and <strong>tap again mid-air</strong> for a bike <strong>backflip</strong> that extends your hangtime across all 7 scenic stops!</p>
+            <p><strong>Hold longer for massive jumps</strong> — and <strong>tap mid-air to backflip</strong> across all <strong>8 landmarks</strong>! Finish one sunny lap to unlock <strong>faster Night Mode</strong>!</p>
             <div class="mini-legend">
               <span>▲ Hold = Higher Jump</span>
               <span>↻ Mid-Air Tap = Backflip</span>
@@ -371,6 +378,7 @@
           <span class="hud-pill">PENALTY <strong id="match-penalties">0</strong></span>
           <span class="hud-pill hud-gold" id="match-timer-wrap">TIME <strong id="match-timer">0.0s</strong></span>
           <span class="hud-pill hud-gold">BEST <strong id="match-best">—</strong></span>
+          <button type="button" id="btn-match-pause" class="hud-pause-btn" aria-pressed="false" disabled>⏸ Pause</button>
         </div>
       </div>
 
@@ -378,8 +386,7 @@
         <!-- Overhead Dick's Aisle Signage -->
         <div class="dsg-banner" aria-hidden="true">
           <span class="dsg-logo-mark">DICK'S</span>
-          <span class="dsg-aisle-tag">SPORTING GOODS · FOOTWEAR STOCKROOM · AISLE 4 · MEN'S 11</span>
-          <button type="button" id="btn-match-replay-intro" class="dsg-replay-btn">Replay Intro</button>
+          <span class="dsg-aisle-tag">SPORTING GOODS · FOOTWEAR STOCKROOM · 24 LINK POOL</span>
         </div>
 
         <div class="shoe-wall-strip">
@@ -389,56 +396,29 @@
 
         <div id="match-board" class="match-board grid-4x4" aria-label="Memory match shoebox grid"></div>
 
-        <!-- Start Overlay with Clear Mode Explanations -->
+        <!-- Start Overlay -->
         <div id="match-start-overlay" class="stage-overlay">
           <div class="overlay-card dsg-overlay-card">
             <div class="dsg-chip">DICK'S SPORTING GOODS · STOCKROOM</div>
             <img src="assets/sprites-full/shoes.webp" alt="Shoe Store Steve" class="overlay-full-sprite tall" />
             <h2>Shoe Store Match · 4×4 Race</h2>
-            <p>Open all <strong>16 ASICS Men's 11</strong> shoeboxes to match <strong>8 image-only link pairs</strong> in the fastest time! Text stays hidden until you match—and the <strong>clock pauses</strong> while you read each link pop-up.</p>
+            <p>Open all <strong>16 green Dick's gift boxes</strong> to match <strong>8 image-only link pairs</strong> randomly drawn from <strong>24 real 2026 Steve links</strong>! The <strong>clock pauses</strong> while you read each link pop-up.</p>
             <div class="mode-desc-box penalty-info">
-              ⏱️ <strong>Fastest time wins!</strong> Wrong guess on a shoebox you already flipped adds a <strong>+3s penalty</strong>.
+              ⏱️ <strong>Fastest time wins!</strong> Wrong guess on a box you already flipped adds a <strong>+3s penalty</strong>.
             </div>
-            <button type="button" id="btn-match-start" class="btn dsg-btn btn-lg">Head to Stockroom →</button>
+            <button type="button" id="btn-match-start" class="btn dsg-btn btn-lg">Start Matching →</button>
           </div>
         </div>
 
-        <!-- Animated 3-Beat Intro Storyboard: Shoe Section -> Back Doors -> Stockroom -->
-        <div id="match-intro-overlay" class="stage-overlay" hidden>
-          <div class="overlay-card dsg-intro-card">
-            <div class="dsg-chip" id="match-intro-title">Aisle 4 · Running Shoes</div>
-            <div id="match-intro-scene" class="dsg-intro-scene" data-beat="0">
-              <div class="intro-bg-layer intro-floor">
-                <span class="intro-aisle-sign">RUNNING · ASICS</span>
-                <div class="intro-shoe-rack">
-                  <span></span><span></span><span></span>
-                </div>
-              </div>
-              <div class="intro-bg-layer intro-door">
-                <div class="intro-double-doors">
-                  <span class="door-left"><em>EMPLOYEES ONLY</em></span>
-                  <span class="door-right"><em>STOCKROOM →</em></span>
-                </div>
-              </div>
-              <div class="intro-bg-layer intro-stock">
-                <div class="intro-box-stack stack-l">
-                  <span>SZ 11</span><span>SZ 11</span><span>SZ 11</span>
-                </div>
-                <div class="intro-box-stack stack-r">
-                  <span>ASICS</span><span>ASICS</span><span>SZ 11</span>
-                </div>
-              </div>
-              <img src="assets/sprites-full/shoes.webp" alt="Shoe Store Steve walking to stockroom" class="intro-steve-walk" />
-            </div>
-            <p id="match-intro-caption" class="over-quote">"Got an ASICS Men's 11 in the back?"</p>
-            <div class="intro-dots" aria-hidden="true">
-              <span data-intro-dot="0" class="active"></span>
-              <span data-intro-dot="1"></span>
-              <span data-intro-dot="2"></span>
-            </div>
+        <!-- Pause Overlay -->
+        <div id="match-pause-overlay" class="stage-overlay" hidden>
+          <div class="overlay-card">
+            <div class="over-kicker">MATCH PAUSED</div>
+            <h2>Back in a Sec!</h2>
+            <p>The clock is frozen. Tap <strong>Resume</strong> (or press <strong>P</strong> / <strong>Esc</strong>) to keep matching!</p>
             <div class="over-actions">
-              <button type="button" id="btn-match-intro-skip" class="btn btn-ghost">Skip Intro</button>
-              <button type="button" id="btn-match-intro-next" class="btn dsg-btn">Next →</button>
+              <button type="button" id="btn-match-resume" class="btn dsg-btn btn-lg">▶ Resume</button>
+              <button type="button" id="btn-match-pause-restart" class="btn btn-secondary">Restart</button>
             </div>
           </div>
         </div>
@@ -486,13 +466,14 @@
         <div class="hud-pills">
           <span class="hud-pill">DIST <strong id="ski-dist">0m</strong></span>
           <span class="hud-pill hud-gold">BEST <strong id="ski-best">0m</strong></span>
+          <button type="button" id="btn-ski-pause" class="hud-pause-btn" aria-pressed="false" disabled>⏸ Pause</button>
         </div>
       </div>
 
       <div class="ski-status-bar">
         <div class="turbo-meter-wrap">
           <div class="unread-label-row">
-            <span>⚡ WHISTLE SPRINT (F / Space)</span>
+            <span>⚡ SPRINT (F) · ▲ HOP (Space / Up)</span>
             <span id="ski-bear-badge" class="bear-badge" hidden>⚠️ SURPRISE CHASE!</span>
           </div>
           <div class="meter-track">
@@ -508,22 +489,34 @@
           <div class="overlay-card">
             <div class="overlay-pair-sprites">
               <img src="assets/sprites-full/coach.webp" alt="Coach Steve" />
-              <img src="assets/sprites-full/runner.webp" alt="XC Athlete" />
+              <img src="assets/sprites-full/runner.webp" alt="Linganore HS XC Athlete" />
             </div>
             <h2>Coach Steve's XC Run</h2>
-            <p>Push for the <strong>farthest distance</strong> down <strong>HS Field → Outdoor Track → Indoor Track → Wooded XC Trail</strong>! Pass green-ringed athletes to cheer them on &amp; recharge sprint while dodging stage hazards.</p>
+            <p>Push for the <strong>farthest distance</strong> down <strong>HS Field → Outdoor Track → Indoor Track → Wooded XC Trail</strong>! <strong>Hop</strong> over hurdles &amp; mud, cheer green-ringed <strong>Linganore red-kit runners</strong>, and grab glowing green power-ups!</p>
             <div class="mini-legend">
-              <span class="leg-good">🟢 Athletes (Cheer Boost)</span>
-              <span class="leg-bad">🔴 Cone · Hurdle · Blocks · Pine</span>
+              <span class="leg-good">🟢 Runners &amp; Power-Ups</span>
+              <span class="leg-bad">▲ Space/Hop Over Hazards</span>
             </div>
             <button type="button" id="btn-ski-start" class="btn btn-primary btn-lg">Start Coaching</button>
+          </div>
+        </div>
+
+        <div id="ski-pause-overlay" class="stage-overlay" hidden>
+          <div class="overlay-card">
+            <div class="over-kicker">RUN PAUSED</div>
+            <h2>Water Break!</h2>
+            <p>Tap <strong>Resume</strong> (or press <strong>P</strong> / <strong>Esc</strong>) whenever you're ready to hit the course!</p>
+            <div class="over-actions">
+              <button type="button" id="btn-ski-resume" class="btn btn-primary btn-lg">▶ Resume</button>
+              <button type="button" id="btn-ski-pause-restart" class="btn btn-secondary">Restart</button>
+            </div>
           </div>
         </div>
 
         <div id="ski-over-overlay" class="stage-overlay" hidden>
           <div class="overlay-card">
             <div class="over-kicker" id="ski-over-kicker">WHAT A RUN!</div>
-            <img id="ski-over-img" src="assets/sprites-full/coach.webp" alt="Run result character" class="overlay-full-sprite" />
+            <img id="ski-over-img" src="assets/sprites-full/coach.webp" alt="Run result character" class="over-scene" />
             <div class="over-score-row">
               <div><small>DISTANCE</small><strong id="ski-final-dist">0m</strong></div>
               <div><small>CHEERED</small><strong id="ski-final-cheers">0</strong></div>
@@ -538,8 +531,9 @@
         </div>
       </div>
 
-      <div class="ski-controls-bar">
+      <div class="ski-controls-bar ski-controls-4">
         <button type="button" id="btn-ski-left" class="touch-pad touch-pad-duck">◄ LEFT</button>
+        <button type="button" id="btn-ski-hop" class="touch-pad touch-pad-hop">▲ HOP</button>
         <button type="button" id="btn-ski-turbo" class="touch-pad touch-pad-turbo ready">⚡ SPRINT</button>
         <button type="button" id="btn-ski-right" class="touch-pad touch-pad-duck">RIGHT ►</button>
       </div>
@@ -554,6 +548,7 @@
           <span class="hud-pill">MOVES <strong id="sol-moves">0</strong></span>
           <span class="hud-pill">TIME <strong id="sol-time">0:00</strong></span>
           <span class="hud-pill hud-gold">WINS <strong id="sol-wins">0</strong></span>
+          <button type="button" id="btn-sol-pause" class="hud-pause-btn" aria-pressed="false">⏸ Pause</button>
         </div>
       </div>
 
@@ -595,6 +590,20 @@
           <div class="sol-col" data-sol-col="4"></div>
           <div class="sol-col" data-sol-col="5"></div>
           <div class="sol-col" data-sol-col="6"></div>
+        </div>
+
+        <!-- Pause Overlay (conceals board while paused) -->
+        <div id="sol-pause-overlay" class="stage-overlay sol-pause-overlay" hidden>
+          <div class="overlay-card">
+            <div class="over-kicker">SOLITAIRE PAUSED</div>
+            <img src="assets/sprites-full/rug.webp" alt="Cozy Rug Steve taking a cocoa break" class="overlay-full-sprite" />
+            <h2>Cocoa Break ☕</h2>
+            <p>Timer paused. Tap <strong>Resume</strong> (or press <strong>P</strong> / <strong>Esc</strong>) to jump right back into your hand!</p>
+            <div class="over-actions">
+              <button type="button" id="btn-sol-resume" class="btn btn-primary btn-lg">▶ Resume</button>
+              <button type="button" id="btn-sol-pause-restart" class="btn btn-secondary">Restart Hand</button>
+            </div>
+          </div>
         </div>
 
         <!-- Win Animations Canvas (Cascade / Confetti / Spiral) -->
@@ -647,13 +656,13 @@
     <div id="global-toast" class="global-toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script src="js/data.js?v=10"></script>
+  <script src="js/data.js?v=11"></script>
   <script src="js/music.js?v=1"></script>
   <script src="js/sound.js?v=11"></script>
-  <script src="js/hop.js?v=24"></script>
-  <script src="js/match.js?v=11"></script>
-  <script src="js/ski.js?v=24"></script>
-  <script src="js/solitaire.js?v=18"></script>
-  <script src="js/app.js?v=15"></script>
+  <script src="js/hop.js?v=25"></script>
+  <script src="js/match.js?v=13"></script>
+  <script src="js/ski.js?v=26"></script>
+  <script src="js/solitaire.js?v=19"></script>
+  <script src="js/app.js?v=16"></script>
 </body>
 </html>

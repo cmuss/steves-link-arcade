@@ -2,7 +2,8 @@
 (function () {
   const canvas = document.getElementById("hop-canvas");
   const stage = document.getElementById("hop-stage");
-  const ctx = canvas.getContext("2d");
+  let ctx = canvas.getContext("2d");
+  const mainCtx = ctx;
 
   const startOverlay = document.getElementById("hop-start-overlay");
   const pauseOverlay = document.getElementById("hop-pause-overlay");
@@ -42,20 +43,24 @@
   let jumpBuffer = 0;
   let coyoteTimer = 0;
 
-  // Variable-height jump hold & mid-air backflip state
-  const MAX_JUMP_HOLD = 0.28;
+  // Variable-height jump hold & mid-air backflip state (generous airtime on hold!)
+  const MAX_JUMP_HOLD = 0.44;
   const FLIP_DURATION = 0.50;
   let jumpHeld = false;
   let jumpHoldTimer = 0;
   let jumpPowerDisplay = 0;
   let backflipCount = 0;
+  let lapCount = 0;
+  let nightForced = null; // null = auto by lapCount >= 1; true/false for QA preview
+  function isNightMode() { return nightForced !== null ? nightForced : lapCount >= 1; }
 
   const STAGE_SPAN = 185;
   const LANDMARKS = [
     { id: "baker",      short: "Baker Park", name: "Baker Park",             region: "Frederick, MD",  skyTop: "#7cc2f5", skyBot: "#eaf4fb", ground: "#1f242c", stripe: "#cbd5e1", surface: "blacksidewalk", obstacle: "bench" },
     { id: "downtown",   short: "Downtown",   name: "Downtown Frederick",     region: "Market St, MD",  skyTop: "#64b5f6", skyBot: "#e0f2fe", ground: "#1f242c", stripe: "#cbd5e1", surface: "blacksidewalk", obstacle: "hydrant" },
-    { id: "carroll",    short: "Carroll Creek", name: "Carroll Creek",          region: "Frederick, MD",  skyTop: "#7b8eb8", skyBot: "#f6c9b8", ground: "#9a3b2c", stripe: "#d6b8a8", surface: "brick",         obstacle: "boat" },
-    { id: "wilmington", short: "Wilm. DE",   name: "Wilmington Riverwalk",   region: "Delaware",       skyTop: "#4f9ad6", skyBot: "#d9eefc", ground: "#a38c73", stripe: "#e7e5e4", surface: "boardwalk",     obstacle: "piling" },
+    { id: "carroll",    short: "Carroll Creek", name: "Carroll Creek",       region: "Frederick, MD",  skyTop: "#7b8eb8", skyBot: "#f6c9b8", ground: "#9a3b2c", stripe: "#d6b8a8", surface: "brick",         obstacle: "boat" },
+    { id: "ud",         short: "UD Campus",  name: "University of Delaware", region: "Newark, DE",     skyTop: "#3b82f6", skyBot: "#dbeafe", ground: "#9a3b2c", stripe: "#facc15", surface: "brick",         obstacle: "youdee" },
+    { id: "riverwalk",  short: "Riverwalk",  name: "Wilmington Riverwalk",   region: "Wilmington, DE", skyTop: "#4f9ad6", skyBot: "#d9eefc", ground: "#a38c73", stripe: "#e7e5e4", surface: "boardwalk",     obstacle: "piling" },
     { id: "rehoboth",   short: "Rehoboth",   name: "Rehoboth Boardwalk",     region: "Delaware",       skyTop: "#38bdf8", skyBot: "#bae6fd", ground: "#bfa07d", stripe: "#e5d3b3", surface: "boardwalk",     obstacle: "umbrella" },
     { id: "gettysburg", short: "Gettysburg", name: "Gettysburg Battlefield", region: "Pennsylvania",   skyTop: "#2563eb", skyBot: "#cfe7fb", ground: "#8c6239", stripe: "#65a30d", surface: "dirt",          obstacle: "cannon" },
     { id: "hershey",    short: "Hershey",    name: "Hersheypark",            region: "Pennsylvania",   skyTop: "#60a5fa", skyBot: "#e0f2fe", ground: "#cbd5e1", stripe: "#94a3b8", surface: "sidewalk",      obstacle: "kiss" },
@@ -64,12 +69,13 @@
   const OBSTACLE_DIMS = {
     bench:      { w: 72, h: 42, label: "Park Bench" },
     hydrant:    { w: 38, h: 52, label: "Fire Hydrant" },
+    car:        { w: 108, h: 48, label: "Parked Car" },
     boat:       { w: 72, h: 54, label: "Solstice Boat" },
+    youdee:     { w: 50, h: 72, label: "YoUDee Mascot" },
     piling:     { w: 38, h: 52, label: "Pier Piling" },
     umbrella:   { w: 62, h: 54, label: "Beach Umbrella" },
     cannon:     { w: 72, h: 46, label: "Cannon" },
     kiss:       { w: 54, h: 66, label: "Hershey's Kiss Mascot" },
-    ramp:       { w: 90, h: 38, label: "Jump Ramp" },
     // Scenery-matched flying obstacles!
     tennisball: { w: 26, h: 26, label: "Stray Tennis Ball", flyer: true, lane: "low",  extraVx: 55 },
     goose:      { w: 54, h: 30, label: "Canada Goose",      flyer: true, lane: "low",  extraVx: 38 },
@@ -83,37 +89,25 @@
     beachball:  { w: 38, h: 38, label: "Beach Ball",        flyer: true, lane: "low",  extraVx: 28 },
     kite:       { w: 44, h: 38, label: "Boardwalk Kite",    flyer: true, lane: "high", extraVx: 20 },
     hawk:       { w: 56, h: 28, label: "Battlefield Hawk",  flyer: true, lane: "high", extraVx: 34 },
-    cannonball: { w: 28, h: 28, label: "Cannonball",        flyer: true, lane: "low",  extraVx: 46 },
+    cannonball: { w: 28, h: 28, label: "Cannonball",        flyer: true, lane: "low",  extraVx: 72 },
     ticket:     { w: 42, h: 24, label: "Coaster Ticket",    flyer: true, lane: "high", extraVx: 26 },
     minikiss:   { w: 34, h: 34, label: "Flying Mini-Kiss",  flyer: true, lane: "low",  extraVx: 36 },
     twizzler:   { w: 52, h: 18, label: "Twizzler Whip",     flyer: true, lane: "high", extraVx: 42 },
     balloon:    { w: 34, h: 46, label: "Chocolate Balloon", flyer: true, lane: "high", extraVx: 14 },
     pretzel:    { w: 38, h: 32, label: "Flying Pretzel",    flyer: true, lane: "low",  extraVx: 42 },
     bottlecap:  { w: 28, h: 28, label: "Pop Shop Cap",      flyer: true, lane: "low",  extraVx: 52 },
-    pigeon:     { w: 48, h: 26, label: "City Pigeon",       flyer: true, lane: "high", extraVx: 32 },
   };
 
   const player = { x: 76, y: 0, w: 94, h: 99, vy: 0, onGround: true, squash: 0, flipped: false, flipTime: 0, flipAngle: 0, airFlips: 0, spinVel: 0, flipActive: false };
   let obstacles = [], particles = [], floaters = [], clouds = [];
-  let wilmAnnouncedRiver = false;
+  let bgCanvas = null, bgCtx = null;
   let spawnCounter = 0;
   let flyerCycle = 0;
 
   const bikeImg = new Image();
   bikeImg.src = "assets/sprites-full/bike.webp";
 
-  // Smooth 0 (University of Delaware) -> 1 (Wilmington Riverwalk) blend within the Wilmington stop!
-  function getWilmRiverBlend() {
-    const local = stageProgress - 3 * STAGE_SPAN;
-    if (local <= 72) return 0;
-    if (local >= 92) return 1;
-    return (local - 72) / 20;
-  }
-
   function displayLandmarkName(lm) {
-    if (lm.id === "wilmington") {
-      return getWilmRiverBlend() < 0.5 ? "University of Delaware" : "Wilmington Riverwalk";
-    }
     return lm.name;
   }
 
@@ -122,19 +116,17 @@
     if (i === landmarkIdx && transitionAlpha >= 1) return;
     prevLandmarkIdx = landmarkIdx;
     landmarkIdx = i;
-    stageProgress = i * STAGE_SPAN + 1; // Moves progress bar & scenery ONLY — score untouched!
+    stageProgress = lapCount * STAGE_SPAN * LANDMARKS.length + i * STAGE_SPAN + 1;
     transitionAlpha = 0;
-    if (i === 3) wilmAnnouncedRiver = false;
     const lm = LANDMARKS[i];
-    bannerKey = lm.id === "wilmington" ? "ud" : lm.id;
+    bannerKey = lm.id;
     bannerText = displayLandmarkName(lm).toUpperCase();
     bannerTimer = BANNER_DURATION;
     if (window.Music && window.Music.setHopRegion) window.Music.setHopRegion(bannerKey);
     window.SFX.unlock();
     window.SFX.tap();
-    // Clear far incoming obstacles cleanly so landing in a new scene feels fair
     obstacles = obstacles.filter((o) => o.x < W * 0.45);
-    spawnTimer = Math.max(spawnTimer, 1.0);
+    spawnTimer = Math.max(spawnTimer, 1.15);
     updateHUD();
   }
 
@@ -191,7 +183,14 @@
     H = Math.round(rect.height);
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!bgCanvas) {
+      bgCanvas = document.createElement("canvas");
+      bgCtx = bgCanvas.getContext("2d");
+    }
+    bgCanvas.width = canvas.width;
+    bgCanvas.height = canvas.height;
+    bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     groundY = H - 56;
     player.x = W < 520 ? 34 : 92;
@@ -283,14 +282,13 @@
 
   function resetState() {
     paused = false;
-    score = 0; distance = 0; stageProgress = 0;
-    speed = W < 520 ? 210 : 240;
-    spawnTimer = 1.9;
+    score = 0; distance = 0; stageProgress = 0; lapCount = 0; nightForced = null;
+    speed = W < 520 ? 186 : 212;
+    spawnTimer = 2.05;
     spawnCounter = 0;
     shakeTime = 0;
     jumpBuffer = 0; coyoteTimer = 0;
     jumpHeld = false; jumpHoldTimer = 0; jumpPowerDisplay = 0; backflipCount = 0;
-    wilmAnnouncedRiver = false;
     landmarkIdx = 0; prevLandmarkIdx = 0; transitionAlpha = 1;
     bannerKey = "baker";
     bannerText = LANDMARKS[0].name.toUpperCase();
@@ -388,11 +386,12 @@
 
   function getLandmarkFlyers(lm) {
     if (lm.id === "baker") return ["tennisball", "goose"];
-    if (lm.id === "downtown") return ["pretzel", "bottlecap", "pigeon"];
+    if (lm.id === "downtown") return ["pretzel", "bottlecap"]; // Zero birds/pigeons in Downtown!
     if (lm.id === "carroll") return ["heron", "mallard"];
-    if (lm.id === "wilmington") return getWilmRiverBlend() < 0.5 ? ["bluehen", "frisbee"] : ["gull", "golfball"];
+    if (lm.id === "ud") return ["bluehen", "frisbee"];
+    if (lm.id === "riverwalk") return ["gull", "golfball"];
     if (lm.id === "rehoboth") return ["friesgull", "beachball", "kite"];
-    if (lm.id === "gettysburg") return ["hawk", "cannonball"];
+    if (lm.id === "gettysburg") return ["hawk"]; // Cannonballs are fired directly by cannons!
     if (lm.id === "hershey") return ["ticket", "minikiss", "twizzler", "balloon"];
     return [];
   }
@@ -415,37 +414,39 @@
 
   function spawnObstacle() {
     spawnCounter += 1;
-    // Random wooden bike jump ramp roughly every 4th spawn for massive air & multi-backflips!
-    if (spawnCounter % 4 === 0 && Math.random() < 0.72) {
-      const d = OBSTACLE_DIMS.ramp;
-      obstacles.push({
-        kind: "ramp", w: d.w, h: d.h, label: d.label,
-        x: W + 38, y: groundY - d.h,
-        used: false,
-        reason: "",
-      });
-      return;
-    }
     const lm = curLandmark();
     const flyers = getLandmarkFlyers(lm);
-    // ~42% of non-ramp spawns introduce a scenery-matched flying obstacle!
-    if (flyers.length > 0 && Math.random() < 0.42) {
+    const flyerChance = lapCount >= 1 ? 0.42 : 0.30; // Gentler on Lap 1!
+    if (flyers.length > 0 && Math.random() < flyerChance) {
       const fKind = flyers[flyerCycle % flyers.length];
       flyerCycle += 1;
       obstacles.push(makeFlyerObj(fKind, lm));
       return;
     }
-    const kind = lm.obstacle;
+    // Downtown Frederick mixes classic fire hydrants with parked sedans!
+    let kind = lm.obstacle;
+    if (lm.id === "downtown" && spawnCounter % 2 === 0) {
+      kind = "car";
+    }
     const d = OBSTACLE_DIMS[kind];
     const obs = {
       kind, w: d.w, h: d.h, label: d.label,
-      x: W + 34, y: groundY - d.h,
+      x: W + 38, y: groundY - d.h,
       reason: `HIT A ${d.label.toUpperCase()} AT ${lm.name.toUpperCase()}!`,
     };
     if (kind === "kiss") {
       obs.phase = Math.random() * Math.PI * 2;
-      obs.walkMode = Math.random() < 0.5 ? "charge" : "pace"; // "charge" strides steadily closer, "pace" oscillates forward/back!
-      obs.walkSpeed = obs.walkMode === "charge" ? (36 + Math.random() * 28) : (48 + Math.random() * 26);
+      obs.walkMode = Math.random() < 0.5 ? "charge" : "pace";
+      obs.walkSpeed = (lapCount >= 1 ? 1.25 : 0.92) * (obs.walkMode === "charge" ? (36 + Math.random() * 24) : (44 + Math.random() * 22));
+    } else if (kind === "youdee") {
+      obs.phase = Math.random() * Math.PI * 2;
+      obs.walkSpeed = (lapCount >= 1 ? 48 : 30) + Math.random() * 18;
+    } else if (kind === "car") {
+      const carPalette = ["#dc2626", "#2563eb", "#0f766e", "#f59e0b", "#64748b"];
+      obs.carColor = carPalette[spawnCounter % carPalette.length];
+    } else if (kind === "cannon") {
+      obs.fired = false;
+      obs.flashTimer = 0;
     }
     obstacles.push(obs);
   }
@@ -472,7 +473,8 @@
     finalScoreEl.textContent = String(finalScore);
     finalBestEl.textContent = String(window.ArcadeApp.getBest("hop"));
     const flipBit = backflipCount > 0 ? ` · Pulled off ${backflipCount} backflip${backflipCount === 1 ? "" : "s"}!` : "";
-    overQuoteEl.textContent = `Pedaled all the way to ${lm.name} (${lm.region}) in his ASICS & bicyclist gloves!${flipBit}`;
+    const lapBit = lapCount >= 1 ? ` · Reached Night Lap ${lapCount + 1}!` : "";
+    overQuoteEl.textContent = `Pedaled all the way to ${lm.name} (${lm.region}) in his ASICS & bicyclist gloves!${flipBit}${lapBit}`;
     overOverlay.hidden = false;
     updateHUD();
   }
@@ -480,8 +482,11 @@
   function step(dt) {
     if (paused) return;
     if (!running) { scrollX += 34 * dt; wheelSpin += dt * 3.5; pedalAngle += dt * 3.5; return; }
-    const maxSpeed = W < 520 ? 430 : 495;
-    speed = Math.min(maxSpeed, speed + dt * 4.2);
+    // Easier first lap through all 8 stages; faster, punchier Night Lap after completing one cycle!
+    const lapBoost = Math.min(2, lapCount) * 85;
+    const maxSpeed = (W < 520 ? 340 : 385) + lapBoost;
+    const accel = lapCount >= 1 ? 6.4 : 2.3;
+    speed = Math.min(maxSpeed, speed + dt * accel);
     scrollX += speed * dt;
     wheelSpin += (speed / 26) * dt;
     pedalAngle += (speed / 34) * dt;
@@ -494,43 +499,41 @@
     if (shakeTime > 0) shakeTime -= dt;
     if (bannerTimer > 0) bannerTimer -= dt;
     if (jumpBuffer > 0) jumpBuffer = Math.max(0, jumpBuffer - dt);
-    if (player.onGround) coyoteTimer = 0.09;
+    if (player.onGround) coyoteTimer = 0.10;
     else if (coyoteTimer > 0) coyoteTimer = Math.max(0, coyoteTimer - dt);
 
     if (transitionAlpha < 1) transitionAlpha = Math.min(1, transitionAlpha + dt * 0.42);
+
+    const newLap = Math.floor(stageProgress / (STAGE_SPAN * LANDMARKS.length));
+    if (newLap > lapCount) {
+      lapCount = newLap;
+      addFloater(W * 0.5, Math.max(76, groundY - 128), `🌙 NIGHT LAP ${lapCount + 1}! FASTER!`, "#fde047");
+      window.SFX.gold();
+      speed = Math.min(maxSpeed, speed + 55);
+    }
 
     const newIdx = Math.floor(stageProgress / STAGE_SPAN) % LANDMARKS.length;
     if (newIdx !== landmarkIdx) {
       prevLandmarkIdx = landmarkIdx;
       landmarkIdx = newIdx;
       transitionAlpha = 0;
-      if (newIdx === 3) wilmAnnouncedRiver = false;
       const lm = LANDMARKS[newIdx];
-      const lbl = displayLandmarkName(lm).toUpperCase();
-      bannerKey = lm.id === "wilmington" ? "ud" : lm.id;
-      bannerText = lbl;
+      bannerKey = lm.id;
+      bannerText = displayLandmarkName(lm).toUpperCase();
       bannerTimer = BANNER_DURATION;
       if (window.Music && window.Music.setHopRegion) window.Music.setHopRegion(bannerKey);
-      window.SFX.coin();
-    } else if (landmarkIdx === 3 && !wilmAnnouncedRiver && getWilmRiverBlend() >= 0.45) {
-      wilmAnnouncedRiver = true;
-      bannerKey = "riverwalk";
-      bannerText = "WILMINGTON RIVERWALK";
-      bannerTimer = BANNER_DURATION;
-      if (window.Music && window.Music.setHopRegion) window.Music.setHopRegion("riverwalk");
       window.SFX.coin();
     }
 
     executeJumpIfAllowed();
 
-    // Variable-height jump boost while holding press/key!
+    // EXTREME variable-height jump hold boost — holding gives huge soaring airtime!
     if (!player.onGround && jumpHeld && jumpHoldTimer > 0 && player.vy < 0 && !player.flipActive) {
       const holdSlice = Math.min(dt, jumpHoldTimer);
       jumpHoldTimer -= holdSlice;
       const liftRatio = 1 - jumpHoldTimer / MAX_JUMP_HOLD;
-      jumpPowerDisplay = Math.min(1, 0.22 + liftRatio * 0.78);
-      // Upward counter-gravity boost so long press = noticeably higher jump
-      player.vy -= 1060 * holdSlice;
+      jumpPowerDisplay = Math.min(1, 0.20 + liftRatio * 0.80);
+      player.vy -= 1480 * holdSlice;
     }
 
     // Continuous stacked backflip rotation — snaps cleanly upright on each completed flip
@@ -544,12 +547,12 @@
       }
     }
 
-    const gravity = player.flipActive ? 1320 : 1620;
+    const gravity = player.flipActive ? 1200 : (jumpHeld && player.vy < 140 ? 1320 : 1560);
     player.vy += gravity * dt;
     player.y += player.vy * dt;
 
-    // Soft ceiling so Steve's head never leaves the viewport on max hold + ramp + multi-flips
-    const minY = Math.min(groundY - 40, Math.max(player.h * 0.85, 62));
+    // Soft ceiling so Steve's head never leaves the viewport on max hold + multi-flips
+    const minY = Math.min(groundY - 40, Math.max(player.h * 0.72, 48));
     if (player.y < minY) {
       player.y = minY;
       if (player.vy < 0) player.vy = 0;
@@ -557,7 +560,6 @@
 
     if (player.y >= groundY) {
       if (!player.onGround) {
-        // Check if Steve landed upside-down mid-flip!
         if (player.flipActive) {
           const TWO_PI = Math.PI * 2;
           const mod = ((player.flipAngle % TWO_PI) + TWO_PI) % TWO_PI;
@@ -593,22 +595,20 @@
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
       spawnObstacle();
-      const baseGap = Math.max(1.06, 2.28 - (speed - 210) * 0.0038);
+      const baseGap = Math.max(0.95, 2.38 - (speed - 190) * 0.0036);
+      const easeMult = lapCount === 0 ? 1.24 : 0.88; // Generous Lap 1, spicier Night Lap 2+!
       if (landmarkIdx <= 1) {
-        // Early stages (Baker Park, Downtown Frederick): steady, welcoming cadence
-        spawnTimer = baseGap + Math.random() * 0.45;
-      } else if (landmarkIdx <= 4) {
-        // Mid stages (Carroll Creek, Wilmington, Rehoboth): noticeable pacing swings
+        spawnTimer = baseGap * easeMult + Math.random() * 0.52;
+      } else if (landmarkIdx <= 5) {
         const r = Math.random();
-        if (r < 0.28) spawnTimer = Math.max(0.84, baseGap * 0.72);
-        else if (r < 0.72) spawnTimer = baseGap + Math.random() * 0.55;
-        else spawnTimer = baseGap * 1.32 + Math.random() * 0.45;
+        if (r < 0.25) spawnTimer = Math.max(0.84, baseGap * easeMult * 0.78);
+        else if (r < 0.72) spawnTimer = baseGap * easeMult + Math.random() * 0.52;
+        else spawnTimer = baseGap * easeMult * 1.28 + Math.random() * 0.45;
       } else {
-        // Late stages (Gettysburg, Hersheypark): truly unpredictable timing — quick hitters & breathers!
         const r = Math.random();
-        if (r < 0.36) spawnTimer = Math.max(0.74, baseGap * (0.58 + Math.random() * 0.16));
-        else if (r < 0.70) spawnTimer = baseGap * (0.85 + Math.random() * 0.45);
-        else spawnTimer = baseGap * (1.35 + Math.random() * 0.65);
+        if (r < 0.34) spawnTimer = Math.max(0.76, baseGap * easeMult * 0.66);
+        else if (r < 0.70) spawnTimer = baseGap * easeMult * 0.92 + Math.random() * 0.42;
+        else spawnTimer = baseGap * easeMult * 1.32 + Math.random() * 0.58;
       }
     }
 
@@ -623,22 +623,42 @@
       let moveX = speed;
       if (o.kind === "kiss") {
         o.phase = (o.phase || 0) + dt * 8.5;
-        // Walking mascot actively alters horizontal approach speed, shifting jump timing!
         const extraVx = o.walkMode === "charge"
           ? o.walkSpeed * (0.65 + 0.35 * Math.sin(o.phase * 0.5))
           : Math.sin(o.phase * 0.38) * o.walkSpeed;
         moveX += extraVx;
+      } else if (o.kind === "youdee") {
+        o.phase = (o.phase || 0) + dt * 7.8;
+        moveX += (o.walkSpeed || 34);
+      } else if (o.kind === "cannon") {
+        if (o.flashTimer > 0) o.flashTimer = Math.max(0, o.flashTimer - dt);
+        // Fire a whistling cannonball once cannon is nicely visible on screen!
+        if (!o.fired && o.x < W * 0.88 && o.x > player.x + 210) {
+          o.fired = true;
+          o.flashTimer = 0.28;
+          const d = OBSTACLE_DIMS.cannonball;
+          const ball = {
+            kind: "cannonball", w: d.w, h: d.h, label: "Cannonball",
+            flyer: true, lane: "low", extraVx: lapCount >= 1 ? 115 : 85,
+            baseY: o.y - 2, phase: 0,
+            x: o.x - 10, y: o.y - 2,
+            reason: "HIT BY A CANNONBALL AT GETTYSBURG!",
+          };
+          obstacles.push(ball);
+          burst(o.x - 2, o.y + 12, "#f8fafc", 10);
+          burst(o.x - 2, o.y + 12, "#fbbf24", 6);
+          addFloater(o.x + 12, o.y - 16, "BOOM!", "#fde047");
+          window.SFX.hit();
+        }
       } else if (o.flyer) {
         o.phase = (o.phase || 0) + dt * (o.kind === "tennisball" || o.kind === "golfball" || o.kind === "beachball" ? 7.2 : 6.0);
         moveX += (o.extraVx || 28);
         if (o.kind === "tennisball" || o.kind === "golfball" || o.kind === "beachball" || o.kind === "bottlecap") {
-          // Crisp rhythmic bouncing/skipping arc off the sidewalk / boardwalk!
           const bounceH = o.kind === "beachball" ? 42 : o.kind === "bottlecap" ? 30 : 34;
           o.y = groundY - o.h - Math.abs(Math.sin(o.phase * 0.8)) * bounceH;
         } else if (o.kind === "cannonball") {
-          o.y = o.baseY - Math.abs(Math.sin(o.phase * 0.55)) * 22;
+          o.y = o.baseY - Math.sin(Math.min(Math.PI, o.phase * 0.35)) * 28;
         } else if (o.lane === "high") {
-          // Gentle aerial wave keeping bottom edge safely above Steve's grounded helmet!
           o.y = Math.min(groundY - player.h - o.h - 10, o.baseY + Math.sin(o.phase * 0.7) * 9);
         } else {
           o.y = o.baseY + Math.sin(o.phase * 0.85) * 8;
@@ -646,36 +666,13 @@
       }
       o.x -= moveX * dt;
       if (o.x + o.w < -60) { obstacles.splice(i, 1); continue; }
-      if (o.kind === "ramp") {
-        // Generous launch trigger on the wooden kicker ramp!
-        const rBox = { x: o.x + 6, y: o.y - 4, w: o.w - 10, h: o.h + 6 };
-        if (!o.used && hits(pBox, rBox)) {
-          o.used = true;
-          player.vy = -(W < 520 ? 730 : 795);
-          player.onGround = false;
-          coyoteTimer = 0;
-          jumpHoldTimer = 0;
-          jumpPowerDisplay = 1;
-          player.flipped = false;
-          player.flipActive = false;
-          player.flipTime = 0;
-          player.flipAngle = 0;
-          player.airFlips = 0;
-          player.spinVel = 0;
-          player.squash = -0.18;
-          window.SFX.coin();
-          burst(o.x + o.w * 0.72, o.y, "#fbbf24", 12);
-          burst(o.x + o.w * 0.72, o.y, "#ffffff", 6);
-          addFloater(player.x + player.w * 0.55, Math.max(54, player.y - player.h - 14), "BIG AIR! RAMP!", "#fbbf24");
-          updateJumpMeter();
-        }
-        continue;
-      }
-      const oBox = o.kind === "kiss"
+      const oBox = (o.kind === "kiss" || o.kind === "youdee")
         ? { x: o.x + 10, y: o.y + 16, w: o.w - 20, h: o.h - 18 }
-        : o.flyer
-          ? { x: o.x + 5, y: o.y + 4, w: o.w - 10, h: o.h - 8 }
-          : { x: o.x + 8, y: o.y + 8, w: o.w - 16, h: o.h - 10 };
+        : o.kind === "car"
+          ? { x: o.x + 8, y: o.y + 10, w: o.w - 16, h: o.h - 12 }
+          : o.flyer
+            ? { x: o.x + 5, y: o.y + 4, w: o.w - 10, h: o.h - 8 }
+            : { x: o.x + 8, y: o.y + 8, w: o.w - 16, h: o.h - 10 };
       if (hits(pBox, oBox)) {
         lastHitReason = o.reason;
         burst(pBox.x + pBox.w / 2, pBox.y + pBox.h / 2, "#ff5c35", 18);
@@ -712,29 +709,62 @@
   }
 
   function drawLandmarkLayer(lm, alpha) {
+    const night = isNightMode();
     ctx.save();
     ctx.globalAlpha = alpha;
 
     const g = ctx.createLinearGradient(0, 0, 0, groundY);
-    g.addColorStop(0, lm.skyTop); g.addColorStop(1, lm.skyBot);
+    if (night) {
+      g.addColorStop(0, "#090f26");
+      g.addColorStop(0.6, "#172554");
+      g.addColorStop(1, "#312e81");
+    } else {
+      g.addColorStop(0, lm.skyTop); g.addColorStop(1, lm.skyBot);
+    }
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, groundY);
 
-    ctx.save();
-    ctx.fillStyle = lm.id === "carroll" ? "#fed7aa" : "#fde047";
-    ctx.strokeStyle = "rgba(20,18,29,0.5)"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(W - 76, 54, lm.id === "carroll" ? 20 : 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.restore();
+    if (night) {
+      // Twinkling night sky stars!
+      const tw = performance.now() * 0.002;
+      for (let i = 0; i < 36; i++) {
+        const sx = ((i * 137.5) % Math.max(200, W));
+        const sy = 14 + ((i * 61.3) % Math.max(60, groundY * 0.58));
+        const br = 0.45 + 0.55 * Math.sin(tw + i * 1.7);
+        ctx.fillStyle = `rgba(254, 249, 195, ${br.toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(sx, sy, (i % 5 === 0 ? 1.8 : 1.1), 0, Math.PI * 2); ctx.fill();
+      }
+      // Glowing full moon
+      ctx.save();
+      ctx.shadowColor = "#fef08a"; ctx.shadowBlur = 24;
+      ctx.fillStyle = "#fef9c3";
+      ctx.beginPath(); ctx.arc(W - 76, 52, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.fillStyle = lm.id === "carroll" ? "#fed7aa" : "#fde047";
+      ctx.strokeStyle = "rgba(20,18,29,0.5)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(W - 76, 54, lm.id === "carroll" ? 20 : 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
 
     for (const c of clouds) {
       ctx.save(); ctx.translate(c.x, c.y); ctx.scale(c.s, c.s);
-      ctx.fillStyle = lm.id === "carroll" ? "rgba(255,220,210,0.55)" : "rgba(255,255,255,0.88)";
+      ctx.fillStyle = night
+        ? "rgba(71,85,105,0.36)"
+        : lm.id === "carroll" ? "rgba(255,220,210,0.55)" : "rgba(255,255,255,0.88)";
       ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.arc(16, -7, 20, 0, Math.PI * 2); ctx.arc(36, -1, 15, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 
-    // Wide uncrowded parallax strips across all expanded landmarks
-    const wilmBlend = lm.id === "wilmington" ? getWilmRiverBlend() : 0;
-    const tileW = lm.id === "baker" ? 2580 : lm.id === "downtown" ? 2800 : lm.id === "hershey" ? 1920 : lm.id === "rehoboth" ? 1480 : lm.id === "wilmington" ? (wilmBlend < 0.5 ? 840 : 1220) : 480;
+    // Wide uncrowded parallax strips across all 8 standalone landmarks!
+    const tileW = lm.id === "baker" ? 2580
+      : lm.id === "downtown" ? 2800
+      : lm.id === "hershey" ? 2180
+      : lm.id === "rehoboth" ? 1740
+      : lm.id === "gettysburg" ? 1280
+      : lm.id === "ud" ? 840
+      : lm.id === "riverwalk" ? 1220
+      : 480;
     const off = -(scrollX * 0.22) % tileW;
     for (let x = off - tileW; x < W + tileW; x += tileW) {
       if (lm.id === "baker") {
@@ -1620,14 +1650,11 @@
           ctx.fillStyle = "rgba(253,224,71,0.32)"; ctx.fillRect(x + lx - 5, groundY - 38, 10, 32);
         }
 
-      } else if (lm.id === "wilmington") {
-        // TWO-PHASE WILMINGTON STAGE:
-        // Phase 1: University of Delaware (Memorial Hall & The Green + Delaware Blue Hens Field House)
-        // Phase 2: Wilmington Riverwalk (Hyatt Place + Iron Hill Brewery + Delaware Children's Museum + Mini Golf)
-
-        if (wilmBlend < 1) {
+      } else if (lm.id === "ud") {
+        // Standalone Stage 4: University of Delaware (Memorial Hall & The Green + Delaware Blue Hens Field House)
+        if (true) {
           ctx.save();
-          ctx.globalAlpha = alpha * (1 - wilmBlend);
+          ctx.globalAlpha = alpha;
 
           // Lush campus green lawn behind UD landmarks
           ctx.fillStyle = "#4d7c0f"; ctx.fillRect(x, groundY - 26, tileW, 26);
@@ -1690,9 +1717,11 @@
           ctx.restore();
         }
 
-        if (wilmBlend > 0) {
+      } else if (lm.id === "riverwalk") {
+        // Standalone Stage 5: Wilmington Riverwalk (Hyatt Place + Iron Hill Brewery + Children's Museum + Mini Golf)
+        if (true) {
           ctx.save();
-          ctx.globalAlpha = alpha * wilmBlend;
+          ctx.globalAlpha = alpha;
 
           // Christina River strip behind the Riverwalk attractions
           ctx.fillStyle = "#7ea6c4"; ctx.fillRect(x, groundY - 40, tileW, 20);
@@ -1998,35 +2027,131 @@
           ctx.fillRect(tx - 3, groundY - 46, 21, 7);
         });
 
+        // --- 10. REHOBOTH BOARDWALK MINI GOLF (1492..1722: turf green, colorful lighthouse/windmill hole, neon sign, putter flags!) ---
+        ctx.fillStyle = "#15803d"; ctx.strokeStyle = "#14532d"; ctx.lineWidth = 2;
+        ctx.fillRect(x + 1492, groundY - 22, 232, 22); ctx.strokeRect(x + 1492, groundY - 22, 232, 22);
+        ctx.fillStyle = "#22c55e";
+        ctx.fillRect(x + 1502, groundY - 16, 212, 10);
+        // Brick putting curb edging
+        ctx.fillStyle = "#dc2626";
+        for (let bx = 1500; bx < 1712; bx += 18) {
+          ctx.fillRect(x + bx, groundY - 22, 10, 5);
+        }
+        // Bright arched MINI GOLF neon boardwalk entrance sign!
+        ctx.fillStyle = "#0f172a"; ctx.strokeStyle = "#f472b6"; ctx.lineWidth = 2.5;
+        rr(x + 1516, groundY - 118, 134, 34, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fde047"; ctx.font = "900 13px 'Bungee', Impact, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("MINI GOLF", x + 1583, groundY - 96);
+        ctx.fillStyle = "#38bdf8"; ctx.font = "800 6px 'DM Sans', sans-serif";
+        ctx.fillText("18 HOLES · BOARDWALK", x + 1583, groundY - 88);
+        // Sign posts
+        ctx.fillStyle = "#e2e8f0"; ctx.fillRect(x + 1528, groundY - 84, 6, 62); ctx.fillRect(x + 1632, groundY - 84, 6, 62);
+        // Classic rotating Dutch windmill obstacle!
+        const wmX = x + 1682, wmY = groundY - 76;
+        ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#1e3a8a"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(wmX - 18, groundY - 20); ctx.lineTo(wmX - 10, wmY - 16); ctx.lineTo(wmX + 10, wmY - 16); ctx.lineTo(wmX + 18, groundY - 20); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.moveTo(wmX - 13, wmY - 16); ctx.lineTo(wmX, wmY - 32); ctx.lineTo(wmX + 13, wmY - 16); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(wmX, groundY - 20, 6, Math.PI, 0); ctx.fill();
+        // Spinning sails
+        const bladeA = performance.now() * 0.0014;
+        ctx.save(); ctx.translate(wmX, wmY - 6); ctx.rotate(bladeA);
+        for (let b = 0; b < 4; b++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.fillStyle = b % 2 === 0 ? "#fde047" : "#38bdf8";
+          ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1.4;
+          ctx.fillRect(-3, 0, 6, 30); ctx.strokeRect(-3, 0, 6, 30);
+        }
+        ctx.restore();
+        // Little hole flagstick + cup
+        ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.ellipse(x + 1576, groundY - 11, 6, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x + 1576, groundY - 11); ctx.lineTo(x + 1576, groundY - 46); ctx.stroke();
+        ctx.fillStyle = "#f43f5e"; ctx.beginPath(); ctx.moveTo(x + 1576, groundY - 46); ctx.lineTo(x + 1596, groundY - 39); ctx.lineTo(x + 1576, groundY - 32); ctx.closePath(); ctx.fill();
+
       } else if (lm.id === "gettysburg") {
-        // Inspired by BOTH Gettysburg photos: tall limestone Obelisk + balustrade wall + distant red barn + classic zigzag Virginia worm split-rail wooden fence!
-        ctx.fillStyle = "#65a30d"; ctx.fillRect(x, groundY - 26, tileW, 26);
+        // Diversified 1280px Gettysburg Battlefield inspired by ALL 4 attached photos:
+        // 1. Blue distant hills & red barn · 2. Pennsylvania Memorial (grand white arch/dome/statue/tablets/cannons!)
+        // 3. Gettysburg National Cemetery (rows of white headstones + stone wall + cannon!)
+        // 4. Granite Artillery Brigade Monument & spoke-wheel cannons · 5. Classic zigzag split-rail worm fence!
+
+        // Soft distant Blue Ridge mountains
+        ctx.fillStyle = night ? "#1e293b" : "#93c5fd";
+        ctx.beginPath(); ctx.moveTo(x, groundY - 28); ctx.quadraticCurveTo(x + 260, groundY - 78, x + 560, groundY - 42); ctx.quadraticCurveTo(x + 920, groundY - 82, x + 1280, groundY - 32); ctx.lineTo(x + 1280, groundY); ctx.lineTo(x, groundY); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = night ? "#14532d" : "#65a30d"; ctx.fillRect(x, groundY - 34, tileW, 34);
+
+        // --- 1. PENNSYLVANIA MEMORIAL (grand white granite triumphal arch + dome + bronze tablet walls + flank cannons!) ---
+        const pmX = x + 190;
+        // Raised granite tablet wing walls
+        ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.8;
+        ctx.fillRect(pmX - 108, groundY - 44, 216, 22); ctx.strokeRect(pmX - 108, groundY - 44, 216, 22);
+        // Dark bronze name tablet panels along terrace wall
+        ctx.fillStyle = "#44403c";
+        for (let tx = -98; tx <= 82; tx += 22) ctx.fillRect(pmX + tx, groundY - 40, 14, 14);
+        // Four-pier arched triumphal pavilion
+        ctx.fillStyle = "#f1f5f9"; ctx.strokeStyle = "#64748b";
+        ctx.fillRect(pmX - 54, groundY - 128, 108, 84); ctx.strokeRect(pmX - 54, groundY - 128, 108, 84);
+        // Sky cutout arch opening!
+        ctx.fillStyle = night ? "#172554" : lm.skyBot;
+        ctx.beginPath(); ctx.moveTo(pmX - 24, groundY - 44); ctx.lineTo(pmX - 24, groundY - 94); ctx.arc(pmX, groundY - 94, 24, Math.PI, 0); ctx.lineTo(pmX + 24, groundY - 44); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#64748b"; ctx.stroke();
+        // Cornice & stepped attic
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(pmX - 60, groundY - 138, 120, 12); ctx.strokeRect(pmX - 60, groundY - 138, 120, 12);
+        // Classical ribbed stone dome
+        ctx.fillStyle = "#e2e8f0";
+        ctx.beginPath(); ctx.arc(pmX, groundY - 138, 42, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Winged bronze Victory statue crowning the dome!
+        ctx.fillStyle = "#365314"; ctx.strokeStyle = "#1c1917"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(pmX, groundY - 183, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(pmX - 3, groundY - 208, 6, 22);
+        ctx.beginPath(); ctx.moveTo(pmX, groundY - 202); ctx.lineTo(pmX + 12, groundY - 216); ctx.moveTo(pmX, groundY - 200); ctx.lineTo(pmX - 10, groundY - 214); ctx.stroke();
+        // Flank cannons in front of PA Memorial
+        for (const cx of [pmX - 72, pmX + 66]) {
+          ctx.fillStyle = "#1e293b"; ctx.fillRect(cx - 12, groundY - 30, 26, 7);
+          ctx.strokeStyle = "#451a03"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(cx, groundY - 22, 9, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        // --- 2. NATIONAL CEMETERY HILLSIDE (rows of neat curved white headstones + low gray stone wall!) ---
+        const cmX = x + 430;
+        ctx.fillStyle = night ? "#15803d" : "#4d7c0f";
+        ctx.beginPath(); ctx.moveTo(cmX, groundY - 30); ctx.quadraticCurveTo(cmX + 170, groundY - 96, cmX + 340, groundY - 32); ctx.closePath(); ctx.fill();
+        // Neat curved rows of iconic white marble headstones
+        ctx.fillStyle = "#f8fafc";
+        for (let row = 0; row < 4; row++) {
+          const baseY = groundY - 40 - row * 12;
+          for (let h = 24 + row * 14; h < 316 - row * 14; h += 16) {
+            ctx.fillRect(cmX + h, baseY, 6, 9);
+          }
+        }
+        // Low gray stone perimeter wall
+        ctx.fillStyle = "#78716c"; ctx.strokeStyle = "#44403c"; ctx.lineWidth = 1.6;
+        ctx.fillRect(cmX + 6, groundY - 34, 326, 16); ctx.strokeRect(cmX + 6, groundY - 34, 326, 16);
+        ctx.strokeStyle = "#a8a29e"; ctx.lineWidth = 1;
+        for (let sx = 16; sx < 328; sx += 18) { ctx.beginPath(); ctx.moveTo(cmX + sx, groundY - 34); ctx.lineTo(cmX + sx, groundY - 18); ctx.stroke(); }
+
+        // --- 3. GRANITE ARTILLERY BRIGADE MONUMENT + SPOKE-WHEEL CANNON + DISTANT RED BARN ---
+        const abX = x + 840;
         // Distant red Pennsylvania barn
         ctx.fillStyle = "#991b1b"; ctx.strokeStyle = "#450a0a"; ctx.lineWidth = 1.6;
-        ctx.fillRect(x + 392, groundY - 58, 52, 34); ctx.strokeRect(x + 392, groundY - 58, 52, 34);
+        ctx.fillRect(abX + 160, groundY - 62, 58, 36); ctx.strokeRect(abX + 160, groundY - 62, 58, 36);
         ctx.fillStyle = "#44403c";
-        ctx.beginPath(); ctx.moveTo(x + 386, groundY - 56); ctx.lineTo(x + 418, groundY - 78); ctx.lineTo(x + 450, groundY - 56); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "#ffffff"; ctx.fillRect(x + 412, groundY - 40, 12, 16);
+        ctx.beginPath(); ctx.moveTo(abX + 154, groundY - 60); ctx.lineTo(abX + 189, groundY - 82); ctx.lineTo(abX + 224, groundY - 60); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(abX + 183, groundY - 44, 12, 18);
+        // Battery A limestone monument block
+        ctx.fillStyle = "#e7e5e4"; ctx.strokeStyle = "#78716c"; ctx.lineWidth = 1.8;
+        ctx.fillRect(abX, groundY - 86, 46, 62); ctx.strokeRect(abX, groundY - 86, 46, 62);
+        ctx.fillStyle = "#d6d3d1"; ctx.fillRect(abX - 6, groundY - 34, 58, 12);
+        ctx.fillStyle = "#57534e"; ctx.font = "800 5.5px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText("BATTERY A", abX + 23, groundY - 66);
+        // Autumn/oak tree cluster framing monument
+        ctx.fillStyle = night ? "#14532d" : "#78350f";
+        ctx.beginPath(); ctx.arc(abX + 94, groundY - 64, 32, 0, Math.PI * 2); ctx.arc(abX + 128, groundY - 52, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = night ? "#166534" : "#15803d";
+        ctx.beginPath(); ctx.arc(abX + 340, groundY - 60, 34, 0, Math.PI * 2); ctx.arc(abX + 378, groundY - 48, 26, 0, Math.PI * 2); ctx.fill();
 
-        // Mature oak tree cluster
-        ctx.fillStyle = "#166534"; ctx.beginPath(); ctx.arc(x + 308, groundY - 62, 38, 0, Math.PI * 2); ctx.arc(x + 354, groundY - 50, 28, 0, Math.PI * 2); ctx.arc(x + 272, groundY - 44, 22, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#14532d"; ctx.beginPath(); ctx.arc(x + 324, groundY - 42, 24, 0, Math.PI * 2); ctx.fill();
-
-        // Low pale granite balustrade terrace + Obelisk monument
-        ctx.fillStyle = "#f1f5f9"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.8;
-        ctx.fillRect(x + 56, groundY - 34, 174, 18); ctx.strokeRect(x + 56, groundY - 34, 174, 18);
-        ctx.fillStyle = "#cbd5e1";
-        for (let px = 66; px <= 216; px += 18) ctx.fillRect(x + px, groundY - 30, 6, 10);
-        ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2;
-        ctx.fillRect(x + 116, groundY - 68, 54, 52); ctx.strokeRect(x + 116, groundY - 68, 54, 52);
-        ctx.fillStyle = "#44403c"; ctx.fillRect(x + 126, groundY - 56, 34, 22);
-        ctx.fillStyle = "#f8fafc";
-        ctx.beginPath(); ctx.moveTo(x + 128, groundY - 68); ctx.lineTo(x + 136, groundY - 198); ctx.lineTo(x + 143, groundY - 210); ctx.lineTo(x + 150, groundY - 198); ctx.lineTo(x + 158, groundY - 68); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "rgba(148,163,184,0.32)";
-        ctx.beginPath(); ctx.moveTo(x + 143, groundY - 210); ctx.lineTo(x + 150, groundY - 198); ctx.lineTo(x + 158, groundY - 68); ctx.lineTo(x + 143, groundY - 68); ctx.closePath(); ctx.fill();
-
-        // Iconic Gettysburg zigzag split-rail wooden fence lining the dirt trail!
-        ctx.strokeStyle = "#78583c"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+        // Iconic Gettysburg zigzag split-rail wooden fence lining the dirt bridle trail!
+        ctx.strokeStyle = night ? "#57402a" : "#78583c"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
         for (let fx = 0; fx < tileW; fx += 54) {
           ctx.beginPath();
           ctx.moveTo(x + fx, groundY - 18); ctx.lineTo(x + fx + 54, groundY - 24);
@@ -2267,8 +2392,77 @@
         // Twinkling canopy lights
         ctx.fillStyle = "#fef08a";
         for (let lx = 1820; lx <= 1910; lx += 12) { ctx.beginPath(); ctx.arc(x + lx, groundY - 66, 2, 0, Math.PI * 2); ctx.fill(); }
-        ctx.fillStyle = "#0f766e"; ctx.font = "800 5.5px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillStyle = night ? "#5eead4" : "#0f766e"; ctx.font = "800 5.5px Georgia, serif"; ctx.textAlign = "center";
         ctx.fillText("THE CARROUSEL", x + 1865, groundY - 111);
+
+        // --- 11. GIANT GLOWING FERRIS WHEEL (1936..2166: steel A-frame, spinning spoked wheel, colorful gondolas & warm lights!) ---
+        const fwX = x + 2048, fwY = groundY - 118, fwR = 82;
+        const fwRot = performance.now() * 0.00055;
+        // Support A-frame legs
+        ctx.strokeStyle = night ? "#94a3b8" : "#475569"; ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(fwX - 54, groundY - 4); ctx.lineTo(fwX, fwY); ctx.lineTo(fwX + 54, groundY - 4);
+        ctx.stroke();
+        // Outer & inner glowing rims
+        ctx.save();
+        if (night) { ctx.shadowColor = "#f472b6"; ctx.shadowBlur = 14; }
+        ctx.strokeStyle = night ? "#f9a8d4" : "#ec4899"; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(fwX, fwY, fwR, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = night ? "#7dd3fc" : "#38bdf8"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(fwX, fwY, fwR * 0.68, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        // Rotating spokes + upright passenger gondolas + twinkling lights!
+        const gCols = ["#ef4444", "#facc15", "#22c55e", "#38bdf8", "#a855f7", "#fb923c"];
+        for (let i = 0; i < 12; i++) {
+          const a = fwRot + (i / 12) * Math.PI * 2;
+          const gx = fwX + Math.cos(a) * fwR;
+          const gy = fwY + Math.sin(a) * fwR;
+          ctx.strokeStyle = "rgba(241,245,249,0.72)"; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(fwX, fwY); ctx.lineTo(gx, gy); ctx.stroke();
+          // Upright hanging gondola cabin
+          ctx.fillStyle = gCols[i % gCols.length]; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.2;
+          rr(gx - 6, gy - 2, 12, 10, 3); ctx.fill(); ctx.stroke();
+          if (night) {
+            ctx.fillStyle = "#fef08a";
+            ctx.beginPath(); ctx.arc(gx, gy - 2, 2.2, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        ctx.fillStyle = "#fde047"; ctx.strokeStyle = "#78350f"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(fwX, fwY, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Sweeping background steel lattice coaster silhouette + animated coaster train!
+        ctx.save();
+        ctx.strokeStyle = night ? "rgba(251,146,60,0.68)" : "rgba(180,83,9,0.48)";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        for (let sx = 390; sx <= 1920; sx += 24) {
+          const cy = groundY - 126 - Math.sin(sx * 0.011) * 46 - Math.cos(sx * 0.0045) * 26;
+          if (sx === 390) ctx.moveTo(x + sx, cy); else ctx.lineTo(x + sx, cy);
+        }
+        ctx.stroke();
+        // Vertical coaster lattice supports
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = night ? "rgba(148,163,184,0.34)" : "rgba(120,113,108,0.28)";
+        for (let sx = 414; sx <= 1900; sx += 48) {
+          const cy = groundY - 126 - Math.sin(sx * 0.011) * 46 - Math.cos(sx * 0.0045) * 26;
+          ctx.beginPath(); ctx.moveTo(x + sx, cy); ctx.lineTo(x + sx, groundY - 10); ctx.stroke();
+        }
+        // Animated coaster train gliding along the hills!
+        const trainX = 390 + ((performance.now() * 0.14) % 1480);
+        for (let c = 0; c < 4; c++) {
+          const cx = trainX - c * 15;
+          if (cx < 390 || cx > 1920) continue;
+          const cy = groundY - 126 - Math.sin(cx * 0.011) * 46 - Math.cos(cx * 0.0045) * 26;
+          ctx.fillStyle = c === 0 ? "#ef4444" : "#facc15";
+          ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.4;
+          rr(x + cx - 6, cy - 8, 12, 8, 2); ctx.fill(); ctx.stroke();
+        }
+        // Warm overhead midway string lights across the entire tile!
+        ctx.fillStyle = night ? "#fef08a" : "rgba(254,240,138,0.85)";
+        for (let lx = 20; lx < tileW; lx += 36) {
+          ctx.beginPath(); ctx.arc(x + lx, groundY - 82 - Math.sin(lx * 0.04) * 6, night ? 2.4 : 1.7, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
       }
     }
     ctx.restore();
@@ -2276,11 +2470,12 @@
 
   // Authentic riding surface per setting (NO generic asphalt road everywhere!)
   function drawGround(lm) {
+    const night = isNightMode();
     const gh = H - groundY;
     ctx.fillStyle = lm.ground;
     ctx.fillRect(0, groundY, W, gh);
 
-    const effSurface = (lm.id === "wilmington" && getWilmRiverBlend() < 0.5) ? "brick" : lm.surface;
+    const effSurface = lm.surface;
     if (effSurface === "brick") {
       // Carroll Creek & UD campus terracotta brick promenade!
       const bw = 36, bh = 16;
@@ -2295,7 +2490,7 @@
           ctx.strokeRect(bx, y, bw, bh);
         }
       }
-      ctx.fillStyle = lm.id === "wilmington" ? "#65a30d" : "#cbd5e1"; ctx.fillRect(0, groundY, W, 5);
+      ctx.fillStyle = lm.id === "ud" ? "#65a30d" : "#cbd5e1"; ctx.fillRect(0, groundY, W, 5);
     } else if (effSurface === "boardwalk") {
       // Wilmington & Rehoboth wooden plank boardwalk!
       const pw = 24;
@@ -2378,6 +2573,10 @@
       ctx.fillRect(0, H - 3, W, 3);
     }
 
+    if (night) {
+      ctx.fillStyle = "rgba(15, 23, 56, 0.36)";
+      ctx.fillRect(0, groundY, W, gh);
+    }
     ctx.fillStyle = "#14121d"; ctx.fillRect(0, groundY - 2, W, 3);
   }
 
@@ -2560,19 +2759,6 @@
       ctx.fillStyle = "#dc2626";
       ctx.font = "900 5.6px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText("POP", 0, 0.4);
-    } else if (o.kind === "pigeon") {
-      // Classic swooping Downtown Frederick city pigeon!
-      drawBirdWings(2, -2, flap, "#64748b", "#1e293b", 22);
-      ctx.fillStyle = "#94a3b8"; ctx.beginPath(); ctx.ellipse(2, 2, 15, 7.5, 0.05, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      // Iridescent teal-purple neck band
-      ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.arc(-11, -3, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#10b981"; ctx.beginPath(); ctx.arc(-9, -1, 3.2, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#a855f7"; ctx.beginPath(); ctx.arc(-7, 1, 2.2, 0, Math.PI * 2); ctx.fill();
-      // Orange beak & tiny eye
-      ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(-16, -4); ctx.lineTo(-22, -2); ctx.lineTo(-16, 0); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#14121d"; ctx.beginPath(); ctx.arc(-12, -4, 1.3, 0, Math.PI * 2); ctx.fill();
-      // Dark wingbar tip
-      ctx.fillStyle = "#334155"; ctx.fillRect(10, -1, 10, 4);
     } else if (o.kind === "minikiss") {
       // Flying mini silver Kiss with fluttering white angel wings!
       drawBirdWings(-6, -2, flap, "#ffffff", "#64748b", -14);
@@ -2607,53 +2793,86 @@
       return;
     }
     ctx.save(); ctx.translate(o.x, o.y); ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.8;
-    if (o.kind === "ramp") {
-      // Crisp wooden BMX kicker jump ramp with wood framing, deck planks & yellow/black launch stripe!
-      ctx.fillStyle = "rgba(20,18,29,0.22)";
-      ctx.fillRect(2, o.h - 2, o.w, 5);
-      // Main triangular wood side panel
-      ctx.fillStyle = "#b45309";
-      ctx.beginPath();
-      ctx.moveTo(0, o.h);
-      ctx.quadraticCurveTo(o.w * 0.56, o.h * 0.62, o.w, 0);
-      ctx.lineTo(o.w, o.h);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      // Lighter plywood side recess & internal truss beams
-      ctx.fillStyle = "#d97706";
-      ctx.beginPath();
-      ctx.moveTo(16, o.h - 3);
-      ctx.quadraticCurveTo(o.w * 0.62, o.h * 0.68, o.w - 6, 10);
-      ctx.lineTo(o.w - 6, o.h - 3);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = "#78350f"; ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(o.w * 0.52, o.h * 0.64); ctx.lineTo(o.w * 0.52, o.h);
-      ctx.moveTo(o.w * 0.78, o.h * 0.34); ctx.lineTo(o.w * 0.78, o.h);
-      ctx.stroke();
-      // Bold yellow/black launch chevron lip along curved ramp edge
-      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 5; ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(3, o.h - 2);
-      ctx.quadraticCurveTo(o.w * 0.56, o.h * 0.62, o.w - 2, 2);
-      ctx.stroke();
-      ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, o.h);
-      ctx.quadraticCurveTo(o.w * 0.56, o.h * 0.62, o.w, 0);
-      ctx.stroke();
-      // Inviting gold badge floating just above the lip
-      ctx.fillStyle = "#14121d"; rr(o.w * 0.24, -22, 54, 17, 6); ctx.fill();
-      ctx.fillStyle = "#facc15"; ctx.font = "900 8.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("RAMP ↑", o.w * 0.24 + 27, -10.5);
-      ctx.restore();
-      return;
-    }
     ctx.fillStyle = "rgba(20,18,29,0.22)";
     ctx.beginPath(); ctx.ellipse(o.w / 2, o.h + 2, o.w * 0.48, 5, 0, 0, Math.PI * 2); ctx.fill();
-    if (o.kind === "bench") {
+    if (o.kind === "car") {
+      // Classic parked Downtown Frederick sedan with cabin windows, bumpers, headlights & wheels!
+      const body = o.carColor || "#2563eb";
+      // Lower chassis
+      ctx.fillStyle = body;
+      rr(4, 18, o.w - 8, 22, 6); ctx.fill(); ctx.stroke();
+      // Upper cabin roof & glass windows
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.moveTo(22, 20); ctx.lineTo(36, 4); ctx.lineTo(74, 4); ctx.lineTo(88, 20); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#bae6fd";
+      ctx.beginPath(); ctx.moveTo(27, 19); ctx.lineTo(39, 7); ctx.lineTo(54, 7); ctx.lineTo(54, 19); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(58, 7); ctx.lineTo(71, 7); ctx.lineTo(83, 19); ctx.lineTo(58, 19); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Headlight (glowing beam at night!) & taillight
+      if (isNightMode()) {
+        ctx.fillStyle = "rgba(254,240,138,0.28)";
+        ctx.beginPath(); ctx.moveTo(4, 24); ctx.lineTo(-42, 14); ctx.lineTo(-42, 42); ctx.lineTo(4, 34); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = "#fef08a"; rr(3, 22, 6, 8, 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ef4444"; rr(o.w - 9, 22, 6, 8, 2); ctx.fill(); ctx.stroke();
+      // Two dark tires + bright silver rims
+      for (const wx of [24, o.w - 24]) {
+        ctx.fillStyle = "#18181b"; ctx.beginPath(); ctx.arc(wx, 40, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.arc(wx, 40, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (o.kind === "youdee") {
+      // Walking UD YoUDee Blue Hen Mascot (from attached photo: blue crest/gloves/shorts, yellow jersey w/ UD, yellow/blue sneakers!)
+      const ph = o.phase || 0;
+      const stride = Math.sin(ph);
+      const bob = Math.abs(Math.cos(ph)) * 2.5;
+      ctx.save();
+      ctx.translate(o.w / 2, o.h);
+      // Walking mascot legs & yellow/blue sneakers
+      for (const [sideX, sw] of [[-7, -stride], [7, stride]]) {
+        const fx = sideX + sw * 9;
+        const fy = -Math.max(0, sw * sideX > 0 ? 4 : 1.5);
+        ctx.strokeStyle = "#14121d"; ctx.lineWidth = 6; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(sideX * 0.7, -18 - bob); ctx.lineTo(fx, fy - 4); ctx.stroke();
+        ctx.strokeStyle = "#fde047"; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(sideX * 0.7, -18 - bob); ctx.lineTo(fx, fy - 4); ctx.stroke();
+        ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(fx - 2, fy - 2.5, 8.5, 4.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.translate(0, -16 - bob);
+      // Blue mascot shorts
+      ctx.fillStyle = "#1d4ed8"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
+      rr(-13, -10, 26, 12, 4); ctx.fill(); ctx.stroke();
+      // Yellow UD varsity jersey!
+      ctx.fillStyle = "#facc15";
+      rr(-15, -34, 30, 26, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#1e3a8a"; ctx.font = "900 10px Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("UD", 0, -21);
+      // Swinging royal-blue arms & gloves
+      for (const [side, sw] of [[-1, stride], [1, -stride]]) {
+        const hx = side * 19 + sw * 4;
+        const hy = -16 + Math.abs(sw) * 3;
+        ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 5; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(side * 13, -27); ctx.lineTo(hx, hy); ctx.stroke();
+        ctx.fillStyle = "#1d4ed8"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      // Blue head + tall royal-blue comb crest + bright yellow beak + big goofy mascot eyes!
+      ctx.fillStyle = "#1d4ed8"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, -44, 15, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Iconic Blue Hen crest fin
+      ctx.fillStyle = "#2563eb";
+      ctx.beginPath(); ctx.ellipse(-2, -59, 6, 9, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Bright yellow beak facing left (towards Steve!)
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath(); ctx.moveTo(-6, -46); ctx.lineTo(-22, -40); ctx.lineTo(-6, -34); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Cheerful mascot eyes
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(-6, -47, 4.2, 0, Math.PI * 2); ctx.arc(3, -47, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#14121d";
+      ctx.beginPath(); ctx.arc(-7.5, -47, 2, 0, Math.PI * 2); ctx.arc(1.5, -47, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (o.kind === "bench") {
       ctx.fillStyle = "#1e293b"; ctx.fillRect(8, 22, 7, 20); ctx.fillRect(57, 22, 7, 20);
       ctx.fillStyle = "#b45309"; rr(2, 20, 68, 9, 3); ctx.fill(); ctx.stroke(); rr(4, 2, 64, 12, 3); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#d97706"; ctx.fillRect(8, 5, 56, 3);
@@ -2682,6 +2901,15 @@
       ctx.beginPath(); ctx.arc(31, 26, 28, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(31, -2); ctx.lineTo(19, 26); ctx.lineTo(43, 26); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (o.kind === "cannon") {
+      // Muzzle flash burst when actively firing a cannonball!
+      if (o.flashTimer && o.flashTimer > 0) {
+        ctx.save();
+        ctx.fillStyle = "#fde047";
+        ctx.beginPath(); ctx.arc(-4, 15, 16 + o.flashTimer * 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(-4, 15, 9 + o.flashTimer * 12, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
       ctx.fillStyle = "#334155";
       ctx.beginPath(); ctx.moveTo(6, 12); ctx.lineTo(66, 8); ctx.lineTo(66, 26); ctx.lineTo(6, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#78350f"; ctx.beginPath(); ctx.arc(30, 29, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -2803,6 +3031,27 @@
           ctx.beginPath(); ctx.arc(wx, wy, player.w * 0.145, wheelSpin + k * Math.PI, wheelSpin + k * Math.PI + 1.0); ctx.stroke();
         }
       }
+      ctx.restore();
+    }
+    // Warm glowing bike headlight beam during Night Mode (Lap 2+)
+    if (isNightMode()) {
+      ctx.save();
+      const bx = player.w * 0.28, by = -player.h * 0.08;
+      const beam = ctx.createLinearGradient(bx, by, bx + 215, by + 32);
+      beam.addColorStop(0, "rgba(254, 249, 195, 0.56)");
+      beam.addColorStop(0.55, "rgba(254, 240, 138, 0.16)");
+      beam.addColorStop(1, "rgba(254, 240, 138, 0)");
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(bx, by - 5);
+      ctx.lineTo(bx + 215, by - 26);
+      ctx.lineTo(bx + 215, by + 76);
+      ctx.lineTo(bx, by + 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#fef9c3";
+      ctx.shadowColor = "#fde047"; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(bx, by + 1.5, 4.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
     if (bikeImg.complete && bikeImg.naturalWidth > 0) ctx.drawImage(bikeImg, -player.w / 2, -player.h / 2, player.w, player.h);
@@ -3007,12 +3256,45 @@
     const lm = curLandmark();
     ctx.save();
     if (shakeTime > 0) { const m = shakeTime * 16; ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m); }
-    if (transitionAlpha < 1 && prevLandmarkIdx !== landmarkIdx) {
-      drawLandmarkLayer(LANDMARKS[prevLandmarkIdx], 1);
-      drawLandmarkLayer(lm, transitionAlpha);
+    const night = isNightMode();
+    if (bgCtx && bgCanvas && bgCanvas.width > 0 && bgCanvas.height > 0) {
+      bgCtx.clearRect(0, 0, W, H);
+      try {
+        ctx = bgCtx;
+        if (transitionAlpha < 1 && prevLandmarkIdx !== landmarkIdx) {
+          drawLandmarkLayer(LANDMARKS[prevLandmarkIdx], 1);
+          drawLandmarkLayer(lm, transitionAlpha);
+        } else {
+          drawLandmarkLayer(lm, 1);
+        }
+      } finally {
+        ctx = mainCtx;
+      }
+      ctx.save();
+      const canFilter = typeof ctx.filter === "string";
+      if (canFilter) {
+        try {
+          ctx.filter = night
+            ? "blur(1.4px) saturate(0.84) brightness(0.92)"
+            : "blur(1.5px) saturate(0.74) brightness(0.94)";
+        } catch (_) {}
+      }
+      ctx.drawImage(bgCanvas, 0, 0, W, H);
+      if (canFilter) {
+        try { ctx.filter = "none"; } catch (_) {}
+      }
+      ctx.restore();
     } else {
-      drawLandmarkLayer(lm, 1);
+      if (transitionAlpha < 1 && prevLandmarkIdx !== landmarkIdx) {
+        drawLandmarkLayer(LANDMARKS[prevLandmarkIdx], 1);
+        drawLandmarkLayer(lm, transitionAlpha);
+      } else {
+        drawLandmarkLayer(lm, 1);
+      }
     }
+    // Subtle readability scrim (ensures subdued contrast on iOS WebKit/Safari too!)
+    ctx.fillStyle = night ? "rgba(10, 14, 34, 0.14)" : "rgba(241, 245, 249, 0.12)";
+    ctx.fillRect(0, 0, W, groundY);
     drawGround(lm);
     for (const o of obstacles) drawObstacle(o);
     drawPlayer();
@@ -3131,6 +3413,8 @@
     togglePause,
     setPaused,
     previewLandmark(idx, scrollOffsetPx = 0) {
+      running = true; paused = false; startOverlay.hidden = true; overOverlay.hidden = true;
+      if (pauseOverlay) pauseOverlay.hidden = true;
       jumpToLandmark(idx);
       transitionAlpha = 1;
       scrollX = scrollOffsetPx / 0.22; // exact pixel offset into parallax strip
@@ -3140,14 +3424,42 @@
       updateHUD();
       render();
     },
-    previewWilmington(part = "ud", scrollOffsetPx = 0) {
-      jumpToLandmark(3);
-      stageProgress = 3 * STAGE_SPAN + (part === "riverwalk" ? 110 : 12);
+    previewNight(on) {
+      nightForced = on === null ? null : Boolean(on);
+      updateHUD();
+      render();
+    },
+    previewCustom(idx, kind, scrollOffsetPx = 0, extra = {}) {
+      running = true; paused = false; startOverlay.hidden = true; overOverlay.hidden = true;
+      if (pauseOverlay) pauseOverlay.hidden = true;
+      jumpToLandmark(idx);
       transitionAlpha = 1;
       scrollX = scrollOffsetPx / 0.22;
-      obstacles = []; spawnObstacle();
-      if (obstacles[0]) obstacles[0].x = Math.round(W * 0.78);
       bannerTimer = 0;
+      const d = OBSTACLE_DIMS[kind];
+      obstacles = d ? [Object.assign({ kind, w: d.w, h: d.h, label: d.label, x: Math.round(W * 0.62), y: groundY - d.h, phase: 0.9, reason: "" }, extra)] : [];
+      player.onGround = true; player.y = groundY;
+      floaters = [];
+      updateHUD();
+      render();
+    },
+    previewCannon(scrollOffsetPx = 120) {
+      running = true; paused = false; startOverlay.hidden = true; overOverlay.hidden = true;
+      if (pauseOverlay) pauseOverlay.hidden = true;
+      jumpToLandmark(6);
+      transitionAlpha = 1;
+      scrollX = scrollOffsetPx / 0.22;
+      bannerTimer = 0;
+      const cd = OBSTACLE_DIMS.cannon;
+      const bd = OBSTACLE_DIMS.cannonball;
+      const cx = Math.round(W * 0.76);
+      obstacles = [
+        { kind: "cannon", w: cd.w, h: cd.h, label: cd.label, x: cx, y: groundY - cd.h, fireTimer: 2.0, flashTimer: 0.22, reason: "" },
+        { kind: "cannonball", w: bd.w, h: bd.h, label: bd.label, x: cx - 108, y: groundY - 46, flyer: true, lane: "low", extraVx: 90, baseY: groundY - 46, amp: 2, freq: 1, phase: 0.5, reason: "" },
+      ];
+      floaters = [];
+      addFloater(cx + 12, groundY - cd.h - 22, "BOOM!", "#fb923c");
+      player.onGround = true; player.y = groundY;
       updateHUD();
       render();
     },
@@ -3169,36 +3481,10 @@
       updatePauseUI();
       render();
     },
-    previewRamp() {
-      running = true; paused = false; startOverlay.hidden = true; overOverlay.hidden = true;
-      if (pauseOverlay) pauseOverlay.hidden = true;
-      jumpToLandmark(0);
-      transitionAlpha = 1;
-      bannerTimer = 0;
-      const d = OBSTACLE_DIMS.ramp;
-      obstacles = [{ kind: "ramp", w: d.w, h: d.h, label: d.label, x: Math.round(W * 0.36), y: groundY - d.h, used: false, reason: "" }];
-      player.onGround = false;
-      player.x = Math.round(W * 0.36) + 26;
-      player.y = groundY - 96;
-      player.vy = -420;
-      player.flipped = true;
-      player.flipActive = true;
-      player.airFlips = 2;
-      player.spinVel = (Math.PI * 2) / FLIP_DURATION;
-      player.flipTime = FLIP_DURATION * 0.35;
-      player.flipAngle = -Math.PI * 2.85;
-      jumpPowerDisplay = 1;
-      floaters = [];
-      addFloater(Math.round(W * 0.42), Math.max(54, player.y - player.h - 6), "BIG AIR! RAMP!", "#fbbf24");
-      addFloater(Math.round(W * 0.66), Math.max(76, player.y - player.h + 24), "2× BACKFLIP!", "#ffc629");
-      updateJumpMeter();
-      updatePauseUI();
-      render();
-    },
     previewKissMascot() {
       running = true; paused = false; startOverlay.hidden = true; overOverlay.hidden = true;
       if (pauseOverlay) pauseOverlay.hidden = true;
-      jumpToLandmark(6);
+      jumpToLandmark(7);
       transitionAlpha = 1;
       bannerTimer = 0;
       const d = OBSTACLE_DIMS.kiss;
@@ -3213,19 +3499,14 @@
       updatePauseUI();
       render();
     },
-    previewFlyers(idx, sub = "") {
+    previewFlyers(idx) {
       running = true; paused = false; startOverlay.hidden = true; overOverlay.hidden = true;
       if (pauseOverlay) pauseOverlay.hidden = true;
       jumpToLandmark(idx);
-      if (idx === 3) {
-        stageProgress = 3 * STAGE_SPAN + (sub === "riverwalk" ? 110 : 12);
-      }
       transitionAlpha = 1;
       bannerTimer = 0;
       const lm = curLandmark();
-      const kinds = sub === "ud" ? ["bluehen", "frisbee"]
-                  : sub === "riverwalk" ? ["gull", "golfball"]
-                  : getLandmarkFlyers(lm);
+      const kinds = getLandmarkFlyers(lm);
       obstacles = kinds.map((k, i) => {
         const xPos = Math.round(W * (kinds.length <= 2 ? (0.44 + i * 0.24) : kinds.length === 3 ? (0.36 + i * 0.22) : (0.31 + i * 0.175)));
         const fo = makeFlyerObj(k, lm, xPos);
@@ -3239,14 +3520,10 @@
       updatePauseUI();
       render();
     },
-    previewBanner(idx, sub = "") {
+    previewBanner(idx) {
       running = true; paused = false; startOverlay.hidden = true; overOverlay.hidden = true;
       if (pauseOverlay) pauseOverlay.hidden = true;
       jumpToLandmark(idx);
-      if (idx === 3) {
-        stageProgress = 3 * STAGE_SPAN + (sub === "riverwalk" ? 110 : 12);
-        bannerKey = sub === "riverwalk" ? "riverwalk" : "ud";
-      }
       transitionAlpha = 1;
       bannerTimer = BANNER_DURATION - 0.6; // Settled peak visibility!
       obstacles = [];

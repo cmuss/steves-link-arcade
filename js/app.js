@@ -51,9 +51,6 @@
 
     document.getElementById("total-best").textContent = `${records}/4`;
 
-    const rankScore = hopBest + solBest + Math.round(skiBest * 0.4) + (matchBest > 0 ? Math.max(200, Math.round(900 - matchBest * 8)) : 0);
-    document.getElementById("rank-badge").textContent = window.STEVE_DATA.getRank(rankScore);
-
     document.querySelectorAll("[data-best-label]").forEach((el) => {
       const k = el.getAttribute("data-best-label");
       if (k === "match") el.textContent = matchBest > 0 ? `${matchBest.toFixed(1)}s` : "—";

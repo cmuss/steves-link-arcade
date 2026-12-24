@@ -5,7 +5,9 @@
   const ctx = canvas.getContext("2d");
 
   const startOverlay = document.getElementById("ski-start-overlay");
+  const pauseOverlay = document.getElementById("ski-pause-overlay");
   const overOverlay = document.getElementById("ski-over-overlay");
+  const btnPause = document.getElementById("btn-ski-pause");
   const bestEl = document.getElementById("ski-best");
   const distEl = document.getElementById("ski-dist");
   const zoneEl = document.getElementById("ski-zone");
@@ -22,15 +24,36 @@
   const BEST_DIST_KEY = "steve_ski_best_dist_v1";
 
   const btnLeft = document.getElementById("btn-ski-left");
+  const btnHop = document.getElementById("btn-ski-hop");
   const btnRight = document.getElementById("btn-ski-right");
   const btnTurbo = document.getElementById("btn-ski-turbo");
 
+  const BIGFOOT_HANGOUTS = [
+    {
+      src: "assets/scenes/bigfoot-dew.webp",
+      kicker: "POST-RUN DEW BREAK!",
+      quote: (d, c) => `Caught at ${d}m — turns out Bigfoot just wanted to split a cold Mountain Dew on the log and scroll links after watching you coach ${c} runners!`,
+    },
+    {
+      src: "assets/scenes/bigfoot-selfie.webp",
+      kicker: "LEGENDARY SELFIE!",
+      quote: (d, c) => `Reached ${d}m (${c} runners cheered!) before Bigfoot insisted on a quick trail selfie for the family group chat!`,
+    },
+    {
+      src: "assets/scenes/bigfoot-snacks.webp",
+      kicker: "COACHES' HIGH-FIVE!",
+      quote: (d, c) => `${d}m & ${c} athletes cheered! Bigfoot respected the hustle so much he brought a PowerBar and a high-five at the finish!`,
+    },
+  ];
+
   // Authentic 1991 SkiFree monster timing boundary: 2,000m (kept secret until it happens!)
   const SURPRISE_TRIGGER_M = 2000;
+  const HOP_VEL = 435;
+  const HOP_GRAVITY = 1280;
 
   let W = 640, H = 460, dpr = 1;
   let rafId = null, lastTime = 0;
-  let activeView = false, running = false;
+  let activeView = false, running = false, paused = false;
   let caughtFreeze = 0, caughtDone = false;
 
   let distM = 0, cheers = 0, elapsed = 0;
@@ -77,11 +100,11 @@
     "EMPTY THE TANK AT THE LINE!",
   ];
 
-  const coach = { x: 320, vx: 0, targetX: null, angle: 0 };
+  const coach = { x: 320, vx: 0, targetX: null, angle: 0, hopZ: 0, hopVy: 0, onGround: true };
   const monster = { active: false, x: 320, y: -120, gap: 235, anim: 0, alertTimer: 0 };
 
   let obstacles = [], runners = [], powerups = [], prints = [], particles = [], floaters = [];
-  let spawnObsTimer = 0.85, spawnRunTimer = 1.1, spawnPowerupTimer = 4.2;
+  let spawnObsTimer = 1.25, spawnRunTimer = 1.15, spawnPowerupTimer = 6.6;
   let dewBarToggle = 0;
   const keys = { left: false, right: false };
 
@@ -93,6 +116,8 @@
     "assets/sprites-full/runner-4.webp",
   ].map((src) => { const im = new Image(); im.src = src; return im; });
   let lastRunnerVariant = -1;
+  // Preload Bigfoot hangout scenes so game-over pops instantly!
+  BIGFOOT_HANGOUTS.forEach((h) => { const im = new Image(); im.src = h.src; });
   let steepleCounter = 0;
   const surpriseImg = new Image(); surpriseImg.src = "assets/sprites-full/bigfoot.webp";
 
@@ -340,45 +365,101 @@
     });
   }
 
+  function updatePauseUI() {
+    if (!btnPause) return;
+    btnPause.disabled = !running;
+    btnPause.textContent = paused ? "▶ Resume" : "⏸ Pause";
+    btnPause.setAttribute("aria-pressed", paused ? "true" : "false");
+    if (pauseOverlay) pauseOverlay.hidden = !(running && paused);
+  }
+
+  function setPaused(next) {
+    if (!running) return;
+    paused = Boolean(next);
+    if (paused) { keys.left = false; keys.right = false; coach.targetX = null; }
+    lastTime = 0;
+    if (window.Music && window.Music.setDuck) window.Music.setDuck(paused);
+    window.SFX.tap();
+    updatePauseUI();
+  }
+
+  function togglePause() {
+    if (!running) return;
+    setPaused(!paused);
+  }
+
+  function triggerHop() {
+    if (!running || paused || caughtFreeze > 0 || !coach.onGround) return;
+    window.SFX.unlock();
+    coach.onGround = false;
+    coach.hopVy = HOP_VEL;
+    coach.hopZ = 1;
+    mudTimer = 0;
+    window.SFX.jump();
+    burst(coach.x, getCoachY() + 36, "#e2e8f0", 6);
+    if (btnHop) {
+      btnHop.classList.add("active");
+      setTimeout(() => btnHop.classList.remove("active"), 130);
+    }
+  }
+
   function resetState() {
-    distM = 0; cheers = 0; elapsed = 0;
+    distM = 0; cheers = 0; elapsed = 0; paused = false;
     speedY = 195; scrollY = 0; shakeTime = 0; stridePhase = 0; dustTimer = 0;
-    quoteTimer = 2.6; coachBubble = ""; coachBubbleTimer = 0;
+    quoteTimer = 2.8; coachBubble = ""; coachBubbleTimer = 0;
     turboEnergy = 1.0; turboActive = 0; stumbleTimer = 0; mudTimer = 0;
     caughtFreeze = 0; caughtDone = false;
     lastRunnerVariant = -1; steepleCounter = 0; xcCycle = 0; fieldCycle = 0; indoorCycle = 0; dewBarToggle = 0;
     coach.x = W / 2; coach.vx = 0; coach.targetX = null; coach.angle = 0;
+    coach.hopZ = 0; coach.hopVy = 0; coach.onGround = true;
     monster.active = false; monster.x = W / 2; monster.y = -120; monster.gap = 235; monster.anim = 0; monster.alertTimer = 0;
     obstacles = []; runners = []; powerups = []; prints = []; particles = []; floaters = [];
-    spawnObsTimer = 0.85; spawnRunTimer = 0.95; spawnPowerupTimer = 3.8;
+    spawnObsTimer = 1.25; spawnRunTimer = 1.15; spawnPowerupTimer = 6.6;
     lastZone = "field";
     bannerKey = "field";
     bannerTimer = BANNER_DURATION;
     bannerForceShow = false;
     if (overImgEl) overImgEl.src = "assets/sprites-full/coach.webp";
+    if (pauseOverlay) pauseOverlay.hidden = true;
+    updatePauseUI();
     updateHUD();
   }
 
-  function showGameOver() {
-    running = false; caughtDone = true;
+  function showGameOver(forcedIdx = null) {
+    running = false; paused = false; caughtDone = true;
     const finalDist = Math.floor(distM);
     const isBest = saveBestDist(finalDist);
-    overKickerEl.textContent = isBest ? "NEW FARTHEST DISTANCE!" : "SURPRISE!! BIGFOOT GOT COACH!";
-    if (overImgEl) overImgEl.src = "assets/sprites-full/bigfoot.webp";
+    const pick = forcedIdx !== null
+      ? BIGFOOT_HANGOUTS[forcedIdx % BIGFOOT_HANGOUTS.length]
+      : BIGFOOT_HANGOUTS[Math.floor(Math.random() * BIGFOOT_HANGOUTS.length)];
+    overKickerEl.textContent = isBest ? `NEW BEST! · ${pick.kicker}` : pick.kicker;
+    if (overImgEl) overImgEl.src = pick.src;
     finalDistEl.textContent = `${finalDist}m`;
     finalBestEl.textContent = `${getBestDist()}m`;
     if (finalCheersEl) finalCheersEl.textContent = String(cheers);
-    overQuoteEl.textContent = `Coached ${cheers} XC athletes and reached ${finalDist}m before a VERY unexpected visitor crashed the wooded trail!`;
+    overQuoteEl.textContent = pick.quote(finalDist, cheers);
     overOverlay.hidden = false;
+    updatePauseUI();
     updateHUD();
   }
 
   function step(dt) {
-    if (!running) {
-      stridePhase += dt * 5;
+    if (!running || paused) {
+      if (!running) stridePhase += dt * 5;
       return;
     }
     if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+    if (!coach.onGround) {
+      coach.hopVy -= HOP_GRAVITY * dt;
+      coach.hopZ += coach.hopVy * dt;
+      if (coach.hopZ <= 0) {
+        coach.hopZ = 0;
+        coach.hopVy = 0;
+        coach.onGround = true;
+        burst(coach.x, getCoachY() + 38, "rgba(226,232,240,0.8)", 5);
+      }
+    }
 
     if (caughtFreeze > 0) {
       caughtFreeze -= dt;
@@ -476,17 +557,17 @@
     spawnObsTimer -= dt;
     if (spawnObsTimer <= 0) {
       spawnObstacle();
-      spawnObsTimer = Math.max(0.45, 0.96 - distM * 0.00018) + Math.random() * 0.34;
+      spawnObsTimer = Math.max(0.62, 1.32 - distM * 0.00014) + Math.random() * 0.42;
     }
     spawnRunTimer -= dt;
     if (spawnRunTimer <= 0) {
       spawnRunner();
-      spawnRunTimer = 1.9 + Math.random() * 1.4;
+      spawnRunTimer = 2.0 + Math.random() * 1.45;
     }
     spawnPowerupTimer -= dt;
     if (spawnPowerupTimer <= 0) {
       spawnPowerup();
-      spawnPowerupTimer = 5.4 + Math.random() * 2.4;
+      spawnPowerupTimer = 7.8 + Math.random() * 3.0;
     }
 
     if (!monster.active && distM >= SURPRISE_TRIGGER_M) {
@@ -620,28 +701,33 @@
       }
       if (o.y < -120) { obstacles.splice(i, 1); continue; }
 
-      // Mud puddle slowdown (non-stumble!)
+      const hoppingLow = coach.hopZ > 16;
+
+      // Mud puddle slowdown (non-stumble; hop cleanly over it!)
       if (o.kind === "mud") {
-        if (!o.splashed && Math.abs(o.x - coach.x) < o.rx - 4 && Math.abs(o.y - (cy + 20)) < o.ry) {
+        if (!hoppingLow && !o.splashed && Math.abs(o.x - coach.x) < o.rx - 4 && Math.abs(o.y - (cy + 20)) < o.ry) {
           o.splashed = true;
           mudTimer = 0.55;
           window.SFX.hit();
           burst(coach.x, cy + 28, "#785a3c", 8);
           burst(coach.x, cy + 28, "#38bdf8", 5);
           addFloater(coach.x, cy - 40, "SPLOSH!", "#38bdf8");
+        } else if (hoppingLow && !o.hopCleared && Math.abs(o.x - coach.x) < o.rx && Math.abs(o.y - (cy + 20)) < o.ry) {
+          o.hopCleared = true;
+          addFloater(coach.x, cy - 52 - coach.hopZ * 0.5, "CLEARED!", "#4ade80");
         }
         continue;
       }
 
-      // Stepping-stone creek w/ wooden footbridge (stay on bridge = clean pass, off bridge = creek splash slowdown!)
+      // Stepping-stone creek w/ wooden footbridge (stay on bridge or hop across!)
       if (o.kind === "bridge") {
         if (Math.abs(o.y - (cy + 18)) < o.h * 0.42) {
           const onBridge = Math.abs(coach.x - o.x) <= o.w * 0.5 + 8;
-          if (onBridge && !o.crossed) {
+          if ((onBridge || hoppingLow) && !o.crossed) {
             o.crossed = true;
             window.SFX.coin();
-            addFloater(coach.x, cy - 40, "CLEAN CROSS!", "#22c55e");
-          } else if (!onBridge && !o.splashed) {
+            addFloater(coach.x, cy - 40 - coach.hopZ * 0.4, hoppingLow && !onBridge ? "HOPPED IT!" : "CLEAN CROSS!", "#22c55e");
+          } else if (!onBridge && !hoppingLow && !o.splashed) {
             o.splashed = true;
             mudTimer = 0.55;
             window.SFX.hit();
@@ -654,7 +740,7 @@
       }
 
       // Fresh wet white stripe behind yard-line painting cart causes brief slip slowdown!
-      if (o.kind === "cart" && !o.paintedSlowed) {
+      if (o.kind === "cart" && !o.paintedSlowed && !hoppingLow) {
         const minX = Math.min(o.trailStartX, o.x - o.dir * 16);
         const maxX = Math.max(o.trailStartX, o.x - o.dir * 16);
         if (maxX - minX > 12 && coach.x > minX && coach.x < maxX && Math.abs(o.y - (cy + 20)) < 11) {
@@ -692,6 +778,9 @@
           }
           continue;
         }
+        const hoppable = o.kind === "hurdle" || o.kind === "roots" || o.kind === "hay" || o.kind === "cone"
+          || o.kind === "soccer" || o.kind === "blocks" || o.kind === "duffel" || o.kind === "flags"
+          || o.kind === "water" || o.kind === "critter";
         const hitW = o.kind === "hurdle" ? (o.waterPit ? 32 : 28)
           : o.kind === "flags" ? o.w * 0.48
           : o.kind === "roots" ? 32
@@ -707,6 +796,14 @@
           : o.r + 12;
         const hitPit = o.waterPit && Math.abs(o.x - coach.x) < 34 && (cy + 16) > o.y + 10 && (cy + 16) < o.y + 56;
         const hitMain = Math.abs(o.x - coach.x) < hitW && Math.abs(o.y - (cy + 16)) < (o.kind === "flags" ? 14 : o.kind === "mat" ? 22 : 18);
+        if ((hitMain || hitPit) && hoppable && hoppingLow) {
+          if (!o.hopCleared) {
+            o.hopCleared = true;
+            window.SFX.coin();
+            addFloater(coach.x, cy - 52 - coach.hopZ * 0.5, o.kind === "hurdle" ? "CLEAN HURDLE!" : "HOP!", "#4ade80");
+          }
+          continue;
+        }
         if (hitMain || hitPit) {
           stumbleTimer = 0.65;
           shakeTime = 0.2;
@@ -1118,7 +1215,7 @@
       drawTurnChevrons(hw, z);
     }
 
-    drawSpectators(hw, z, performance.now() * 0.001);
+    // Sideline spectators intentionally removed for cleaner, distraction-free courses!
 
     const first = Math.floor(distM / 250) * 250;
     ctx.save(); ctx.font = "800 10.5px 'DM Sans', sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.85)";
@@ -1149,14 +1246,19 @@
     const bob = Math.sin(pu.phase || nowSec * 4) * 3.5;
     ctx.save();
     ctx.translate(pu.x, pu.y + bob);
-    // Glowing collectible halo (clearly gold/lime so it's unmistakable from red hazards!)
-    const pulse = 1 + Math.sin(nowSec * 8 + pu.x * 0.05) * 0.07;
+    // Bright unmistakable glowing GREEN pickup halo (clearly collectible power-up!)
+    const pulse = 1 + Math.sin(nowSec * 7.5 + pu.x * 0.05) * 0.09;
     ctx.save();
     ctx.scale(pulse, pulse);
-    ctx.fillStyle = pu.kind === "dew" ? "rgba(132, 204, 22, 0.28)" : "rgba(255, 198, 41, 0.30)";
-    ctx.strokeStyle = pu.kind === "dew" ? "#65a30d" : "#eab308";
-    ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.arc(0, 0, 29, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.shadowColor = "#22c55e"; ctx.shadowBlur = 18;
+    ctx.fillStyle = "rgba(34, 197, 94, 0.30)";
+    ctx.strokeStyle = "#4ade80";
+    ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(187, 247, 208, 0.72)";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.arc(0, 0, 37, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
 
     if (pu.kind === "dew") {
@@ -1225,11 +1327,12 @@
       ctx.restore();
     }
 
-    // Crisp floating pickup badge
-    ctx.fillStyle = "#14121d"; rr(-20, -40, 40, 13, 6.5); ctx.fill();
-    ctx.fillStyle = pu.kind === "dew" ? "#a3e635" : "#ffc629";
-    ctx.font = "900 7px 'DM Sans', sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(pu.kind === "dew" ? "⚡ DEW" : "⚡ BAR", 0, -31.2);
+    // Crisp bright green floating power-up badge
+    ctx.fillStyle = "#16a34a"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.8;
+    rr(-30, -45, 60, 15, 7.5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 7.4px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(pu.kind === "dew" ? "⚡ DEW BOOST" : "⚡ POWERUP", 0, -35.2);
     ctx.restore();
   }
 
@@ -1744,15 +1847,23 @@
     ctx.restore();
   }
 
-  // Full static illustrated sprites with subtle motion bob (4 diverse XC athletes!)
+  // Full static illustrated sprites with subtle motion bob (4 diverse Linganore red-kit XC athletes!)
   function drawRunner(rn) {
     const bob = Math.sin(stridePhase * 0.9 + rn.phase) * 2.5;
+    const pulse = 1 + Math.sin(stridePhase * 1.15 + rn.phase) * 0.08;
     ctx.save();
     ctx.translate(rn.x, rn.y);
     if (!rn.cheered) {
-      ctx.fillStyle = "rgba(34, 197, 94, 0.22)";
-      ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.ellipse(0, 34, 24, 8.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Bold, unmistakable glowing GREEN cheer zone ring around each runner!
+      ctx.save();
+      ctx.shadowColor = "#22c55e"; ctx.shadowBlur = 18;
+      ctx.fillStyle = "rgba(34, 197, 94, 0.24)";
+      ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, 24, 34 * pulse, 15 * pulse, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(187, 247, 208, 0.85)"; ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.arc(0, 0, 42 * pulse, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
     } else {
       ctx.fillStyle = "rgba(20,18,29,0.2)";
       ctx.beginPath(); ctx.ellipse(0, 34, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
@@ -1765,29 +1876,34 @@
       ctx.drawImage(img, -targetW / 2, -38, targetW, targetH);
     }
     if (!rn.cheered) {
-      ctx.fillStyle = "#16a34a"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.8;
-      rr(-22, -56, 44, 15, 7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.font = "800 8px 'DM Sans', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("CHEER!", 0, -45.5);
+      ctx.save();
+      ctx.shadowColor = "#22c55e"; ctx.shadowBlur = 10;
+      ctx.fillStyle = "#16a34a"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+      rr(-28, -59, 56, 17, 8.5); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = "#fff"; ctx.font = "900 8.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("★ CHEER!", 0, -47.5);
     }
     ctx.restore();
   }
 
   function drawCoach(nowSec) {
     const cy = getCoachY();
-    const bob = Math.sin(stridePhase) * 2.8;
+    const bob = coach.onGround ? Math.sin(stridePhase) * 2.8 : 0;
+    const hopScale = Math.max(0.45, 1 - coach.hopZ / 135);
     ctx.save();
     ctx.translate(coach.x, cy);
-    ctx.fillStyle = "rgba(20,18,29,0.26)";
-    ctx.beginPath(); ctx.ellipse(0, 41, 23, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+    // Ground shadow stays pinned to course and shrinks as Steve hops upward!
+    ctx.fillStyle = "rgba(20,18,29,0.28)";
+    ctx.beginPath(); ctx.ellipse(0, 41, 23 * hopScale, 6.5 * hopScale, 0, 0, Math.PI * 2); ctx.fill();
 
     if (turboActive > 0) {
       ctx.strokeStyle = "#ffc629"; ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.arc(0, -2, 46 + Math.sin(nowSec * 20) * 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -2 - coach.hopZ, 46 + Math.sin(nowSec * 20) * 4, 0, Math.PI * 2); ctx.stroke();
     }
 
-    ctx.translate(0, bob);
-    ctx.rotate(stumbleTimer > 0 ? Math.sin(nowSec * 28) * 0.25 : coach.angle * 0.14);
+    ctx.translate(0, bob - coach.hopZ);
+    ctx.rotate(stumbleTimer > 0 ? Math.sin(nowSec * 28) * 0.25 : (!coach.onGround ? coach.angle * 0.22 - 0.08 : coach.angle * 0.14));
     if (coachImg.complete && coachImg.naturalWidth > 0) {
       ctx.drawImage(coachImg, -27, -50, 54, 96);
     }
@@ -2006,12 +2122,63 @@
     ctx.restore();
   }
 
+  function drawBigfootPanicFX(nowSec, cy) {
+    if (!monster.active) return;
+    const panic = Math.max(0, Math.min(1, (240 - monster.gap) / 170));
+    if (panic <= 0.02) return;
+
+    ctx.save();
+    // Hue-cycling psychedelic wash that grows increasingly hectic & ominous!
+    const hueA = (nowSec * (60 + panic * 210)) % 360;
+    const hueB = (hueA + 135) % 360;
+    const pulse = 0.5 + 0.5 * Math.sin(nowSec * (5 + panic * 12));
+
+    // Radial ominous vignette pulsing around the player
+    const rad = ctx.createRadialGradient(
+      coach.x, cy, Math.max(36, 175 - panic * 115),
+      W * 0.5, H * 0.5, Math.max(W, H) * 0.72
+    );
+    rad.addColorStop(0, "rgba(0,0,0,0)");
+    rad.addColorStop(0.55, `hsla(${hueA}, 95%, 52%, ${(0.12 + panic * 0.24).toFixed(3)})`);
+    rad.addColorStop(1, `hsla(${hueB}, 95%, 18%, ${(0.34 + panic * 0.42).toFixed(3)})`);
+    ctx.fillStyle = rad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Swirling hypnotic concentric tunnel arcs converging toward Bigfoot & Steve
+    ctx.translate(W * 0.5, cy - 28);
+    const rings = Math.max(2, Math.floor(2 + panic * 4));
+    for (let i = 0; i < rings; i++) {
+      const rrRadius = 90 + i * 68 + Math.sin(nowSec * (4 + panic * 7) + i) * 14;
+      const startA = nowSec * (1.2 + panic * 3.5) * (i % 2 === 0 ? 1 : -1) + i;
+      ctx.strokeStyle = `hsla(${(hueA + i * 48) % 360}, 100%, 62%, ${(0.14 + panic * 0.28).toFixed(3)})`;
+      ctx.lineWidth = 2 + panic * 3.5;
+      ctx.beginPath(); ctx.arc(0, 0, rrRadius, startA, startA + Math.PI * 0.72); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, rrRadius, startA + Math.PI, startA + Math.PI * 1.62); ctx.stroke();
+    }
+    ctx.restore();
+
+    // Jagged chromatic flicker scanlines at high panic!
+    if (panic > 0.35) {
+      ctx.save();
+      const lines = Math.floor(2 + panic * 5);
+      for (let i = 0; i < lines; i++) {
+        const ly = ((Math.sin(nowSec * 19 + i * 7.3) * 0.5 + 0.5) * H);
+        ctx.fillStyle = i % 2 === 0
+          ? `rgba(255, 0, 128, ${(panic * 0.14 * pulse).toFixed(3)})`
+          : `rgba(0, 240, 255, ${(panic * 0.12).toFixed(3)})`;
+        ctx.fillRect(0, ly, W, 2 + panic * 4);
+      }
+      ctx.restore();
+    }
+  }
+
   function render(nowMs) {
     const nowSec = nowMs * 0.001;
     const z = curZone();
+    const panic = monster.active ? Math.max(0, Math.min(1, (240 - monster.gap) / 170)) : 0;
     ctx.save();
-    if (shakeTime > 0) {
-      const m = shakeTime * 15;
+    if (shakeTime > 0 || panic > 0.2) {
+      const m = Math.max(shakeTime * 15, panic > 0.2 ? (panic - 0.2) * 9.5 : 0);
       ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m);
     }
     drawCourse(z);
@@ -2043,6 +2210,8 @@
       ctx.restore();
     }
 
+    drawBigfootPanicFX(nowSec, cy);
+
     if (monster.active && monster.alertTimer > 0) {
       drawStageBanner("surprise", monster.alertTimer, 4.2);
     } else if (bannerTimer > 0 && (running || bannerForceShow)) {
@@ -2064,16 +2233,23 @@
     window.SFX.unlock(); window.SFX.tap();
     resetState();
     startOverlay.hidden = true; overOverlay.hidden = true;
-    running = true;
+    if (pauseOverlay) pauseOverlay.hidden = true;
+    running = true; paused = false; lastTime = 0;
     if (window.Music && window.Music.setSkiStage) window.Music.setSkiStage("field");
+    updatePauseUI();
   }
 
   document.getElementById("btn-ski-start").addEventListener("click", startRun);
   document.getElementById("btn-ski-retry").addEventListener("click", startRun);
   document.getElementById("btn-ski-share").addEventListener("click", () => {
-    const suffix = monster.active ? "until the 2,000m surprise got me!" : "on the cross-country course!";
+    const suffix = monster.active ? "until the 2,000m trail legend showed up!" : "on the cross-country course!";
     window.ArcadeApp.shareText(`Coach Steve's XC Run: ${Math.floor(distM)}m & ${cheers} athletes coached ${suffix} 🏃‍♀️`);
   });
+  if (btnPause) btnPause.addEventListener("click", togglePause);
+  const btnResume = document.getElementById("btn-ski-resume");
+  if (btnResume) btnResume.addEventListener("click", () => setPaused(false));
+  const btnPauseRestart = document.getElementById("btn-ski-pause-restart");
+  if (btnPauseRestart) btnPauseRestart.addEventListener("click", startRun);
 
   function bindHold(el, k) {
     el.addEventListener("pointerdown", (e) => { e.preventDefault(); keys[k] = true; coach.targetX = null; el.classList.add("active"); });
@@ -2082,6 +2258,7 @@
   }
   bindHold(btnLeft, "left");
   bindHold(btnRight, "right");
+  if (btnHop) btnHop.addEventListener("pointerdown", (e) => { e.preventDefault(); triggerHop(); });
   btnTurbo.addEventListener("pointerdown", (e) => { e.preventDefault(); triggerSprint(); });
 
   let dragging = false;
@@ -2091,19 +2268,28 @@
     coach.targetX = e.clientX - canvas.getBoundingClientRect().left;
   });
   stage.addEventListener("pointermove", (e) => {
-    if (!running) return;
+    if (!running || paused) return;
     if (dragging || e.pointerType === "mouse") coach.targetX = e.clientX - canvas.getBoundingClientRect().left;
   });
   window.addEventListener("pointerup", () => { dragging = false; });
 
   window.addEventListener("keydown", (e) => {
     if (!activeView) return;
+    if ((e.code === "KeyP" || e.code === "Escape") && !e.repeat) {
+      if (running) { e.preventDefault(); togglePause(); }
+      return;
+    }
     if (e.code === "ArrowLeft" || e.code === "KeyA") { keys.left = true; coach.targetX = null; }
     if (e.code === "ArrowRight" || e.code === "KeyD") { keys.right = true; coach.targetX = null; }
-    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW" || e.code === "KeyF") {
+    if ((e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") && !e.repeat) {
       e.preventDefault();
-      if (!running && (!startOverlay.hidden || !overOverlay.hidden)) startRun();
-      else triggerSprint();
+      if (paused) setPaused(false);
+      else if (!running && (!startOverlay.hidden || !overOverlay.hidden)) startRun();
+      else triggerHop();
+    }
+    if ((e.code === "KeyF" || e.code === "ShiftLeft" || e.code === "ShiftRight") && !e.repeat) {
+      e.preventDefault();
+      if (running && !paused) triggerSprint();
     }
   });
   window.addEventListener("keyup", (e) => {
@@ -2114,17 +2300,22 @@
 
   window.SkiGame = {
     getBestDist,
+    togglePause,
+    setPaused,
     enter() {
-      activeView = true; running = false;
+      activeView = true; running = false; paused = false;
       startOverlay.hidden = false; overOverlay.hidden = true;
+      if (pauseOverlay) pauseOverlay.hidden = true;
       resize(); resetState();
       if (window.Music && window.Music.enterSki) window.Music.enterSki("field");
       lastTime = 0; if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(loop);
     },
     leave() {
-      activeView = false; running = false;
+      activeView = false; running = false; paused = false;
       keys.left = false; keys.right = false;
+      if (pauseOverlay) pauseOverlay.hidden = true;
+      if (window.Music && window.Music.setDuck) window.Music.setDuck(false);
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     },
     previewField() {
@@ -2342,6 +2533,50 @@
       coach.x = getCourseCenter(getCoachY(), z);
       updateHUD();
       render(performance.now());
+    },
+    previewHop() {
+      distM = 740; lastZone = "track"; scrollY = 260;
+      bannerTimer = 0; bannerForceShow = false;
+      monster.active = false; running = true; paused = false;
+      startOverlay.hidden = true; overOverlay.hidden = true;
+      if (pauseOverlay) pauseOverlay.hidden = true;
+      const z = curZone(); const cy = getCoachY();
+      coach.x = getCourseCenter(cy, z);
+      coach.onGround = false; coach.hopZ = 56; coach.hopVy = 80;
+      runners = [
+        { relX: -72, x: getCourseCenter(cy + 82, z) - 72, y: cy + 82, vy: 0, cheered: false, cue: "PACE!", phase: 0.4, variant: 1 },
+        { relX: 78,  x: getCourseCenter(cy + 140, z) + 78, y: cy + 140, vy: 0, cheered: false, cue: "FORM!", phase: 1.5, variant: 2 },
+      ];
+      obstacles = [
+        { kind: "hurdle", relX: 0, x: getCourseCenter(cy + 18, z), y: cy + 18, r: 24, w: 56, waterPit: true },
+      ];
+      powerups = [
+        { kind: "bar", relX: 78, x: getCourseCenter(cy + 34, z) + 78, y: cy + 34, phase: 0.6 },
+      ];
+      floaters = [];
+      addFloater(coach.x, cy - 92, "CLEAN HURDLE!", "#4ade80");
+      updatePauseUI();
+      updateHUD();
+      render(performance.now());
+    },
+    previewBigfootPanic() {
+      distM = 2160; lastZone = "xc"; scrollY = 300;
+      bannerTimer = 0; bannerForceShow = false;
+      monster.active = true; monster.alertTimer = 0; monster.gap = 86;
+      monster.x = coach.x - 10; monster.y = getCoachY() - 86; monster.anim = 1.4;
+      running = true; paused = false;
+      startOverlay.hidden = true; overOverlay.hidden = true;
+      if (pauseOverlay) pauseOverlay.hidden = true;
+      runners = [{ x: coach.x + 92, y: getCoachY() + 115, vy: 0, cheered: false, cue: "RUN!", phase: 0.5, variant: 0 }];
+      powerups = [{ kind: "dew", x: coach.x - 95, y: getCoachY() + 88, phase: 0.3 }];
+      obstacles = [{ kind: "pine", x: coach.x + 128, y: getCoachY() + 45, r: 20, scale: 1 }];
+      updatePauseUI();
+      updateHUD();
+      render(performance.now());
+    },
+    previewGameOverHangout(idx = 0) {
+      distM = 2248; cheers = 19;
+      showGameOver(idx);
     },
   };
 })();

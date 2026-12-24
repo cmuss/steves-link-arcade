@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#e0f2fe"/></linearGradient></defs>
+  <rect width="240" height="240" fill="url(#sky)"/>
+  <circle cx="190" cy="48" r="24" fill="#fde047" stroke="#14121d" stroke-width="5"/>
+  <path d="M0 175 Q65 120 130 160 Q185 130 240 168 V240 H0 Z" fill="#16a34a" stroke="#14121d" stroke-width="5"/>
+  <path d="M98 205 L106 96 L120 56 L134 96 L142 205 Z" fill="#f8fafc" stroke="#14121d" stroke-width="5" stroke-linejoin="round"/>
+  <polygon points="104,96 120,40 136,96" fill="#0ea5e9" stroke="#14121d" stroke-width="5" stroke-linejoin="round"/>
+  <rect x="34" y="138" width="46" height="68" fill="#ea580c" stroke="#14121d" stroke-width="5"/>
+  <rect x="160" y="142" width="46" height="64" fill="#f59e0b" stroke="#14121d" stroke-width="5"/>
+  <polygon points="120,16 130,36 152,38 136,52 140,74 120,62 100,74 104,52 88,38 110,36" fill="#facc15" stroke="#14121d" stroke-width="4" transform="translate(55,14) scale(0.55)"/>
+  <path d="M40 205 H200 V222 H40 Z" fill="#facc15" stroke="#14121d" stroke-width="5"/>
+  <circle cx="120" cy="148" r="14" fill="#facc15" stroke="#14121d" stroke-width="4"/>
+  <path d="M120 139 L123 146 H130 L124 150 L126 157 L120 153 L114 157 L116 150 L110 146 H117 Z" fill="#14121d"/>
+</svg>
