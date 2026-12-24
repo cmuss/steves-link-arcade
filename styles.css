@@ -4057,6 +4057,264 @@ button.hop-stop:focus-visible {
   50%      { box-shadow: 0 0 0 5px var(--gold), 5px 5px 0 var(--ink); }
 }
 
+/* =========================================================================
+   A1 · MIDNIGHT BRICK ARCADE HALL + B1 · MINI ILLUSTRATED WORLDS CARDS
+   ========================================================================= */
+html,
+body {
+  background-color: #0b0d14;
+  background-image:
+    radial-gradient(ellipse 68% 42% at 24% 16%, rgba(255, 45, 95, 0.24), transparent 70%),
+    radial-gradient(ellipse 56% 42% at 80% 14%, rgba(0, 229, 255, 0.20), transparent 68%),
+    radial-gradient(ellipse 70% 44% at 50% 82%, rgba(255, 198, 41, 0.12), transparent 72%),
+    linear-gradient(180deg, rgba(16, 18, 26, 0.72), rgba(9, 11, 16, 0.94)),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.032) 0px, rgba(255, 255, 255, 0.032) 1px, transparent 1px, transparent 26px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.45) 0px, rgba(0, 0, 0, 0.45) 2px, transparent 2px, transparent 58px);
+  background-attachment: fixed;
+  color: #f1f5f9;
+}
+
+.topbar {
+  background: rgba(14, 17, 26, 0.90);
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 0 24px rgba(0, 229, 255, 0.14), 0 8px 22px rgba(0, 0, 0, 0.45);
+  border-radius: 16px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+}
+
+.hero-card {
+  background: linear-gradient(145deg, rgba(20, 23, 34, 0.94), rgba(11, 13, 21, 0.97));
+  border: 2.5px solid #ff3b6b;
+  box-shadow: 0 0 32px rgba(255, 45, 95, 0.28), 0 12px 30px rgba(0, 0, 0, 0.65), inset 0 0 30px rgba(0, 229, 255, 0.08);
+  color: #f8fafc;
+}
+
+.hero-desc {
+  color: #cbd5e1;
+}
+
+.eyebrow {
+  background: #172033;
+  color: #67e8f9;
+  border-color: #22d3ee;
+}
+
+.hero-portrait-frame {
+  border-color: #22d3ee;
+  box-shadow: 0 0 28px rgba(0, 229, 255, 0.35), 0 0 55px rgba(255, 45, 95, 0.25);
+}
+
+.section-head h2 {
+  color: #f8fafc;
+  text-shadow: 0 0 16px rgba(255, 45, 95, 0.45);
+}
+
+.section-head p,
+.section-sub {
+  color: #94a3b8;
+}
+
+/* Dark sleek game cards with glowing neon edges on hover */
+.game-card {
+  background: #141824;
+  border: 2.5px solid rgba(255, 255, 255, 0.20);
+  box-shadow: 0 0 20px rgba(0, 229, 255, 0.12), 0 8px 22px rgba(0, 0, 0, 0.58);
+  color: #f8fafc;
+}
+
+.game-card:hover,
+.game-card:focus-visible {
+  border-color: #22d3ee;
+  box-shadow: 0 0 28px rgba(0, 229, 255, 0.34), 0 10px 26px rgba(0, 0, 0, 0.65);
+}
+
+.game-card-body h3 {
+  color: #ffffff;
+}
+
+#card-hop .game-card-body h3 { color: #7dd3fc; }
+#card-match .game-card-body h3 { color: #6ee7b7; }
+#card-ski .game-card-body h3 { color: #fcd34d; }
+#card-sol .game-card-body h3 { color: #fda4af; }
+
+.game-card-body p {
+  color: #cbd5e1;
+}
+
+.game-card-foot {
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+
+.control-hint {
+  color: #94a3b8;
+}
+
+.play-arrow {
+  color: #22d3ee;
+  text-shadow: 0 0 10px rgba(34, 211, 238, 0.52);
+}
+
+.game-best-pill,
+.game-best-pill strong {
+  color: #14121d;
+  background: #ffffff;
+}
+
+/* B1 · Mini Illustrated Worlds behind each full-body Steve sprite */
+.media-sprite-stage {
+  border-bottom: 2.5px solid rgba(255, 255, 255, 0.16);
+}
+
+.media-sprite-stage::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  background-size: cover;
+  background-position: center center;
+  filter: blur(2.2px) saturate(0.96) brightness(0.90);
+  transition: transform 0.3s ease, filter 0.3s ease;
+  z-index: 0;
+}
+
+.game-card:hover .media-sprite-stage::before {
+  transform: scale(1.06);
+  filter: blur(1px) saturate(1.06) brightness(0.98);
+}
+
+.media-sprite-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(11, 13, 20, 0.12) 0%, rgba(11, 13, 20, 0.44) 100%);
+  z-index: 1;
+}
+
+.bg-hop::before {
+  background-image: url("assets/scenes/card-bg-hop.webp");
+  background-position: center 55%;
+}
+
+.bg-shoes::before {
+  background-image: url("assets/scenes/card-bg-match.webp");
+  background-position: center 42%;
+}
+
+.bg-coach::before {
+  background-image: url("assets/scenes/card-bg-ski.webp");
+  background-position: center 50%;
+}
+
+.bg-rug::before {
+  background-image: url("assets/scenes/card-bg-sol.webp");
+  background-position: center 45%;
+}
+
+.card-full-sprite {
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.62));
+}
+
+/* Home-screen shortcut card & footer matched to A1 Midnight Brick */
+.shortcut-card {
+  background: linear-gradient(155deg, rgba(20, 24, 36, 0.94), rgba(13, 16, 25, 0.96));
+  border: 2.5px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 22px rgba(255, 45, 95, 0.12), 0 8px 22px rgba(0, 0, 0, 0.55);
+  color: #f1f5f9;
+}
+
+.shortcut-card h3,
+.shortcut-head h3,
+.shortcut-os {
+  color: #f8fafc;
+}
+
+.shortcut-head p,
+.shortcut-steps {
+  color: #cbd5e1;
+}
+
+.shortcut-box {
+  background: rgba(11, 13, 21, 0.72);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.shortcut-box.is-os-match {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 2.5px rgba(251, 191, 36, 0.45);
+}
+
+.shortcut-card.is-spotlight {
+  border-color: #ff3b6b;
+}
+
+/* Crisp dark-hall readability for game-view headers & pills */
+.game-head .game-title,
+.view-header h2,
+.view-title {
+  color: #f8fafc;
+  text-shadow: 0 1px 10px rgba(0, 229, 255, 0.28);
+}
+
+/* Explicit high-contrast ink inside light surfaces (prevent inheriting body light text!) */
+.overlay-card,
+.shoe-speech,
+.hop-progress-wrap,
+.hop-jump-meter,
+.turbo-meter-wrap,
+.unread-label-row,
+.sol-mood,
+.sol-themes-card,
+.sol-theme-bar,
+.hud-pill,
+.btn-back,
+.btn-ghost {
+  color: #14121d;
+}
+
+.game-title-inline.dsg-title,
+.dsg-title,
+.view-header .dsg-title,
+#view-match .view-title,
+.game-head .game-title,
+.dsg-view-title {
+  color: #a7f3d0 !important;
+  opacity: 1 !important;
+  text-shadow: 0 0 12px rgba(16, 185, 129, 0.65);
+}
+
+.sol-toolbar .btn-ghost {
+  background: #f8fafc;
+  color: #14121d;
+  border-color: #14121d;
+}
+
+.sol-toolbar .btn-ghost:disabled {
+  background: #cbd5e1;
+  color: #475569;
+  opacity: 0.9;
+}
+
+.site-footer,
+.footer,
+.footer-note {
+  color: #94a3b8;
+}
+
+@keyframes shortcutSpotlight {
+  0%, 100% { box-shadow: 0 0 18px rgba(255, 59, 107, 0.28), 0 8px 22px rgba(0, 0, 0, 0.55); }
+  50%      { box-shadow: 0 0 0 4px var(--gold), 0 0 30px rgba(255, 198, 41, 0.45); }
+}
+
+/* Mobile A1 padding polish */
+@media (max-width: 600px) {
+  .topbar {
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+}
+
 
 
 
