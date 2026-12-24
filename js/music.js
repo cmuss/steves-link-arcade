@@ -24,7 +24,7 @@
     skiTrack: "assets/audio/ski-track.mp3",
     skiIndoor: "assets/audio/ski-indoor.mp3",
     skiXc: "assets/audio/ski-xc.mp3",
-    skiSurprise: "assets/audio/ski-surprise.mp3",
+    skiSurprise: "assets/audio/ski-surprise.mp3?v=2",
 
     // Game 04: Cozy Rug Solitaire (5 rotating festive holiday tracks)
     solFireplace: "assets/audio/sol-fireplace.mp3",
