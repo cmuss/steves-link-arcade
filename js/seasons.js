@@ -72,6 +72,16 @@
       "assets/sprites-full/coach.webp": "assets/sprites-full/coach-christmas.webp",
       "assets/sprites-full/rug.webp": "assets/sprites-full/rug-christmas.webp",
     },
+    halloween: {
+      "assets/scenes/steve-hero.webp": "assets/scenes/steve-hero-halloween.webp",
+      "assets/sprites-full/bike.webp": "assets/sprites-full/bike-halloween.webp",
+      "assets/sprites-full/shoes.webp": "assets/sprites-full/shoes-halloween.webp",
+      "assets/sprites-full/coach.webp": "assets/sprites-full/coach-halloween.webp",
+      "assets/sprites-full/rug.webp": "assets/sprites-full/rug-halloween.webp",
+    },
+    stpatricks: {
+      "assets/scenes/steve-hero.webp": "assets/scenes/steve-hero-stpatricks.webp",
+    },
   };
 
   function detectSeason() {
@@ -257,17 +267,20 @@
   }
 
   function injectBadge() {
-    if (!INFO) return;
+    if (!INFO || document.getElementById("season-pill")) return;
+    const pill = document.createElement("span");
+    pill.id = "season-pill";
+    pill.className = "season-pill";
+    pill.textContent = INFO.label;
+    pill.style.background = INFO.pillBg;
+    pill.style.borderColor = INFO.pillBorder;
+    pill.style.color = INFO.pillInk;
     const tag = document.querySelector(".chat-bubble-tag");
-    if (tag && !document.getElementById("season-pill")) {
-      const pill = document.createElement("span");
-      pill.id = "season-pill";
-      pill.className = "season-pill";
-      pill.textContent = INFO.label;
-      pill.style.background = INFO.pillBg;
-      pill.style.borderColor = INFO.pillBorder;
-      pill.style.color = INFO.pillInk;
+    if (tag) {
       tag.insertAdjacentElement("afterend", pill);
+    } else {
+      const heroCopy = document.querySelector(".hero-copy");
+      if (heroCopy) heroCopy.prepend(pill);
     }
   }
 
