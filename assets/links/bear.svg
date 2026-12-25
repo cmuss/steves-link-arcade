@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="114" height="114" rx="16" fill="#3e3260"/><rect x="7" y="7" width="106" height="106" rx="12" fill="none" stroke="#a78bfa" stroke-width="2" opacity="0.55"/><g opacity="0.075" fill="#1f1a24"><circle cx="14" cy="18" r="1.1"/><circle cx="104" cy="22" r="1.2"/><circle cx="26" cy="102" r="1.1"/><circle cx="96" cy="98" r="1"/><circle cx="62" cy="10" r="0.9"/><circle cx="10" cy="64" r="0.9"/><circle cx="110" cy="60" r="1"/><circle cx="54" cy="110" r="0.9"/></g>
+      <circle cx="22" cy="22" r="5" fill="#f43f5e" stroke="#1f1a24" stroke-width="2.4"/>
+      <circle cx="34" cy="22" r="5" fill="#38bdf8" stroke="#1f1a24" stroke-width="2.4"/>
+      <path d="M92 20 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2 z" fill="#fde68a"/>
+      <circle cx="35" cy="41" r="14" fill="#8b5a3c" stroke="#1f1a24" stroke-width="3.6"/>
+      <circle cx="35" cy="41" r="7" fill="#c79573"/>
+      <circle cx="85" cy="41" r="14" fill="#8b5a3c" stroke="#1f1a24" stroke-width="3.6"/>
+      <circle cx="85" cy="41" r="7" fill="#c79573"/>
+      <path d="M24 66 C23 40 42 30 60 30 C78 30 97 40 96 66 C95 90 79 99 60 99 C41 99 25 90 24 66 Z" fill="#8b5a3c" stroke="#1f1a24" stroke-width="3.8"/>
+      <path d="M35 45 C42 38 56 36 66 38" fill="none" stroke="#a67252" stroke-width="4" opacity="0.65"/>
+      <ellipse cx="60" cy="76" rx="20" ry="15" fill="#d9ad8c" stroke="#1f1a24" stroke-width="3"/>
+      <path d="M51 69 C51 64 69 64 69 69 C69 75 64 78 60 78 C56 78 51 75 51 69 Z" fill="#1f1a24"/>
+      <path d="M60 78 v6 M53 84 q7 5 14 0" fill="none" stroke="#1f1a24" stroke-width="3"/>
+      <circle cx="44" cy="57" r="4.8" fill="#1f1a24"/><circle cx="42.5" cy="55.3" r="1.7" fill="#fff"/>
+      <circle cx="76" cy="57" r="4.8" fill="#1f1a24"/><circle cx="74.5" cy="55.3" r="1.7" fill="#fff"/>
+      <circle cx="35" cy="70" r="4.5" fill="#e07a6e" opacity="0.5"/>
+      <circle cx="85" cy="70" r="4.5" fill="#e07a6e" opacity="0.5"/>
+    </svg>
