@@ -1131,8 +1131,35 @@
       startWinFX(FX_MODES[fxModeIdx].id);
     });
   }
-  document.getElementById("btn-sol-win-share").addEventListener("click", () => {
-    window.ArcadeApp.shareText(`Cozy Rug Solitaire (Draw ${drawCount}): won in ${moves} moves (${fmtTime(secs)})! 🃏🛋️`);
+  let solSharing = false;
+  document.getElementById("btn-sol-win-share").addEventListener("click", async () => {
+    if (solSharing) return;
+    solSharing = true;
+    try {
+      const st = loadStats();
+      const isBest = st.bestMoves > 0 && moves <= st.bestMoves;
+      const prefix = isBest ? "NEW BEST! " : "";
+      const headline = `${prefix}Cozy Rug Solitaire (Draw ${drawCount}): won in ${moves} moves (${fmtTime(secs)})! 🃏🛋️`;
+      if (window.ArcadeApp.shareScoreCard) {
+        await window.ArcadeApp.shareScoreCard({
+          theme: "sol",
+          spriteSrc: "assets/sprites-full/rug.webp",
+          isBest,
+          kicker: `COZY RUG SOLITAIRE · DRAW ${drawCount}`,
+          accent: "#fb7185",
+          scoreText: `${moves} moves`,
+          detailText: fmtTime(secs),
+          gameTitle: "Cozy Rug Solitaire",
+          filename: `steves-solitaire-${moves}moves.jpg`,
+          toastLabel: "solitaire score card",
+          headline,
+        });
+      } else {
+        await window.ArcadeApp.shareText(headline);
+      }
+    } finally {
+      solSharing = false;
+    }
   });
   if (undoBtn) {
     undoBtn.addEventListener("click", () => {

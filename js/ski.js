@@ -105,7 +105,10 @@
 
   const coach = { x: 320, vx: 0, targetX: null, angle: 0, hopZ: 0, hopVy: 0, onGround: true };
   let hopHeld = false, hopHoldTimer = 0;
-  const monster = { active: false, x: 320, y: -120, gap: 235, anim: 0, alertTimer: 0 };
+  const monster = {
+    active: false, x: 320, y: -120, gap: 235, anim: 0, alertTimer: 0,
+    stumbleTimer: 0, mudTimer: 0, hitFlash: 0, stumbleSide: 1,
+  };
 
   let obstacles = [], runners = [], powerups = [], prints = [], particles = [], floaters = [];
   let spawnObsTimer = 1.25, spawnRunTimer = 1.15, spawnPowerupTimer = 6.6;
@@ -424,6 +427,7 @@
     hopHeld = false; hopHoldTimer = 0;
     if (btnHop) btnHop.classList.remove("active");
     monster.active = false; monster.x = W / 2; monster.y = -120; monster.gap = 235; monster.anim = 0; monster.alertTimer = 0;
+    monster.stumbleTimer = 0; monster.mudTimer = 0; monster.hitFlash = 0; monster.stumbleSide = 1;
     obstacles = []; runners = []; powerups = []; prints = []; particles = []; floaters = [];
     spawnObsTimer = 1.25; spawnRunTimer = 1.15; spawnPowerupTimer = 6.6;
     lastZone = "field";
@@ -457,6 +461,94 @@
     overOverlay.hidden = false;
     updatePauseUI();
     updateHUD();
+  }
+
+  function checkBigfootObstacle(o) {
+    if (!monster.active || o.bfHit || monster.y < -40 || caughtFreeze > 0) return;
+    const my = monster.y + 18;
+    // Mud puddles slow Bigfoot down with a big splash!
+    if (o.kind === "mud") {
+      if (Math.abs(o.x - monster.x) < o.rx + 12 && Math.abs(o.y - my) < o.ry + 10) {
+        o.bfHit = true;
+        monster.mudTimer = Math.max(monster.mudTimer, 0.95);
+        monster.hitFlash = 0.4;
+        window.SFX.hit();
+        burst(monster.x, monster.y + 30, "#785a3c", 10);
+        burst(monster.x, monster.y + 30, "#38bdf8", 6);
+        addFloater(monster.x, monster.y - 54, "SPLOSH! SLOWED", "#38bdf8");
+      }
+      return;
+    }
+    // Creek / footbridge: Bigfoot splashes off the narrow bridge!
+    if (o.kind === "bridge") {
+      if (Math.abs(o.y - my) < o.h * 0.45 && Math.abs(monster.x - o.x) > o.w * 0.5) {
+        o.bfHit = true;
+        monster.mudTimer = Math.max(monster.mudTimer, 1.0);
+        monster.hitFlash = 0.4;
+        window.SFX.hit();
+        burst(monster.x, monster.y + 30, "#38bdf8", 12);
+        burst(monster.x, monster.y + 30, "#e0f2fe", 6);
+        addFloater(monster.x, monster.y - 54, "BIG SPLASH!", "#0ea5e9");
+      }
+      return;
+    }
+    // Skip airborne projectiles until landing/low descent
+    if ((o.kind === "javelin" || o.kind === "flyer") && (o.flightT || 0) < 0.72) return;
+    if (monster.stumbleTimer > 0.15) return;
+
+    const bfW = (o.kind === "hurdle" ? (o.waterPit ? 34 : 30)
+      : o.kind === "flags" ? o.w * 0.48
+      : o.kind === "roots" ? 32
+      : o.kind === "hay" ? 30
+      : o.kind === "water" ? 28
+      : o.kind === "bench" ? 44
+      : o.kind === "cart" ? 28
+      : o.kind === "soccer" ? 22
+      : o.kind === "mat" ? 36
+      : o.kind === "blocks" ? 24
+      : o.kind === "duffel" ? 26
+      : o.kind === "tripod" ? 24
+      : (o.r || 18) + 12) + 14;
+    const hitPit = o.waterPit && Math.abs(o.x - monster.x) < 38 && my > o.y + 8 && my < o.y + 56;
+    const hitMain = Math.abs(o.x - monster.x) < bfW && Math.abs(o.y - my) < (o.kind === "flags" ? 18 : 22);
+    if (!hitMain && !hitPit) return;
+
+    o.bfHit = true;
+    monster.stumbleSide = o.x >= monster.x ? -1 : 1;
+    monster.hitFlash = 0.55;
+    window.SFX.hit();
+
+    if (hitPit && !hitMain) {
+      monster.mudTimer = Math.max(monster.mudTimer, 0.9);
+      burst(monster.x, monster.y + 30, "#38bdf8", 12);
+      addFloater(monster.x, monster.y - 54, "SPLASH!", "#0ea5e9");
+      return;
+    }
+
+    const heavy = o.kind === "pine" || o.kind === "bench" || o.kind === "cart" || o.kind === "water";
+    monster.stumbleTimer = heavy ? 1.18 : 0.95;
+    monster.x = Math.max(42, Math.min(W - 42, monster.x + monster.stumbleSide * 14));
+    if (o.kind === "pine") {
+      burst(o.x, o.y, "#166534", 10);
+      burst(o.x, o.y, "#92400e", 8);
+      addFloater(monster.x, monster.y - 56, "BONK!", "#facc15");
+    } else if (o.kind === "hay") {
+      burst(o.x, o.y, "#f59e0b", 12);
+      burst(o.x, o.y, "#fde68a", 6);
+      addFloater(monster.x, monster.y - 56, "TRIPPED!", "#fb923c");
+    } else if (o.kind === "flags") {
+      burst(o.x, o.y, "#ef4444", 10);
+      addFloater(monster.x, monster.y - 56, "TANGLED!", "#f87171");
+    } else if (o.kind === "critter") {
+      burst(o.x, o.y, "#fde68a", 10);
+      addFloater(monster.x, monster.y - 56, "WHOA!", "#fde047");
+    } else if (o.kind === "roots") {
+      burst(o.x, o.y, "#78350f", 10);
+      addFloater(monster.x, monster.y - 56, "TRIPPED!", "#fb923c");
+    } else {
+      burst(o.x, o.y, "#facc15", 10);
+      addFloater(monster.x, monster.y - 56, "BONK!", "#facc15");
+    }
   }
 
   function step(dt) {
@@ -607,16 +699,25 @@
     }
 
     if (monster.active) {
-      monster.anim += dt * 10.5;
+      if (monster.stumbleTimer > 0) monster.stumbleTimer = Math.max(0, monster.stumbleTimer - dt);
+      if (monster.mudTimer > 0) monster.mudTimer = Math.max(0, monster.mudTimer - dt);
+      if (monster.hitFlash > 0) monster.hitFlash = Math.max(0, monster.hitFlash - dt);
+      const animRate = monster.stumbleTimer > 0 ? 4.2 : monster.mudTimer > 0 ? 6.5 : 10.5;
+      monster.anim += dt * animRate;
       if (monster.alertTimer > 0) monster.alertTimer = Math.max(0, monster.alertTimer - dt);
       let gapDelta = -(14 + Math.min(26, (distM - SURPRISE_TRIGGER_M) * 0.025));
       if (stumbleTimer > 0) gapDelta -= 92;
       if (turboActive > 0) gapDelta += 48;
-      monster.gap = Math.max(0, Math.min(285, monster.gap + gapDelta * dt));
-      monster.x += (coach.x - monster.x) * Math.min(1, dt * (stumbleTimer > 0 ? 5.0 : 2.7));
+      // Obstacles push Bigfoot back & mud/water clearly slows his pursuit!
+      if (monster.stumbleTimer > 0) gapDelta += 86;
+      else if (monster.mudTimer > 0) gapDelta += 42;
+      monster.gap = Math.max(0, Math.min(315, monster.gap + gapDelta * dt));
+      const trackRate = monster.stumbleTimer > 0 ? 0.55 : monster.mudTimer > 0 ? 1.15 : (stumbleTimer > 0 ? 5.0 : 2.7);
+      monster.x += (coach.x - monster.x) * Math.min(1, dt * trackRate);
+      monster.x = Math.max(42, Math.min(W - 42, monster.x));
       monster.y = cy - monster.gap;
 
-      if (monster.gap <= 26) {
+      if (monster.gap <= 26 && monster.stumbleTimer <= 0) {
         caughtFreeze = 0.95;
         shakeTime = 0.45;
         window.SFX.hit(); window.SFX.over();
@@ -725,6 +826,7 @@
         o.x = getCourseCenter(o.y, z) + o.relX;
       }
       if (o.y < -120) { obstacles.splice(i, 1); continue; }
+      checkBigfootObstacle(o);
 
       const hoppingLow = coach.hopZ > 16;
 
@@ -1956,21 +2058,58 @@
 
   function drawMonster(nowSec) {
     if (!monster.active) return;
+    const isStunned = monster.stumbleTimer > 0;
+    const isMud = !isStunned && monster.mudTimer > 0;
     const closeScale = monster.gap < 115 ? 1.18 : 1.0;
-    const stomp = Math.sin(nowSec * 12) * 3.5;
+    const stomp = isStunned ? Math.sin(nowSec * 24) * 2.5 : Math.sin(nowSec * (isMud ? 7 : 12)) * 3.5;
+    const wobble = isStunned
+      ? Math.sin(nowSec * 26) * 0.16 + monster.stumbleSide * 0.14
+      : isMud ? Math.sin(nowSec * 14) * 0.06 : 0;
     ctx.save();
     ctx.translate(monster.x, monster.y + stomp);
     ctx.scale(closeScale, closeScale);
     ctx.fillStyle = "rgba(20,18,29,0.28)";
     ctx.beginPath(); ctx.ellipse(0, 44, 34, 9, 0, 0, Math.PI * 2); ctx.fill();
+    if (isStunned || monster.hitFlash > 0) {
+      ctx.save();
+      ctx.fillStyle = isStunned ? "rgba(250,204,21,0.28)" : "rgba(56,189,248,0.26)";
+      ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.save();
+    if (wobble) ctx.rotate(wobble);
+    if (monster.hitFlash > 0 && Math.floor(nowSec * 22) % 2 === 0) ctx.globalAlpha = 0.78;
     if (surpriseImg.complete && surpriseImg.naturalWidth > 0) {
       ctx.drawImage(surpriseImg, -46, -50, 92, 95);
     }
-    if (monster.gap < 130 && caughtFreeze <= 0) {
-      if (monster.alertTimer <= 0) {
+    ctx.restore();
+    if (isStunned) {
+      // Orbiting dizzy stars above Bigfoot's head
+      for (let s = 0; s < 3; s++) {
+        const a = nowSec * 6.5 + s * (Math.PI * 2 / 3);
+        const sx = Math.cos(a) * 28;
+        const sy = -54 + Math.sin(a) * 7;
+        ctx.fillStyle = s % 2 === 0 ? "#fde047" : "#ffffff";
+        ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.6;
+        ctx.font = "900 13px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.strokeText("★", sx, sy); ctx.fillText("★", sx, sy);
+      }
+    }
+    if (caughtFreeze <= 0) {
+      if (isStunned) {
+        ctx.fillStyle = "#f59e0b"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.5;
+        rr(-42, -80, 84, 18, 9); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#14121d"; ctx.font = "900 9.5px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+        ctx.fillText("STUNNED!", 0, -67);
+      } else if (isMud) {
+        ctx.fillStyle = "#0284c7"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.5;
+        rr(-40, -72, 80, 18, 9); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ffffff"; ctx.font = "900 9.5px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+        ctx.fillText("SLOWED!", 0, -59);
+      } else if (monster.gap < 130 && monster.alertTimer <= 0) {
         ctx.fillStyle = "#dc2626"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.5;
         rr(-40, -70, 80, 18, 9); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#fff"; ctx.font = "800 9.5px 'DM Sans', sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = "#fff"; ctx.font = "800 9.5px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
         ctx.fillText("BIGFOOT!", 0, -58);
       }
     }
@@ -2363,7 +2502,7 @@
       const headline = `${prefix}Coach Steve's XC Run: ${d.toLocaleString()}m & ${c} athletes coached ${suffix} 🏃‍♀️`;
       if (lastHangout && window.ArcadeApp.shareWithImage) {
         const file = await buildBigfootShareFile(lastHangout, d, c, lastRunBest);
-        await window.ArcadeApp.shareWithImage(headline, file, `steves-xc-run-${d}m.jpg`);
+        await window.ArcadeApp.shareWithImage(headline, file, `steves-xc-run-${d}m.jpg`, "Bigfoot pic");
       } else {
         await window.ArcadeApp.shareText(headline);
       }
@@ -2713,6 +2852,25 @@
     previewGameOverHangout(idx = 0) {
       distM = 2248; cheers = 19;
       showGameOver(idx);
+    },
+    previewBigfootObstacleHit() {
+      distM = 2160; lastZone = "xc"; scrollY = 300;
+      bannerTimer = 0; bannerForceShow = false;
+      monster.active = true; coachYRatio = 0.56; monster.alertTimer = 0; monster.gap = 120;
+      monster.stumbleTimer = 0; monster.mudTimer = 0; monster.hitFlash = 0;
+      monster.x = coach.x; monster.y = getCoachY() - 120;
+      running = true; paused = false;
+      startOverlay.hidden = true; overOverlay.hidden = true;
+      if (pauseOverlay) pauseOverlay.hidden = true;
+      const obs = { kind: "pine", x: monster.x + 8, y: monster.y + 18, r: 22, scale: 1 };
+      obstacles = [obs]; runners = []; powerups = []; floaters = [];
+      const gapBefore = monster.gap;
+      checkBigfootObstacle(obs);
+      step(0.05);
+      step(0.05);
+      step(0.05);
+      render(performance.now());
+      return { gapBefore, gapAfter: monster.gap, stumbleTimer: monster.stumbleTimer, hitFlash: monster.hitFlash, bfHit: Boolean(obs.bfHit) };
     },
   };
 })();
