@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,500&family=Yellowtail&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=25" />
+  <link rel="stylesheet" href="styles.css?v=26" />
 </head>
 <body>
   <div class="app-shell">
@@ -99,19 +99,39 @@
             </span>
           </h1>
           <p class="hero-desc">Play on phone, tablet, or laptop.</p>
-          <div class="hero-cta-row">
-            <button type="button" id="btn-add-shortcut" class="btn btn-primary btn-lg">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="6" y="2" width="12" height="20" rx="2.5"></rect>
-                <line x1="12" y1="8" x2="12" y2="14"></line>
-                <line x1="9" y1="11" x2="15" y2="11"></line>
-                <circle cx="12" cy="18" r="0.6" fill="currentColor"></circle>
-              </svg>
-              Add to Home Screen
-            </button>
-            <button type="button" id="btn-share-hub" class="btn btn-secondary btn-lg">
-              Share Link 😉
-            </button>
+          <div class="hero-cta-row arcade-deck" role="group" aria-label="Arcade quick actions">
+            <span class="deck-screw ds-tl" aria-hidden="true"></span>
+            <span class="deck-screw ds-tr" aria-hidden="true"></span>
+            <span class="deck-screw ds-bl" aria-hidden="true"></span>
+            <span class="deck-screw ds-br" aria-hidden="true"></span>
+
+            <div class="arcade-btn-unit">
+              <div class="arcade-btn-collar">
+                <button type="button" id="btn-add-shortcut" class="arcade-push-btn arcade-btn-red">
+                  <span class="arcade-btn-cap">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="6" y="2" width="12" height="20" rx="2.5"></rect>
+                      <line x1="12" y1="8" x2="12" y2="14"></line>
+                      <line x1="9" y1="11" x2="15" y2="11"></line>
+                      <circle cx="12" cy="18" r="0.6" fill="currentColor"></circle>
+                    </svg>
+                    <span>Add to Home Screen</span>
+                  </span>
+                </button>
+              </div>
+              <span class="arcade-silk-label" aria-hidden="true">P1 · SAVE APP</span>
+            </div>
+
+            <div class="arcade-btn-unit">
+              <div class="arcade-btn-collar">
+                <button type="button" id="btn-share-hub" class="arcade-push-btn arcade-btn-gold">
+                  <span class="arcade-btn-cap">
+                    <span>Share Link 😉</span>
+                  </span>
+                </button>
+              </div>
+              <span class="arcade-silk-label" aria-hidden="true">P2 · SEND TO CHAT</span>
+            </div>
           </div>
         </div>
 
