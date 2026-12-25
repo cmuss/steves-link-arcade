@@ -92,10 +92,6 @@
   ];
 
   function frontImgFor(item) {
-    // Text-free card-front SVGs; full illustrated links stay in popup!
-    if (item.img.endsWith(".svg")) {
-      return item.img.replace("assets/links/", "assets/links-front/");
-    }
     return item.img;
   }
 
