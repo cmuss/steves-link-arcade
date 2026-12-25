@@ -3981,14 +3981,28 @@ button.hop-stop:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
+  min-width: 24px;
+  height: 22px;
   padding: 0 5px;
-  border: 1.5px solid var(--ink);
-  border-radius: 5px;
-  background: var(--gold-soft);
-  font-size: 0.76rem;
-  font-weight: 800;
-  line-height: 1.25;
+  margin: 0 2px;
+  border: 1.5px solid #14121d;
+  border-radius: 6px;
+  background: #fde68a;
+  color: #14121d;
+  font-size: 0.85rem;
+  font-weight: 900;
+  line-height: 1;
+  vertical-align: -4px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.kbd-chip svg {
+  display: block;
+}
+
+.shortcut-os small {
+  color: #94a3b8;
+  font-weight: 700;
 }
 
 @media (max-width: 680px) {
