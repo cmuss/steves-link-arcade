@@ -3580,21 +3580,21 @@
       const night = isNightMode();
       const isBest = pts > 0 && pts >= window.ArcadeApp.getBest("hop");
       const prefix = isBest ? "NEW BEST! " : "";
-      const headline = `${prefix}Bike Trail Link Hop: ${pts.toLocaleString()} pts (riding ${lmName}${night ? " · Night Lap" : ""}!) 🚲🧤`;
+      const headline = `${prefix}Bike Jump: ${pts.toLocaleString()} pts (riding ${lmName}${night ? " · Night Lap" : ""}!) 🚲🧤`;
       if (window.ArcadeApp.shareScoreCard) {
         await window.ArcadeApp.shareScoreCard({
           theme: "hop",
           spriteSrc: "assets/sprites-full/bike.webp",
           night,
           isBest,
-          kicker: night ? "NIGHT LAP · BIKE TRAIL" : "BIKE TRAIL",
+          kicker: night ? "NIGHT LAP · BIKE JUMP" : "BIKE JUMP",
           accent: "#67e8f9",
           scoreText: `${pts.toLocaleString()} pts`,
           detailText: lmName,
           badgeText: night ? `🌙 ${lmName}` : `📍 ${lmName}`,
-          gameTitle: "Link Hop · Mid-Atlantic Bike Trail",
-          filename: `steves-link-hop-${pts}pts.jpg`,
-          toastLabel: "bike score card",
+          gameTitle: "Bike Jump · Mid-Atlantic Ride",
+          filename: `steves-bike-jump-${pts}pts.jpg`,
+          toastLabel: "Bike Jump card",
           headline,
         });
       } else {

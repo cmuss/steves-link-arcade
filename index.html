@@ -197,7 +197,7 @@
               <span class="game-best-pill">BEST <strong data-best-label="hop">0</strong></span>
             </div>
             <div class="game-card-body">
-              <h3>Link Hop · Bike Trail</h3>
+              <h3>Bike Jump</h3>
               <p>Hold longer for massive airtime &amp; backflip through 8 Mid-Atlantic landmarks—then ride again after dark in Night Mode!</p>
               <div class="game-card-foot">
                 <span class="control-hint">Bike Trail Steve · 8 Stops + Night Lap</span>
@@ -213,7 +213,7 @@
               <span class="game-best-pill">BEST <strong data-best-label="match">—</strong></span>
             </div>
             <div class="game-card-body">
-              <h3>Shoe Store Match</h3>
+              <h3>Shoe Box Memory Match</h3>
               <p>Open iconic green Dick's gift boxes to match 8 randomized pairs from 24 real 2026 Steve links—fastest time wins!</p>
               <div class="game-card-foot">
                 <span class="control-hint">Shoe Store Steve · 24 Randomized Links</span>
@@ -230,7 +230,7 @@
               <span class="game-best-pill">BEST <strong data-best-label="ski">0m</strong></span>
             </div>
             <div class="game-card-body">
-              <h3>Coach Steve's XC Run</h3>
+              <h3>Coach Simulator</h3>
               <p>Push for the farthest distance across HS field, outdoor track, banked indoor track &amp; wooded trail—hop hazards &amp; cheer Linganore runners!</p>
               <div class="game-card-foot">
                 <span class="control-hint">Coach Steve · Hop &amp; Sprint</span>
@@ -297,11 +297,11 @@
       </section>
     </main>
 
-    <!-- GAME 01: LINK HOP (MID-ATLANTIC BIKE TRAIL — HOLD JUMP + MID-AIR BACKFLIP!) -->
-    <section id="view-hop" class="view game-view" aria-label="Link Hop game" hidden>
+    <!-- GAME 01: BIKE JUMP (MID-ATLANTIC RIDE — HOLD JUMP + MID-AIR BACKFLIP!) -->
+    <section id="view-hop" class="view game-view" aria-label="Bike Jump game" hidden>
       <div class="game-topbar">
         <button type="button" class="btn btn-sm btn-ghost" data-back>← Arcade</button>
-        <div class="game-title-inline">LINK HOP · <span id="hop-zone">Baker Park</span></div>
+        <div class="game-title-inline">BIKE JUMP · <span id="hop-zone">Baker Park</span></div>
         <div class="hud-pills">
           <span class="hud-pill">SCORE <strong id="hop-score">0</strong></span>
           <span class="hud-pill hud-gold">BEST <strong id="hop-best">0</strong></span>
@@ -318,12 +318,12 @@
       </div>
 
       <div class="canvas-stage hop-stage" id="hop-stage">
-        <canvas id="hop-canvas" aria-label="Link Hop endless runner canvas"></canvas>
+        <canvas id="hop-canvas" aria-label="Bike Jump endless runner canvas"></canvas>
 
         <div id="hop-start-overlay" class="stage-overlay">
           <div class="overlay-card">
             <img src="assets/sprites-full/bike.webp" alt="Full-body Bike Trail Steve with bicyclist gloves" class="overlay-full-sprite" />
-            <h2>Mid-Atlantic Bike Trail</h2>
+            <h2>Bike Jump</h2>
             <p><strong>Hold longer for massive jumps</strong> — and <strong>tap mid-air to backflip</strong> across all <strong>8 landmarks</strong>! Finish one sunny lap to unlock <strong>faster Night Mode</strong>!</p>
             <div class="mini-legend">
               <span>▲ Hold = Higher Jump</span>
@@ -378,11 +378,11 @@
       </div>
     </section>
 
-    <!-- GAME 02: SHOE STORE MATCH (DICK'S SPORTING GOODS STOCKROOM!) -->
-    <section id="view-match" class="view game-view" aria-label="Shoe Store Match game" hidden>
+    <!-- GAME 02: SHOE BOX MEMORY MATCH (DICK'S SPORTING GOODS STOCKROOM!) -->
+    <section id="view-match" class="view game-view" aria-label="Shoe Box Memory Match game" hidden>
       <div class="game-topbar">
         <button type="button" class="btn btn-sm btn-ghost" data-back>← Arcade</button>
-        <div class="game-title-inline dsg-title">DICK'S · SHOE STORE MATCH</div>
+        <div class="game-title-inline dsg-title">DICK'S · SHOE BOX MEMORY MATCH</div>
         <div class="hud-pills">
           <span class="hud-pill">PAIRS <strong id="match-pairs">0/8</strong></span>
           <span class="hud-pill">PENALTY <strong id="match-penalties">0</strong></span>
@@ -411,7 +411,7 @@
           <div class="overlay-card dsg-overlay-card">
             <div class="dsg-chip">DICK'S SPORTING GOODS · STOCKROOM</div>
             <img src="assets/sprites-full/shoes.webp" alt="Shoe Store Steve" class="overlay-full-sprite tall" />
-            <h2>Shoe Store Match · 4×4 Race</h2>
+            <h2>Shoe Box Memory Match</h2>
             <p>Open all <strong>16 green Dick's gift boxes</strong> to match <strong>8 image-only link pairs</strong> randomly drawn from <strong>24 real 2026 Steve links</strong>! The <strong>clock pauses</strong> while you read each link pop-up.</p>
             <div class="mode-desc-box penalty-info">
               ⏱️ <strong>Fastest time wins!</strong> Wrong guess on a box you already flipped adds a <strong>+3s penalty</strong>.
@@ -468,11 +468,11 @@
       </div>
     </section>
 
-    <!-- GAME 03: COACH STEVE'S XC RUN (PURE DISTANCE — SURPRISE AT 2,000M!) -->
-    <section id="view-ski" class="view game-view" aria-label="Coach Steve's XC Run" hidden>
+    <!-- GAME 03: COACH SIMULATOR (PURE DISTANCE — SURPRISE AT 2,000M!) -->
+    <section id="view-ski" class="view game-view" aria-label="Coach Simulator" hidden>
       <div class="game-topbar">
         <button type="button" class="btn btn-sm btn-ghost" data-back>← Arcade</button>
-        <div class="game-title-inline">XC · <span id="ski-zone">HS Athletic Field</span></div>
+        <div class="game-title-inline">COACH · <span id="ski-zone">HS Athletic Field</span></div>
         <div class="hud-pills">
           <span class="hud-pill">DIST <strong id="ski-dist">0m</strong></span>
           <span class="hud-pill hud-gold">BEST <strong id="ski-best">0m</strong></span>
@@ -493,7 +493,7 @@
       </div>
 
       <div class="canvas-stage ski-stage" id="ski-stage">
-        <canvas id="ski-canvas" aria-label="Coach Steve's XC Run canvas"></canvas>
+        <canvas id="ski-canvas" aria-label="Coach Simulator canvas"></canvas>
 
         <div id="ski-start-overlay" class="stage-overlay">
           <div class="overlay-card">
@@ -501,7 +501,7 @@
               <img src="assets/sprites-full/coach.webp" alt="Coach Steve" />
               <img src="assets/sprites-full/runner.webp" alt="Linganore HS XC Athlete" />
             </div>
-            <h2>Coach Steve's XC Run</h2>
+            <h2>Coach Simulator</h2>
             <p>Push for the <strong>farthest distance</strong> down <strong>HS Field → Outdoor Track → Indoor Track → Wooded XC Trail</strong>! <strong>Hop</strong> over hurdles &amp; mud, cheer green-ringed <strong>Linganore red-kit runners</strong>, and grab glowing green power-ups!</p>
             <div class="mini-legend">
               <span class="leg-good">🟢 Runners &amp; Power-Ups</span>
@@ -670,10 +670,10 @@
   <script src="js/seasons.js?v=5"></script>
   <script src="js/music.js?v=2"></script>
   <script src="js/sound.js?v=11"></script>
-  <script src="js/hop.js?v=30"></script>
-  <script src="js/match.js?v=15"></script>
-  <script src="js/ski.js?v=32"></script>
+  <script src="js/hop.js?v=31"></script>
+  <script src="js/match.js?v=16"></script>
+  <script src="js/ski.js?v=33"></script>
   <script src="js/solitaire.js?v=21"></script>
-  <script src="js/app.js?v=21"></script>
+  <script src="js/app.js?v=22"></script>
 </body>
 </html>

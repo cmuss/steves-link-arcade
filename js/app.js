@@ -523,7 +523,7 @@
   }
   document.getElementById("btn-share-hub").addEventListener("click", () => {
     window.SFX.tap();
-    shareText("Steve sent another link — play Steve's 2026 Link Arcade (Bike Hop, Shoe Store Match, XC Run & Solitaire)! 📱🔗");
+    shareText("Steve sent another link — play Steve's Link Arcade (Bike Jump, Shoe Box Memory Match, Coach Simulator & Cozy Rug Solitaire)! 📱🔗");
   });
   document.querySelectorAll("[data-back]").forEach((btn) => {
     btn.addEventListener("click", () => { window.SFX.tap(); switchView("hub"); });

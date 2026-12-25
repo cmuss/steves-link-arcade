@@ -2468,7 +2468,7 @@
 
       g.fillStyle = "#94a3b8";
       g.font = "700 14px 'DM Sans', system-ui, -apple-system, sans-serif";
-      g.fillText("Coach Steve's XC Run", 26, photoH + 113);
+      g.fillText("Coach Simulator", 26, photoH + 113);
 
       // Right column: subtle neon arcade badge
       g.textAlign = "right";
@@ -2481,7 +2481,7 @@
 
       const blob = await new Promise((resolve) => cv.toBlob(resolve, "image/jpeg", 0.92));
       if (!blob) return null;
-      const filename = `steves-xc-run-${finalDist}m.jpg`;
+      const filename = `steves-coach-simulator-${finalDist}m.jpg`;
       return new File([blob], filename, { type: "image/jpeg" });
     } catch (_) {
       return null;
@@ -2498,11 +2498,11 @@
       const d = lastHangout ? lastFinalDist : Math.floor(distM);
       const c = lastHangout ? lastFinalCheers : cheers;
       const prefix = lastRunBest ? "NEW BEST! " : "";
-      const suffix = monster.active ? "until the 2,000m trail legend showed up!" : "on the cross-country course!";
-      const headline = `${prefix}Coach Steve's XC Run: ${d.toLocaleString()}m & ${c} athletes coached ${suffix} 🏃‍♀️`;
+      const suffix = monster.active ? "until the 2,000m trail legend showed up!" : "across field, track & trail!";
+      const headline = `${prefix}Coach Simulator: ${d.toLocaleString()}m & ${c} athletes coached ${suffix} 🏃‍♀️`;
       if (lastHangout && window.ArcadeApp.shareWithImage) {
         const file = await buildBigfootShareFile(lastHangout, d, c, lastRunBest);
-        await window.ArcadeApp.shareWithImage(headline, file, `steves-xc-run-${d}m.jpg`, "Bigfoot pic");
+        await window.ArcadeApp.shareWithImage(headline, file, `steves-coach-simulator-${d}m.jpg`, "Bigfoot pic");
       } else {
         await window.ArcadeApp.shareText(headline);
       }

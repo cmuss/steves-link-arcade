@@ -422,20 +422,20 @@
       const isBest = bt > 0 && elapsed <= bt;
       const penLabel = `${penalties} penalt${penalties === 1 ? "y" : "ies"}`;
       const prefix = isBest ? "NEW BEST! " : "";
-      const headline = `${prefix}Shoe Store Match (4×4): cleared in ${fmtSec(elapsed)} with ${penLabel}! 👟⏱️`;
+      const headline = `${prefix}Shoe Box Memory Match (4×4): cleared in ${fmtSec(elapsed)} with ${penLabel}! 👟⏱️`;
       if (window.ArcadeApp.shareScoreCard) {
         await window.ArcadeApp.shareScoreCard({
           theme: "match",
           spriteSrc: "assets/sprites-full/shoes.webp",
           isBest,
-          kicker: "SHOE STORE MATCH · 4×4",
+          kicker: "SHOE BOX MEMORY MATCH · 4×4",
           accent: "#34d399",
           scoreText: fmtSec(elapsed),
           detailText: penLabel,
           badgeText: isBest ? "NEW RECORD!" : `BEST ${fmtSec(bt || elapsed)}`,
-          gameTitle: "Shoe Store Match · 24 Steve Links",
-          filename: `steves-shoe-match-${Math.round(elapsed)}s.jpg`,
-          toastLabel: "match score card",
+          gameTitle: "Shoe Box Memory Match · 24 Steve Links",
+          filename: `steves-shoe-box-memory-match-${Math.round(elapsed)}s.jpg`,
+          toastLabel: "memory match card",
           headline,
         });
       } else {
