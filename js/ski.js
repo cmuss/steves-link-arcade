@@ -48,8 +48,10 @@
 
   // Authentic 1991 SkiFree monster timing boundary: 2,000m (kept secret until it happens!)
   const SURPRISE_TRIGGER_M = 2000;
-  const HOP_VEL = 435;
+  const HOP_VEL = 405;
   const HOP_GRAVITY = 1280;
+  const HOP_MAX_HOLD = 0.25;
+  const HOP_HOLD_BOOST = 640;
 
   let W = 640, H = 460, dpr = 1;
   let rafId = null, lastTime = 0;
@@ -102,6 +104,7 @@
   ];
 
   const coach = { x: 320, vx: 0, targetX: null, angle: 0, hopZ: 0, hopVy: 0, onGround: true };
+  let hopHeld = false, hopHoldTimer = 0;
   const monster = { active: false, x: 320, y: -120, gap: 235, anim: 0, alertTimer: 0 };
 
   let obstacles = [], runners = [], powerups = [], prints = [], particles = [], floaters = [];
@@ -377,7 +380,7 @@
   function setPaused(next) {
     if (!running) return;
     paused = Boolean(next);
-    if (paused) { keys.left = false; keys.right = false; coach.targetX = null; }
+    if (paused) { keys.left = false; keys.right = false; coach.targetX = null; releaseHop(); }
     lastTime = 0;
     if (window.Music && window.Music.setDuck) window.Music.setDuck(paused);
     window.SFX.tap();
@@ -395,13 +398,17 @@
     coach.onGround = false;
     coach.hopVy = HOP_VEL;
     coach.hopZ = 1;
+    hopHeld = true;
+    hopHoldTimer = 0;
     mudTimer = 0;
     window.SFX.jump();
     burst(coach.x, getCoachY() + 36, "#e2e8f0", 6);
-    if (btnHop) {
-      btnHop.classList.add("active");
-      setTimeout(() => btnHop.classList.remove("active"), 130);
-    }
+    if (btnHop) btnHop.classList.add("active");
+  }
+
+  function releaseHop() {
+    hopHeld = false;
+    if (btnHop) btnHop.classList.remove("active");
   }
 
   function resetState() {
@@ -413,6 +420,8 @@
     lastRunnerVariant = -1; steepleCounter = 0; xcCycle = 0; fieldCycle = 0; indoorCycle = 0; dewBarToggle = 0;
     coach.x = W / 2; coach.vx = 0; coach.targetX = null; coach.angle = 0;
     coach.hopZ = 0; coach.hopVy = 0; coach.onGround = true;
+    hopHeld = false; hopHoldTimer = 0;
+    if (btnHop) btnHop.classList.remove("active");
     monster.active = false; monster.x = W / 2; monster.y = -120; monster.gap = 235; monster.anim = 0; monster.alertTimer = 0;
     obstacles = []; runners = []; powerups = []; prints = []; particles = []; floaters = [];
     spawnObsTimer = 1.25; spawnRunTimer = 1.15; spawnPowerupTimer = 6.6;
@@ -452,12 +461,20 @@
     if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
 
     if (!coach.onGround) {
+      if (hopHeld && hopHoldTimer < HOP_MAX_HOLD && coach.hopVy > 0) {
+        const useDt = Math.min(dt, HOP_MAX_HOLD - hopHoldTimer);
+        coach.hopVy += HOP_HOLD_BOOST * useDt;
+        hopHoldTimer += useDt;
+      }
       coach.hopVy -= HOP_GRAVITY * dt;
       coach.hopZ += coach.hopVy * dt;
       if (coach.hopZ <= 0) {
         coach.hopZ = 0;
         coach.hopVy = 0;
         coach.onGround = true;
+        hopHeld = false;
+        hopHoldTimer = 0;
+        if (btnHop) btnHop.classList.remove("active");
         burst(coach.x, getCoachY() + 38, "rgba(226,232,240,0.8)", 5);
       }
     }
@@ -2269,7 +2286,12 @@
   }
   bindHold(btnLeft, "left");
   bindHold(btnRight, "right");
-  if (btnHop) btnHop.addEventListener("pointerdown", (e) => { e.preventDefault(); triggerHop(); });
+  if (btnHop) {
+    btnHop.addEventListener("pointerdown", (e) => { e.preventDefault(); triggerHop(); });
+    btnHop.addEventListener("pointerup", releaseHop);
+    btnHop.addEventListener("pointercancel", releaseHop);
+    btnHop.addEventListener("pointerleave", releaseHop);
+  }
   btnTurbo.addEventListener("pointerdown", (e) => { e.preventDefault(); triggerSprint(); });
 
   let dragging = false;
@@ -2282,7 +2304,9 @@
     if (!running || paused) return;
     if (dragging || e.pointerType === "mouse") coach.targetX = e.clientX - canvas.getBoundingClientRect().left;
   });
-  window.addEventListener("pointerup", () => { dragging = false; });
+  window.addEventListener("pointerup", () => { dragging = false; releaseHop(); });
+  window.addEventListener("pointercancel", () => { dragging = false; releaseHop(); });
+  window.addEventListener("blur", releaseHop);
 
   window.addEventListener("keydown", (e) => {
     if (!activeView) return;
@@ -2306,6 +2330,7 @@
   window.addEventListener("keyup", (e) => {
     if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
     if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") releaseHop();
   });
   window.addEventListener("resize", () => { if (activeView) resize(); });
 
@@ -2325,6 +2350,7 @@
     leave() {
       activeView = false; running = false; paused = false;
       keys.left = false; keys.right = false;
+      releaseHop();
       if (pauseOverlay) pauseOverlay.hidden = true;
       if (window.Music && window.Music.setDuck) window.Music.setDuck(false);
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
