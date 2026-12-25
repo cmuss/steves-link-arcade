@@ -85,9 +85,11 @@
   function syncSoundIcon() {
     const on = window.SFX.isEnabled();
     btnSound.setAttribute("aria-pressed", String(on));
+    btnSound.setAttribute("aria-label", on ? "Mute sound and music" : "Unmute sound and music");
     btnSound.title = on ? "Sound on" : "Sound muted";
-    iconOn.hidden = !on;
-    iconOff.hidden = on;
+    btnSound.classList.toggle("is-muted", !on);
+    iconOn.toggleAttribute("hidden", !on);
+    iconOff.toggleAttribute("hidden", on);
   }
   btnSound.addEventListener("click", () => { window.SFX.toggle(); syncSoundIcon(); });
 

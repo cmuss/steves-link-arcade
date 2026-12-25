@@ -183,6 +183,24 @@ button,
   box-shadow: 0.5px 0.5px 0 var(--ink);
 }
 
+.icon-btn.is-muted {
+  background: #fee2e2;
+  border-color: #dc2626;
+  color: #475569;
+}
+
+.icon-btn.is-muted:hover {
+  background: #fecaca;
+}
+
+.icon-btn.is-muted svg .mute-slash-halo {
+  stroke: #fee2e2;
+}
+
+.icon-btn.is-muted:hover svg .mute-slash-halo {
+  stroke: #fecaca;
+}
+
 /* ---------- BUTTONS ---------- */
 .btn {
   display: inline-flex;

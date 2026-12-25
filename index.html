@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,500&family=Yellowtail&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=30" />
+  <link rel="stylesheet" href="styles.css?v=31" />
 </head>
 <body>
   <div class="app-shell">
@@ -46,16 +46,17 @@
           <span class="total-label">RECORDS</span>
           <span id="total-best" class="total-value">0/4</span>
         </div>
-        <button type="button" id="btn-sound" class="icon-btn" aria-pressed="true" aria-label="Toggle sound effects" title="Sound on">
-          <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button type="button" id="btn-sound" class="icon-btn" aria-pressed="true" aria-label="Mute sound and music" title="Sound on">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
             <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
           </svg>
-          <svg id="icon-sound-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <line x1="23" y1="9" x2="17" y2="15"></line>
-            <line x1="17" y1="9" x2="23" y2="15"></line>
+          <svg id="icon-sound-off" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.16"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" opacity="0.4"></path>
+            <line class="mute-slash-halo" x1="3" y1="3" x2="21" y2="21" stroke="#fee2e2" stroke-width="5.6" stroke-linecap="round"></line>
+            <line x1="3" y1="3" x2="21" y2="21" stroke="#dc2626" stroke-width="3" stroke-linecap="round"></line>
           </svg>
         </button>
       </div>
@@ -274,7 +275,6 @@
                 <small>Safari</small>
               </div>
               <ol class="shortcut-steps">
-                <li>Open this link in <strong>Safari</strong>.</li>
                 <li>Tap the <strong>Share</strong> icon <span class="kbd-chip" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="M8 7l4-4 4 4"></path><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg></span> at the bottom of the screen.</li>
                 <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
                 <li>Tap <strong>Add</strong> in the top-right corner.</li>
@@ -287,7 +287,6 @@
                 <small>Chrome</small>
               </div>
               <ol class="shortcut-steps">
-                <li>Open this link in <strong>Chrome</strong>.</li>
                 <li>Tap the <strong>Menu</strong> button <span class="kbd-chip" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><circle cx="12" cy="5" r="2.2"></circle><circle cx="12" cy="12" r="2.2"></circle><circle cx="12" cy="19" r="2.2"></circle></svg></span> in the top-right corner.</li>
                 <li>Tap <strong>Add to Home screen</strong> (or <strong>Install app</strong>).</li>
                 <li>Tap <strong>Add</strong> to save the arcade icon.</li>
@@ -671,10 +670,10 @@
   <script src="js/seasons.js?v=5"></script>
   <script src="js/music.js?v=2"></script>
   <script src="js/sound.js?v=11"></script>
-  <script src="js/hop.js?v=28"></script>
+  <script src="js/hop.js?v=29"></script>
   <script src="js/match.js?v=14"></script>
   <script src="js/ski.js?v=30"></script>
   <script src="js/solitaire.js?v=19"></script>
-  <script src="js/app.js?v=16"></script>
+  <script src="js/app.js?v=18"></script>
 </body>
 </html>

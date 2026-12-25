@@ -3292,14 +3292,6 @@
       ctx.restore();
     }
     if (bikeImg.complete && bikeImg.naturalWidth > 0) ctx.drawImage(bikeImg, -player.w / 2, -player.h / 2, player.w, player.h);
-    const crankX = -player.w * 0.04, crankY = player.h * 0.27, rad = player.w * 0.095;
-    const px1 = crankX + Math.cos(pedalAngle) * rad, py1 = crankY + Math.sin(pedalAngle) * rad;
-    const px2 = crankX - Math.cos(pedalAngle) * rad, py2 = crankY - Math.sin(pedalAngle) * rad;
-    ctx.save(); ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 3.2; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(px2, py2); ctx.lineTo(px1, py1); ctx.stroke();
-    ctx.fillStyle = "#14121d"; ctx.fillRect(px1 - 5, py1 - 2, 10, 4);
-    ctx.fillStyle = "#64748b"; ctx.fillRect(px2 - 4, py2 - 2, 8, 4);
-    ctx.restore();
     ctx.restore();
   }
 
