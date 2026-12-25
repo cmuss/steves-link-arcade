@@ -81,6 +81,8 @@
     },
     stpatricks: {
       "assets/scenes/steve-hero.webp": "assets/scenes/steve-hero-stpatricks.webp",
+      "assets/sprites-full/bike.webp": "assets/sprites-full/bike-stpatricks.webp",
+      "assets/sprites-full/shoes.webp": "assets/sprites-full/shoes-stpatricks.webp",
     },
   };
 
