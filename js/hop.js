@@ -90,12 +90,11 @@
     kite:       { w: 44, h: 38, label: "Boardwalk Kite",    flyer: true, lane: "high", extraVx: 20 },
     hawk:       { w: 56, h: 28, label: "Battlefield Hawk",  flyer: true, lane: "high", extraVx: 34 },
     cannonball: { w: 28, h: 28, label: "Cannonball",        flyer: true, lane: "low",  extraVx: 72 },
-    ticket:     { w: 42, h: 24, label: "Coaster Ticket",    flyer: true, lane: "high", extraVx: 26 },
+    reeses:     { w: 40, h: 36, label: "Reese's Cup",       flyer: true, lane: "high", extraVx: 28 },
     minikiss:   { w: 34, h: 34, label: "Flying Mini-Kiss",  flyer: true, lane: "low",  extraVx: 36 },
     twizzler:   { w: 52, h: 18, label: "Twizzler Whip",     flyer: true, lane: "high", extraVx: 42 },
     balloon:    { w: 34, h: 46, label: "Chocolate Balloon", flyer: true, lane: "high", extraVx: 14 },
     pretzel:    { w: 38, h: 32, label: "Flying Pretzel",    flyer: true, lane: "low",  extraVx: 42 },
-    bottlecap:  { w: 28, h: 28, label: "Pop Shop Cap",      flyer: true, lane: "low",  extraVx: 52 },
   };
 
   const player = { x: 76, y: 0, w: 94, h: 99, vy: 0, onGround: true, squash: 0, flipped: false, flipTime: 0, flipAngle: 0, airFlips: 0, spinVel: 0, flipActive: false };
@@ -386,14 +385,25 @@
 
   function getLandmarkFlyers(lm) {
     if (lm.id === "baker") return ["tennisball", "goose"];
-    if (lm.id === "downtown") return ["pretzel", "bottlecap"]; // Zero birds/pigeons in Downtown!
+    if (lm.id === "downtown") return ["pretzel"]; // Only spawns directly in front of Pretzel & Pizza Creations!
     if (lm.id === "carroll") return ["heron", "mallard"];
     if (lm.id === "ud") return ["bluehen", "frisbee"];
     if (lm.id === "riverwalk") return ["gull", "golfball"];
     if (lm.id === "rehoboth") return ["friesgull", "beachball", "kite"];
     if (lm.id === "gettysburg") return ["hawk"]; // Cannonballs are fired directly by cannons!
-    if (lm.id === "hershey") return ["ticket", "twizzler", "balloon"];
+    if (lm.id === "hershey") return ["reeses", "twizzler", "balloon"];
     return [];
+  }
+
+  function getPretzelStoreScreenX() {
+    // Pretzel & Pizza Creations center sits at x + 583 inside Downtown Frederick tileW = 2800!
+    const tileW = 2800;
+    const off = -(scrollX * 0.22) % tileW;
+    for (let tx = off - tileW; tx < W + tileW; tx += tileW) {
+      const sx = tx + 583;
+      if (sx >= W * 0.44 && sx <= W * 0.96) return sx;
+    }
+    return null;
   }
 
   function makeFlyerObj(kind, lm, xOverride) {
@@ -415,13 +425,23 @@
   function spawnObstacle() {
     spawnCounter += 1;
     const lm = curLandmark();
-    const flyers = getLandmarkFlyers(lm);
-    const flyerChance = lapCount >= 1 ? 0.42 : 0.30; // Gentler on Lap 1!
-    if (flyers.length > 0 && Math.random() < flyerChance) {
-      const fKind = flyers[flyerCycle % flyers.length];
-      flyerCycle += 1;
-      obstacles.push(makeFlyerObj(fKind, lm));
-      return;
+    if (lm.id === "downtown") {
+      // ONLY spawn a pretzel right in front of Pretzel & Pizza Creations (one per pass!)
+      const storeX = getPretzelStoreScreenX();
+      const hasPretzel = obstacles.some((o) => o.kind === "pretzel");
+      if (storeX !== null && !hasPretzel) {
+        obstacles.push(makeFlyerObj("pretzel", lm, storeX - OBSTACLE_DIMS.pretzel.w * 0.5));
+        return;
+      }
+    } else {
+      const flyers = getLandmarkFlyers(lm);
+      const flyerChance = lapCount >= 1 ? 0.42 : 0.30; // Gentler on Lap 1!
+      if (flyers.length > 0 && Math.random() < flyerChance) {
+        const fKind = flyers[flyerCycle % flyers.length];
+        flyerCycle += 1;
+        obstacles.push(makeFlyerObj(fKind, lm));
+        return;
+      }
     }
     // Downtown Frederick mixes classic fire hydrants with parked sedans!
     let kind = lm.obstacle;
@@ -658,11 +678,20 @@
           addFloater(muzX + 10, muzY - 18, isHigh ? "HIGH SHOT!" : "BOOM!", isHigh ? "#fb923c" : "#fde047");
           window.SFX.hit();
         }
+      } else if (o.deflected) {
+        o.x += (o.vx || 420) * dt;
+        o.y += (o.vy || -180) * dt;
+        o.vy = (o.vy || -180) + 460 * dt;
+        if (Math.random() < 0.65) {
+          particles.push({ x: o.x + o.w * 0.5, y: o.y + o.h * 0.5, vx: -60 - Math.random() * 60, vy: (Math.random() - 0.5) * 60, r: 3.5, color: "#fde047", life: 0.25, age: 0 });
+        }
+        if (o.x > W + 90 || o.y > H + 60) { obstacles.splice(i, 1); }
+        continue;
       } else if (o.flyer) {
         o.phase = (o.phase || 0) + dt * (o.kind === "tennisball" || o.kind === "golfball" || o.kind === "beachball" ? 7.2 : 6.0);
         moveX += (o.extraVx || 28);
-        if (o.kind === "tennisball" || o.kind === "golfball" || o.kind === "beachball" || o.kind === "bottlecap") {
-          const bounceH = o.kind === "beachball" ? 42 : o.kind === "bottlecap" ? 30 : 34;
+        if (o.kind === "tennisball" || o.kind === "golfball" || o.kind === "beachball") {
+          const bounceH = o.kind === "beachball" ? 42 : 34;
           o.y = groundY - o.h - Math.abs(Math.sin(o.phase * 0.8)) * bounceH;
         } else if (o.kind === "cannonball") {
           const arcH = o.shotMode === "high" ? 96 : 22;
@@ -673,6 +702,7 @@
           o.y = o.baseY + Math.sin(o.phase * 0.85) * 8;
         }
       }
+      if (o.bounceAnim && o.bounceAnim > 0) o.bounceAnim = Math.max(0, o.bounceAnim - dt);
       o.x -= moveX * dt;
       if (o.x + o.w < -60) { obstacles.splice(i, 1); continue; }
       const oBox = (o.kind === "kiss" || o.kind === "youdee")
@@ -683,6 +713,40 @@
             ? { x: o.x + 5, y: o.y + 4, w: o.w - 10, h: o.h - 8 }
             : { x: o.x + 8, y: o.y + 8, w: o.w - 16, h: o.h - 10 };
       if (hits(pBox, oBox)) {
+        // Rehoboth Boardwalk: landing on top of a beach umbrella gives a fun extra bounce!
+        if (o.kind === "umbrella" && !o.bounced && player.vy >= -40 && (player.y - player.h * 0.22) <= o.y + o.h * 0.62) {
+          o.bounced = true;
+          o.bounceAnim = 0.45;
+          player.y = Math.min(player.y, o.y + 6);
+          player.vy = -(W < 520 ? 550 : 595);
+          player.onGround = false;
+          player.flipped = false;
+          player.flipActive = false;
+          player.airFlips = 0;
+          player.spinVel = 0;
+          player.squash = -0.22;
+          jumpHoldTimer = MAX_JUMP_HOLD * 0.35;
+          score += 25;
+          window.SFX.jump();
+          window.SFX.coin();
+          burst(o.x + o.w * 0.5, o.y + 8, "#fde047", 12);
+          burst(o.x + o.w * 0.5, o.y + 8, "#ef4444", 8);
+          addFloater(o.x + o.w * 0.5, o.y - 16, "BOING! +25", "#38bdf8");
+          continue;
+        }
+        // Gettysburg Battlefield: flipping into a cannonball ricochets it back right!
+        if (o.kind === "cannonball" && !o.deflected && player.flipActive) {
+          o.deflected = true;
+          o.vx = Math.max(410, speed * 1.55);
+          o.vy = -210;
+          score += 50;
+          shakeTime = 0.12;
+          window.SFX.coin();
+          burst(o.x + o.w * 0.5, o.y + o.h * 0.5, "#fde047", 16);
+          burst(o.x + o.w * 0.5, o.y + o.h * 0.5, "#ffffff", 10);
+          addFloater(o.x + o.w * 0.5, o.y - 18, "RICOCHET! +50", "#fde047");
+          continue;
+        }
         lastHitReason = o.reason;
         burst(pBox.x + pBox.w / 2, pBox.y + pBox.h / 2, "#ff5c35", 18);
         endGame();
@@ -2824,19 +2888,44 @@
       ctx.fillStyle = "#3f2e1f"; ctx.beginPath(); ctx.ellipse(2, 2, 18, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(-24, 3); ctx.lineTo(-16, 5); ctx.closePath(); ctx.fill();
     } else if (o.kind === "cannonball") {
-      // Playful cartoon iron cannonball with trailing white smoke puffs!
-      ctx.fillStyle = "rgba(226,232,240,0.75)";
-      ctx.beginPath(); ctx.arc(16, -2, 6, 0, Math.PI * 2); ctx.arc(26, -5, 4.5, 0, Math.PI * 2); ctx.fill();
+      // Playful cartoon iron cannonball (golden flaming trail when flip-deflected!)
+      if (o.deflected) {
+        ctx.fillStyle = "rgba(250,204,21,0.82)";
+        ctx.beginPath(); ctx.arc(-15, 2, 7, 0, Math.PI * 2); ctx.arc(-25, 5, 4.5, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = "rgba(226,232,240,0.75)";
+        ctx.beginPath(); ctx.arc(16, -2, 6, 0, Math.PI * 2); ctx.arc(26, -5, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
       const cg = ctx.createRadialGradient(-4, -4, 2, 0, 0, 13);
-      cg.addColorStop(0, "#64748b"); cg.addColorStop(1, "#0f172a");
+      cg.addColorStop(0, o.deflected ? "#fde047" : "#64748b");
+      cg.addColorStop(1, o.deflected ? "#b45309" : "#0f172a");
       ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0, 12.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    } else if (o.kind === "ticket") {
-      // Fluttering golden Hersheypark roller coaster ticket!
-      ctx.rotate(Math.sin(ph) * 0.16);
-      ctx.fillStyle = "#facc15"; rr(-22, -11, 44, 22, 4); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#dc2626"; ctx.fillRect(-17, -6.5, 34, 4.5);
-      ctx.fillStyle = "#14121d"; ctx.font = "900 5.3px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText("RIDE TICKET", 0, 4.5);
+    } else if (o.kind === "reeses") {
+      // Iconic Hersheypark Reese's Peanut Butter Cup (orange fluted wrapper + dark brown chocolate puck!)
+      ctx.rotate(Math.sin(ph * 0.9) * 0.14);
+      // Soft glowing iconic Reese's orange wrapper halo backing
+      ctx.fillStyle = "#f97316"; ctx.strokeStyle = "#451a03"; ctx.lineWidth = 2;
+      rr(-20, -14, 40, 28, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#facc15"; ctx.fillRect(-16, -10, 32, 4);
+      // Fluted dark paper cup base
+      ctx.fillStyle = "#3b1d0c"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-14, -2);
+      ctx.lineTo(14, -2);
+      ctx.lineTo(11, 10);
+      ctx.lineTo(-11, 10);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Fluted crimp ridges
+      ctx.strokeStyle = "#78350f"; ctx.lineWidth = 1.2;
+      for (let rx = -9; rx <= 9; rx += 4.5) {
+        ctx.beginPath(); ctx.moveTo(rx, -1); ctx.lineTo(rx * 0.8, 9); ctx.stroke();
+      }
+      // Glossy milk-chocolate top disc
+      ctx.fillStyle = "#6d3a1f"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(0, -2, 14, 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Peanut butter peek sheen dot
+      ctx.fillStyle = "#fbbf24";
+      ctx.beginPath(); ctx.ellipse(-4, -3, 4.5, 1.8, -0.2, 0, Math.PI * 2); ctx.fill();
     } else if (o.kind === "pretzel") {
       // Spinning golden twisted pretzel (Pretzel & Pizza Creations!)
       ctx.rotate(-ph * 0.7);
@@ -2861,24 +2950,6 @@
       for (const [sx, sy] of [[-11, -5], [-4, -10], [6, -9], [12, -2], [2, 8], [-7, 7]]) {
         ctx.fillRect(sx - 1, sy - 1, 2.2, 2.2);
       }
-    } else if (o.kind === "bottlecap") {
-      // Retro crimson-and-white scalloped North Market Pop Shop bottle cap!
-      ctx.rotate(-ph * 1.1);
-      ctx.fillStyle = "#dc2626"; ctx.strokeStyle = "#14121d"; ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      const teeth = 12;
-      for (let i = 0; i < teeth * 2; i++) {
-        const a = (i * Math.PI) / teeth;
-        const r = i % 2 === 0 ? 13.5 : 10.8;
-        const px = Math.cos(a) * r, py = Math.sin(a) * r;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath(); ctx.arc(0, 0, 8.6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#dc2626";
-      ctx.font = "900 5.6px 'DM Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText("POP", 0, 0.4);
     } else if (o.kind === "minikiss") {
       // Flying mini silver Kiss with fluttering white angel wings!
       drawBirdWings(-6, -2, flap, "#ffffff", "#64748b", -14);
@@ -3016,10 +3087,21 @@
       ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 4.5;
       ctx.beginPath(); ctx.moveTo(3, 20); ctx.lineTo(35, 24); ctx.moveTo(3, 28); ctx.lineTo(35, 32); ctx.stroke();
     } else if (o.kind === "umbrella") {
+      ctx.save();
+      if (o.bounceAnim && o.bounceAnim > 0) {
+        const bp = o.bounceAnim / 0.45;
+        const spring = Math.sin(bp * Math.PI * 3.5) * bp;
+        const sx = 1 + spring * 0.22;
+        const sy = 1 - spring * 0.20;
+        ctx.translate(31, 54);
+        ctx.scale(sx, sy);
+        ctx.translate(-31, -54);
+      }
       ctx.strokeStyle = "#78350f"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(31, 24); ctx.lineTo(31, 54); ctx.stroke();
       ctx.strokeStyle = "#14121d"; ctx.lineWidth = 2.6; ctx.fillStyle = "#ef4444";
       ctx.beginPath(); ctx.arc(31, 26, 28, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(31, -2); ctx.lineTo(19, 26); ctx.lineTo(43, 26); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
     } else if (o.kind === "cannon") {
       // Authentic Civil War field cannon FACING LEFT toward Steve (thick breech/trail on RIGHT, flared muzzle on LEFT!)
       const isHigh = o.shotMode === "high";
@@ -3210,6 +3292,9 @@
       ctx.restore();
     }
     if (bikeImg.complete && bikeImg.naturalWidth > 0) ctx.drawImage(bikeImg, -player.w / 2, -player.h / 2, player.w, player.h);
+    if (window.Seasons && window.Seasons.drawHat) {
+      window.Seasons.drawHat(ctx, -player.w * 0.055, -player.h * 0.425, player.w * 0.25, -0.14);
+    }
     const crankX = -player.w * 0.04, crankY = player.h * 0.27, rad = player.w * 0.095;
     const px1 = crankX + Math.cos(pedalAngle) * rad, py1 = crankY + Math.sin(pedalAngle) * rad;
     const px2 = crankX - Math.cos(pedalAngle) * rad, py2 = crankY - Math.sin(pedalAngle) * rad;
@@ -3464,6 +3549,9 @@
       ctx.strokeStyle = "#14121d"; ctx.lineWidth = 4; ctx.strokeText(f.text, f.x, f.y);
       ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y); ctx.restore();
     }
+    if (window.Seasons && window.Seasons.drawCanvasFX) {
+      window.Seasons.drawCanvasFX(ctx, W, H, performance.now() * 0.001, "hop");
+    }
     if (bannerTimer > 0 && running) {
       drawLocationBanner();
     }
@@ -3691,6 +3779,73 @@
       floaters = [];
       updateJumpMeter();
       updatePauseUI();
+      render();
+    },
+    previewUmbrellaBounce() {
+      running = true; paused = false; startOverlay.hidden = true; overOverlay.hidden = true;
+      if (pauseOverlay) pauseOverlay.hidden = true;
+      jumpToLandmark(5); // Rehoboth Boardwalk
+      transitionAlpha = 1;
+      scrollX = 280 / 0.22;
+      bannerTimer = 0;
+      const ud = OBSTACLE_DIMS.umbrella;
+      const ux = Math.round(W * 0.24);
+      obstacles = [
+        { kind: "umbrella", w: ud.w, h: ud.h, label: ud.label, x: ux, y: groundY - ud.h, bounced: true, bounceAnim: 0.34, reason: "" },
+      ];
+      player.x = ux - player.w * 0.16;
+      player.onGround = false;
+      player.y = groundY - ud.h - 22;
+      player.vy = -420;
+      floaters = [];
+      addFloater(ux + ud.w * 0.5, groundY - ud.h - 70, "BOING! +25", "#fde047");
+      updateHUD();
+      render();
+    },
+    previewRicochet() {
+      running = true; paused = false; startOverlay.hidden = true; overOverlay.hidden = true;
+      if (pauseOverlay) pauseOverlay.hidden = true;
+      jumpToLandmark(6); // Gettysburg Battlefield
+      transitionAlpha = 1;
+      scrollX = 120 / 0.22;
+      bannerTimer = 0;
+      const cd = OBSTACLE_DIMS.cannon;
+      const bd = OBSTACLE_DIMS.cannonball;
+      obstacles = [
+        { kind: "cannon", w: cd.w, h: cd.h, label: cd.label, x: Math.round(W * 0.78), y: groundY - cd.h, fired: true, shotMode: "low", elevAngle: 0.05, flashTimer: 0, reason: "" },
+        { kind: "cannonball", w: bd.w, h: bd.h, label: bd.label, x: Math.round(W * 0.42), y: groundY - 122, flyer: true, deflected: true, vx: 440, vy: -140, lane: "low", phase: 1.2, reason: "" },
+      ];
+      player.onGround = false;
+      player.y = groundY - 96;
+      player.vy = -120;
+      player.flipped = true;
+      player.flipActive = true;
+      player.airFlips = 1;
+      player.spinVel = (Math.PI * 2) / FLIP_DURATION;
+      player.flipTime = FLIP_DURATION * 0.4;
+      player.flipAngle = -Math.PI * 1.15;
+      floaters = [];
+      addFloater(Math.round(W * 0.36), groundY - 150, "RICOCHET! +50", "#fde047");
+      updateHUD();
+      render();
+    },
+    previewPretzelStore() {
+      running = true; paused = false; startOverlay.hidden = true; overOverlay.hidden = true;
+      if (pauseOverlay) pauseOverlay.hidden = true;
+      jumpToLandmark(1); // Downtown Frederick
+      transitionAlpha = 1;
+      // Put Pretzel & Pizza Creations (x + 583 in 2800 tile) centered near 68% of canvas width!
+      const targetScreenX = Math.round(W * 0.68);
+      const offset = 583 - targetScreenX;
+      scrollX = ((2800 + offset) % 2800) / 0.22;
+      bannerTimer = 0;
+      const storeX = getPretzelStoreScreenX();
+      const fo = makeFlyerObj("pretzel", curLandmark(), storeX !== null ? storeX : targetScreenX);
+      fo.phase = 0.7;
+      obstacles = [fo];
+      player.onGround = true; player.y = groundY;
+      floaters = [];
+      updateHUD();
       render();
     },
   };

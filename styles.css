@@ -4058,19 +4058,19 @@ button.hop-stop:focus-visible {
 }
 
 /* =========================================================================
-   A1 · MIDNIGHT BRICK ARCADE HALL + B1 · MINI ILLUSTRATED WORLDS CARDS
+   A1 · RETRO ARCADE CARPET (w/ STEVE EASTER EGGS) + B1 · MINI WORLDS CARDS
    ========================================================================= */
 html,
 body {
-  background-color: #0b0d14;
+  background-color: #0b0e1e;
   background-image:
-    radial-gradient(ellipse 68% 42% at 24% 16%, rgba(255, 45, 95, 0.24), transparent 70%),
-    radial-gradient(ellipse 56% 42% at 80% 14%, rgba(0, 229, 255, 0.20), transparent 68%),
-    radial-gradient(ellipse 70% 44% at 50% 82%, rgba(255, 198, 41, 0.12), transparent 72%),
-    linear-gradient(180deg, rgba(16, 18, 26, 0.72), rgba(9, 11, 16, 0.94)),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.032) 0px, rgba(255, 255, 255, 0.032) 1px, transparent 1px, transparent 26px),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.45) 0px, rgba(0, 0, 0, 0.45) 2px, transparent 2px, transparent 58px);
-  background-attachment: fixed;
+    radial-gradient(ellipse 68% 42% at 24% 16%, rgba(255, 45, 95, 0.22), transparent 70%),
+    radial-gradient(ellipse 56% 42% at 80% 14%, rgba(0, 229, 255, 0.18), transparent 68%),
+    radial-gradient(ellipse 70% 44% at 50% 82%, rgba(255, 198, 41, 0.10), transparent 72%),
+    url("assets/arcade-carpet.svg");
+  background-size: 100% 100%, 100% 100%, 100% 100%, 380px 380px;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+  background-attachment: fixed, fixed, fixed, scroll;
   color: #f1f5f9;
 }
 
@@ -4315,6 +4315,158 @@ body {
   }
 }
 
+/* =========================================================================
+   XC RUN MOBILE TOPBAR STABILITY (prevents vertical stage jump on transitions)
+   ========================================================================= */
+#view-ski .game-topbar {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
 
+#view-ski .game-title-inline {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
+#view-ski .hud-pills {
+  flex: 0 0 auto;
+  align-items: center;
+}
 
+#view-ski .hud-pill {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+  #view-ski .game-topbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 34px 30px;
+    align-items: center;
+    row-gap: 4px;
+    column-gap: 8px;
+  }
+  #view-ski .game-topbar [data-back] {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 5px 10px;
+    white-space: nowrap;
+  }
+  #view-ski .game-title-inline {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 0.86rem;
+    text-align: right;
+  }
+  #view-ski .hud-pills {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-end;
+    gap: 5px;
+  }
+  #view-ski .hud-pill {
+    padding: 4px 8px;
+    font-size: 0.68rem;
+  }
+  #view-ski .hud-pause-btn {
+    padding: 4px 9px;
+    font-size: 0.68rem;
+  }
+}
+
+/* =========================================================================
+   SEASONAL & HOLIDAY FLAIR (auto-detected by calendar date / ?season=...)
+   ========================================================================= */
+.season-fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 40;
+}
+
+.season-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  border: 2px solid #fef08a;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+/* Allow seasonal hats to peek neatly above Steve's portrait frame */
+.hero-portrait-frame {
+  position: relative;
+  overflow: visible;
+}
+
+.hero-portrait {
+  border-radius: 18px;
+}
+
+.season-hat {
+  position: absolute;
+  pointer-events: none;
+  z-index: 6;
+  display: block;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.4));
+}
+
+.season-hat-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Hero comic Steve portrait (cap sits centered near top ~16%) */
+.season-hat-hero {
+  width: 48%;
+  top: -8%;
+  left: 24%;
+  transform: rotate(-8deg);
+}
+
+/* Wrapper around Shoe Store Steve & Cozy Rug Steve avatars */
+.season-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.season-hat-match {
+  width: 74%;
+  top: -10px;
+  left: 11%;
+  transform: rotate(-6deg);
+}
+
+.season-hat-rug {
+  width: 31%;
+  top: -4px;
+  left: 48%;
+  transform: rotate(10deg);
+}
+
+/* Crisp light neon-hall titles across all game views on the dark retro carpet */
+#view-hop .game-title-inline,
+#view-ski .game-title-inline,
+#view-sol .game-title-inline {
+  color: #f8fafc;
+  text-shadow: 0 1px 10px rgba(0, 229, 255, 0.30);
+}

@@ -58,6 +58,7 @@
 
   let distM = 0, cheers = 0, elapsed = 0;
   let speedY = 195, scrollY = 0, shakeTime = 0;
+  let coachYRatio = 0.42;
   let stridePhase = 0, dustTimer = 0, quoteTimer = 2.8;
   let coachBubble = "", coachBubbleTimer = 0;
   let turboEnergy = 1.0, turboActive = 0, stumbleTimer = 0, mudTimer = 0;
@@ -165,7 +166,7 @@
   }
 
   function getCoachY() {
-    return Math.round(H * (monster.active ? 0.56 : 0.42));
+    return Math.round(H * coachYRatio);
   }
 
   function updateHUD() {
@@ -405,7 +406,7 @@
 
   function resetState() {
     distM = 0; cheers = 0; elapsed = 0; paused = false;
-    speedY = 195; scrollY = 0; shakeTime = 0; stridePhase = 0; dustTimer = 0;
+    speedY = 195; scrollY = 0; shakeTime = 0; coachYRatio = 0.42; stridePhase = 0; dustTimer = 0;
     quoteTimer = 2.8; coachBubble = ""; coachBubbleTimer = 0;
     turboEnergy = 1.0; turboActive = 0; stumbleTimer = 0; mudTimer = 0;
     caughtFreeze = 0; caughtDone = false;
@@ -487,6 +488,8 @@
       quoteTimer = 5.2 + Math.random() * 2.0;
     }
 
+    const targetCoachRatio = monster.active ? 0.56 : 0.42;
+    coachYRatio += (targetCoachRatio - coachYRatio) * Math.min(1, dt * 2.6);
     const cy = getCoachY();
     const zNow = curZone();
     const hwNow = getCourseHalfW(zNow);
@@ -575,7 +578,6 @@
       monster.x = coach.x;
       monster.gap = 240;
       monster.alertTimer = 4.2;
-      shakeTime = 0.32;
       window.SFX.oops();
       if (window.Music && window.Music.setSkiStage) window.Music.setSkiStage("surprise");
       shoutCoaching("UH… RUN FASTER!! NEW PR RIGHT NOW!!");
@@ -1907,6 +1909,9 @@
     if (coachImg.complete && coachImg.naturalWidth > 0) {
       ctx.drawImage(coachImg, -27, -50, 54, 96);
     }
+    if (window.Seasons && window.Seasons.drawHat) {
+      window.Seasons.drawHat(ctx, 0, -41, 15.5, -0.08);
+    }
     ctx.restore();
 
     // Crisp comic speech bubble showing Coach Steve's inspiring advice!
@@ -1988,7 +1993,7 @@
     surprise: {
       title: "BIGFOOT ON COURSE!",
       kicker: "SURPRISE AT 2,000M",
-      sub: "SPRINT (F / SPACE) TO ESCAPE!",
+      sub: "SPRINT (↓ / F) TO ESCAPE!",
       font: (sz) => `900 ${Math.round(sz * 0.92)}px 'Bungee', Impact, sans-serif`,
       c1: "#fef2f2", c2: "#f87171", stroke: "#450a0a", glow: "rgba(239,68,68,0.88)",
       accent: "#fde047", scrim: "rgba(69,10,10,0.82)", motif: "danger",
@@ -2055,7 +2060,7 @@
     grad.addColorStop(0, st.c1);
     grad.addColorStop(1, st.c2);
     ctx.shadowColor = st.glow;
-    ctx.shadowBlur = compact ? 14 : 22;
+    ctx.shadowBlur = compact ? 0 : 14;
     ctx.lineJoin = "round";
     ctx.strokeStyle = st.stroke;
     ctx.lineWidth = compact ? 6 : 8;
@@ -2177,9 +2182,11 @@
     const z = curZone();
     const panic = monster.active ? Math.max(0, Math.min(1, (240 - monster.gap) / 170)) : 0;
     ctx.save();
-    if (shakeTime > 0 || panic > 0.2) {
-      const m = Math.max(shakeTime * 15, panic > 0.2 ? (panic - 0.2) * 9.5 : 0);
-      ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m);
+    if (shakeTime > 0 || panic > 0.35) {
+      const mobileScale = W < 600 ? 0.25 : 1;
+      const panicMag = panic > 0.35 ? (panic - 0.35) * (W < 600 ? 2.2 : 8.0) : 0;
+      const m = Math.max(shakeTime * 12 * mobileScale, panicMag);
+      if (m > 0.2) ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m);
     }
     drawCourse(z);
     const cy = getCoachY();
@@ -2208,6 +2215,10 @@
       ctx.strokeStyle = "#14121d"; ctx.lineWidth = 4; ctx.strokeText(f.text, f.x, f.y);
       ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
       ctx.restore();
+    }
+
+    if (window.Seasons && window.Seasons.drawCanvasFX) {
+      window.Seasons.drawCanvasFX(ctx, W, H, nowSec, "ski");
     }
 
     drawBigfootPanicFX(nowSec, cy);
@@ -2502,6 +2513,7 @@
       lastZone = "xc";
       bannerForceShow = false;
       monster.active = true;
+      coachYRatio = 0.56;
       monster.alertTimer = 3.2;
       monster.gap = 128;
       monster.x = coach.x - 16;
@@ -2562,7 +2574,7 @@
     previewBigfootPanic() {
       distM = 2160; lastZone = "xc"; scrollY = 300;
       bannerTimer = 0; bannerForceShow = false;
-      monster.active = true; monster.alertTimer = 0; monster.gap = 86;
+      monster.active = true; coachYRatio = 0.56; monster.alertTimer = 0; monster.gap = 86;
       monster.x = coach.x - 10; monster.y = getCoachY() - 86; monster.anim = 1.4;
       running = true; paused = false;
       startOverlay.hidden = true; overOverlay.hidden = true;
