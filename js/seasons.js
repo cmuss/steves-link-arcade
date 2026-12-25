@@ -299,7 +299,7 @@
     let items = [];
 
     function initItems() {
-      const count = W < 560 ? Math.round(INFO.particleCountDom * 0.6) : INFO.particleCountDom;
+      const count = W < 560 ? Math.round(INFO.particleCountDom * 0.48) : INFO.particleCountDom;
       items = Array.from({ length: count }, (_, i) => ({
         x: Math.random() * W,
         y: Math.random() * H,
@@ -316,7 +316,8 @@
     }
 
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const isMobile = window.innerWidth < 768;
+      dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       W = window.innerWidth;
       H = window.innerHeight;
       c.width = Math.round(W * dpr);
@@ -325,10 +326,22 @@
       if (!items.length) initItems();
     }
 
+    let scrolling = false;
+    let scrollTimer = null;
+    window.addEventListener("scroll", () => {
+      scrolling = true;
+      if (scrollTimer) clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => { scrolling = false; }, 110);
+    }, { passive: true });
+
     let last = performance.now();
     function frame(now) {
       const dt = Math.min(0.05, (now - last) * 0.001);
       last = now;
+      if (scrolling && window.innerWidth < 768) {
+        if (!reducedMotion) requestAnimationFrame(frame);
+        return;
+      }
       ctx.clearRect(0, 0, W, H);
       const hop = document.getElementById("view-hop");
       const ski = document.getElementById("view-ski");
