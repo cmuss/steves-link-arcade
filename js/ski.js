@@ -112,7 +112,7 @@
   let dewBarToggle = 0;
   const keys = { left: false, right: false };
 
-  const coachImg = new Image(); coachImg.src = "assets/sprites-full/coach.webp";
+  const coachImg = new Image(); coachImg.src = window.Seasons ? window.Seasons.asset("assets/sprites-full/coach.webp") : "assets/sprites-full/coach.webp";
   const runnerImgs = [
     "assets/sprites-full/runner.webp",
     "assets/sprites-full/runner-2.webp",
@@ -429,7 +429,7 @@
     bannerKey = "field";
     bannerTimer = BANNER_DURATION;
     bannerForceShow = false;
-    if (overImgEl) overImgEl.src = "assets/sprites-full/coach.webp";
+    if (overImgEl) overImgEl.src = window.Seasons ? window.Seasons.asset("assets/sprites-full/coach.webp") : "assets/sprites-full/coach.webp";
     if (pauseOverlay) pauseOverlay.hidden = true;
     updatePauseUI();
     updateHUD();
@@ -1925,9 +1925,6 @@
     ctx.rotate(stumbleTimer > 0 ? Math.sin(nowSec * 28) * 0.25 : (!coach.onGround ? coach.angle * 0.22 - 0.08 : coach.angle * 0.14));
     if (coachImg.complete && coachImg.naturalWidth > 0) {
       ctx.drawImage(coachImg, -27, -50, 54, 96);
-    }
-    if (window.Seasons && window.Seasons.drawHat) {
-      window.Seasons.drawHat(ctx, 0, -41, 15.5, -0.08);
     }
     ctx.restore();
 

@@ -104,7 +104,7 @@
   let flyerCycle = 0;
 
   const bikeImg = new Image();
-  bikeImg.src = "assets/sprites-full/bike.webp";
+  bikeImg.src = window.Seasons ? window.Seasons.asset("assets/sprites-full/bike.webp") : "assets/sprites-full/bike.webp";
 
   function displayLandmarkName(lm) {
     return lm.name;
@@ -3292,9 +3292,6 @@
       ctx.restore();
     }
     if (bikeImg.complete && bikeImg.naturalWidth > 0) ctx.drawImage(bikeImg, -player.w / 2, -player.h / 2, player.w, player.h);
-    if (window.Seasons && window.Seasons.drawHat) {
-      window.Seasons.drawHat(ctx, -player.w * 0.055, -player.h * 0.425, player.w * 0.25, -0.14);
-    }
     const crankX = -player.w * 0.04, crankY = player.h * 0.27, rad = player.w * 0.095;
     const px1 = crankX + Math.cos(pedalAngle) * rad, py1 = crankY + Math.sin(pedalAngle) * rad;
     const px2 = crankX - Math.cos(pedalAngle) * rad, py2 = crankY - Math.sin(pedalAngle) * rad;

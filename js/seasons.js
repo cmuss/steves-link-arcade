@@ -1,6 +1,7 @@
 /* Seasonal & Holiday Flair for Steve's Link Arcade
  * Auto-detects the calendar season (with ?season=... override for QA/preview).
- * Renders ambient falling particles (DOM + game canvas) and festive hats on every Steve!
+ * Swaps in authentic matching-style seasonal Steve illustrations (zero tacked-on overlay hats!)
+ * and renders subtle ambient falling particles (single-layer inside canvas games & DOM elsewhere).
  */
 (function () {
   const VALID = new Set(["christmas", "valentine", "stpatricks", "july4", "halloween", "autumn", "none"]);
@@ -62,6 +63,17 @@
     },
   };
 
+  // Authentic illustrated seasonal alternates (matching linework, pose, outfits & shading!)
+  const SEASON_ASSETS = {
+    christmas: {
+      "assets/scenes/steve-hero.webp": "assets/scenes/steve-hero-christmas.webp",
+      "assets/sprites-full/bike.webp": "assets/sprites-full/bike-christmas.webp",
+      "assets/sprites-full/shoes.webp": "assets/sprites-full/shoes-christmas.webp",
+      "assets/sprites-full/coach.webp": "assets/sprites-full/coach-christmas.webp",
+      "assets/sprites-full/rug.webp": "assets/sprites-full/rug-christmas.webp",
+    },
+  };
+
   function detectSeason() {
     try {
       const q = new URLSearchParams(window.location.search).get("season");
@@ -69,7 +81,7 @@
     } catch (_) {}
 
     const d = new Date();
-    const m = d.getMonth() + 1; // 1..12
+    const m = d.getMonth() + 1;
     const day = d.getDate();
 
     if ((m === 12 && day >= 1) || (m === 1 && day <= 5)) return "christmas";
@@ -91,65 +103,26 @@
     document.documentElement.dataset.season = ACTIVE;
   }
 
-  // Inline SVG hats positioned over HTML Steve portraits/avatars
-  function hatSvg(season) {
-    if (season === "christmas") {
-      return `<svg viewBox="0 0 120 78" aria-hidden="true" class="season-hat-svg">
-        <path d="M16 58 Q36 8 92 16 Q104 20 108 42 Q94 34 84 34 Q82 50 96 58 Z" fill="#dc2626" stroke="#14121d" stroke-width="4.5" stroke-linejoin="round"/>
-        <path d="M36 28 Q56 16 80 21" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="4" stroke-linecap="round"/>
-        <rect x="8" y="50" width="90" height="18" rx="9" fill="#fffdf7" stroke="#14121d" stroke-width="4.5"/>
-        <circle cx="107" cy="46" r="10" fill="#fffdf7" stroke="#14121d" stroke-width="4"/>
-      </svg>`;
-    }
-    if (season === "halloween") {
-      return `<svg viewBox="0 0 120 82" aria-hidden="true" class="season-hat-svg">
-        <ellipse cx="60" cy="64" rx="54" ry="11" fill="#1e1b2e" stroke="#09080f" stroke-width="4"/>
-        <path d="M30 62 L58 8 Q68 18 76 16 Q72 28 84 62 Z" fill="#2e1065" stroke="#09080f" stroke-width="4.5" stroke-linejoin="round"/>
-        <path d="M35 53 Q60 58 81 53 L83 61 Q60 66 33 61 Z" fill="#f97316" stroke="#09080f" stroke-width="3"/>
-        <rect x="52" y="52" width="14" height="11" rx="2" fill="#facc15" stroke="#09080f" stroke-width="2.5"/>
-      </svg>`;
-    }
-    if (season === "stpatricks") {
-      return `<svg viewBox="0 0 120 80" aria-hidden="true" class="season-hat-svg">
-        <ellipse cx="60" cy="64" rx="48" ry="10" fill="#15803d" stroke="#052e16" stroke-width="4"/>
-        <path d="M26 62 L30 16 Q60 8 90 16 L94 62 Z" fill="#16a34a" stroke="#052e16" stroke-width="4.5" stroke-linejoin="round"/>
-        <rect x="27" y="48" width="66" height="12" fill="#0f172a" stroke="#052e16" stroke-width="3"/>
-        <rect x="50" y="46" width="20" height="16" rx="3" fill="#facc15" stroke="#052e16" stroke-width="3"/>
-        <rect x="55" y="50" width="10" height="8" rx="1.5" fill="#0f172a"/>
-      </svg>`;
-    }
-    if (season === "july4") {
-      return `<svg viewBox="0 0 120 80" aria-hidden="true" class="season-hat-svg">
-        <ellipse cx="60" cy="64" rx="48" ry="10" fill="#1e3a8a" stroke="#0f172a" stroke-width="4"/>
-        <path d="M28 62 L32 14 Q60 8 88 14 L92 62 Z" fill="#ffffff" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
-        <rect x="33" y="16" width="12" height="44" fill="#dc2626"/>
-        <rect x="54" y="13" width="12" height="47" fill="#dc2626"/>
-        <rect x="75" y="16" width="12" height="44" fill="#dc2626"/>
-        <rect x="28" y="46" width="64" height="14" fill="#1d4ed8" stroke="#0f172a" stroke-width="3"/>
-        <text x="60" y="57" text-anchor="middle" font-size="11" fill="#ffffff" font-weight="900">★ ★ ★</text>
-      </svg>`;
-    }
-    if (season === "valentine") {
-      return `<svg viewBox="0 0 120 76" aria-hidden="true" class="season-hat-svg">
-        <path d="M20 56 Q28 24 60 24 Q92 24 100 56 Z" fill="#ec4899" stroke="#500724" stroke-width="4.5" stroke-linejoin="round"/>
-        <rect x="14" y="48" width="92" height="14" rx="7" fill="#fda4af" stroke="#500724" stroke-width="4"/>
-        <path d="M60 36 C56 26 42 26 42 38 C42 46 60 54 60 54 C60 54 78 46 78 38 C78 26 64 26 60 36 Z" fill="#e11d48" stroke="#500724" stroke-width="3"/>
-      </svg>`;
-    }
-    if (season === "autumn") {
-      return `<svg viewBox="0 0 120 76" aria-hidden="true" class="season-hat-svg">
-        <path d="M22 54 Q26 16 60 16 Q94 16 98 54 Z" fill="#ea580c" stroke="#431407" stroke-width="4.5" stroke-linejoin="round"/>
-        <rect x="16" y="46" width="88" height="18" rx="9" fill="#f59e0b" stroke="#431407" stroke-width="4.5"/>
-        <circle cx="60" cy="14" r="9" fill="#fef3c7" stroke="#431407" stroke-width="3.5"/>
-      </svg>`;
-    }
-    return "";
+  function resolveAsset(src) {
+    const map = SEASON_ASSETS[ACTIVE];
+    if (!map || !src) return src;
+    return map[src] || src;
+  }
+
+  function swapSeasonalImages() {
+    const map = SEASON_ASSETS[ACTIVE];
+    if (!map) return;
+    document.querySelectorAll("img").forEach((img) => {
+      const raw = img.getAttribute("src");
+      if (raw && map[raw]) {
+        img.setAttribute("src", map[raw]);
+      }
+    });
   }
 
   // Shared canvas particle drawer (works for DOM overlay AND game canvases!)
   function drawParticleShape(ctx, season, kind, r) {
     if (season === "christmas") {
-      // Crisp 6-pointed snowflake (or soft dot for distant flakes)
       if (kind === 0) {
         ctx.fillStyle = "rgba(255,255,255,0.92)";
         ctx.beginPath(); ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2); ctx.fill();
@@ -168,7 +141,6 @@
     }
     if (season === "halloween") {
       if (kind === 0) {
-        // Cute friendly cartoon ghost
         ctx.fillStyle = "rgba(248,250,252,0.92)";
         ctx.strokeStyle = "#1e1b2e";
         ctx.lineWidth = 1.4;
@@ -185,7 +157,6 @@
         ctx.arc(r * 0.24, -r * 0.2, r * 0.12, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        // Tiny dark bat silhouette
         ctx.fillStyle = "#1e1b2e";
         ctx.beginPath();
         ctx.moveTo(0, r * 0.15);
@@ -201,7 +172,6 @@
       return;
     }
     if (season === "stpatricks") {
-      // Four-leaf clover!
       ctx.fillStyle = kind === 0 ? "#22c55e" : "#16a34a";
       ctx.strokeStyle = "#052e16";
       ctx.lineWidth = 1.2;
@@ -253,7 +223,6 @@
     }
   }
 
-  // Deterministic pseudo-random particles per game canvas so zero state mutation needed!
   function drawCanvasFX(ctx, W, H, timeSec, key) {
     if (!INFO) return;
     const count = W < 520 ? Math.round(INFO.particleCountCanvas * 0.65) : INFO.particleCountCanvas;
@@ -287,112 +256,8 @@
     ctx.restore();
   }
 
-  // Canvas hat drawn directly on Steve inside Link Hop & Coach Steve's XC Run
-  function drawHat(ctx, x, y, width, rot = 0) {
+  function injectBadge() {
     if (!INFO) return;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rot);
-    const w = width;
-    const h = w * 0.62;
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-
-    if (ACTIVE === "christmas") {
-      // Classic red Santa hat tilted slightly back with crisp white trim & pom-pom!
-      ctx.fillStyle = "#dc2626";
-      ctx.strokeStyle = "#14121d";
-      ctx.lineWidth = Math.max(1.5, w * 0.08);
-      ctx.beginPath();
-      ctx.moveTo(-w * 0.44, 0);
-      ctx.quadraticCurveTo(-w * 0.14, -h * 1.12, w * 0.36, -h * 0.85);
-      ctx.quadraticCurveTo(w * 0.54, -h * 0.72, w * 0.56, -h * 0.34);
-      ctx.quadraticCurveTo(w * 0.34, -h * 0.52, w * 0.24, -h * 0.46);
-      ctx.quadraticCurveTo(w * 0.32, -h * 0.16, w * 0.42, 0);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-
-      ctx.fillStyle = "#fffdf7";
-      ctx.beginPath();
-      ctx.roundRect(-w * 0.50, -h * 0.18, w * 1.0, h * 0.30, h * 0.15);
-      ctx.fill(); ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(w * 0.56, -h * 0.28, w * 0.14, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
-    } else if (ACTIVE === "halloween") {
-      ctx.fillStyle = "#2e1065";
-      ctx.strokeStyle = "#09080f";
-      ctx.lineWidth = Math.max(1.4, w * 0.08);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, w * 0.64, h * 0.18, 0, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(-w * 0.34, 0);
-      ctx.lineTo(w * 0.02, -h * 1.12);
-      ctx.lineTo(w * 0.36, 0);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#f97316";
-      ctx.fillRect(-w * 0.31, -h * 0.24, w * 0.62, h * 0.18);
-    } else if (ACTIVE === "stpatricks") {
-      ctx.fillStyle = "#16a34a";
-      ctx.strokeStyle = "#052e16";
-      ctx.lineWidth = Math.max(1.4, w * 0.08);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, w * 0.58, h * 0.16, 0, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
-      ctx.fillRect(-w * 0.34, -h * 0.88, w * 0.68, h * 0.88);
-      ctx.strokeRect(-w * 0.34, -h * 0.88, w * 0.68, h * 0.88);
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(-w * 0.34, -h * 0.26, w * 0.68, h * 0.18);
-      ctx.fillStyle = "#facc15";
-      ctx.fillRect(-w * 0.12, -h * 0.30, w * 0.24, h * 0.24);
-    } else if (ACTIVE === "july4") {
-      ctx.fillStyle = "#1e3a8a";
-      ctx.strokeStyle = "#0f172a";
-      ctx.lineWidth = Math.max(1.4, w * 0.08);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, w * 0.56, h * 0.15, 0, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(-w * 0.32, -h * 0.84, w * 0.64, h * 0.84);
-      ctx.fillStyle = "#dc2626";
-      ctx.fillRect(-w * 0.22, -h * 0.84, w * 0.13, h * 0.62);
-      ctx.fillRect(w * 0.08, -h * 0.84, w * 0.13, h * 0.62);
-      ctx.strokeRect(-w * 0.32, -h * 0.84, w * 0.64, h * 0.84);
-      ctx.fillStyle = "#1d4ed8";
-      ctx.fillRect(-w * 0.32, -h * 0.26, w * 0.64, h * 0.20);
-    } else if (ACTIVE === "valentine") {
-      ctx.fillStyle = "#ec4899";
-      ctx.strokeStyle = "#500724";
-      ctx.lineWidth = Math.max(1.4, w * 0.08);
-      ctx.beginPath();
-      ctx.arc(0, 0, w * 0.42, Math.PI, 0);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#e11d48";
-      ctx.beginPath(); ctx.arc(0, -h * 0.42, w * 0.14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    } else if (ACTIVE === "autumn") {
-      ctx.fillStyle = "#ea580c";
-      ctx.strokeStyle = "#431407";
-      ctx.lineWidth = Math.max(1.4, w * 0.08);
-      ctx.beginPath();
-      ctx.arc(0, 0, w * 0.42, Math.PI, 0);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#f59e0b";
-      ctx.beginPath(); ctx.roundRect(-w * 0.48, -h * 0.18, w * 0.96, h * 0.24, h * 0.1); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#fef3c7";
-      ctx.beginPath(); ctx.arc(0, -h * 0.72, w * 0.12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  function injectBadgeAndHats() {
-    if (!INFO) return;
-
-    // 1. Festive badge next to the hero wrapped pill
     const tag = document.querySelector(".chat-bubble-tag");
     if (tag && !document.getElementById("season-pill")) {
       const pill = document.createElement("span");
@@ -403,44 +268,6 @@
       pill.style.borderColor = INFO.pillBorder;
       pill.style.color = INFO.pillInk;
       tag.insertAdjacentElement("afterend", pill);
-    }
-
-    // 2. Hero Steve portrait hat
-    const heroFrame = document.querySelector(".hero-portrait-frame");
-    if (heroFrame && !heroFrame.querySelector(".season-hat")) {
-      const hat = document.createElement("span");
-      hat.className = "season-hat season-hat-hero";
-      hat.setAttribute("aria-hidden", "true");
-      hat.innerHTML = hatSvg(ACTIVE);
-      heroFrame.appendChild(hat);
-    }
-
-    // 3. Shoe Store Steve avatar hat (wrap image safely so layout stays exact)
-    const matchImg = document.getElementById("match-steve-avatar");
-    if (matchImg && !matchImg.parentElement.classList.contains("season-avatar-wrap")) {
-      const wrap = document.createElement("span");
-      wrap.className = "season-avatar-wrap season-avatar-match";
-      matchImg.parentNode.insertBefore(wrap, matchImg);
-      wrap.appendChild(matchImg);
-      const hat = document.createElement("span");
-      hat.className = "season-hat season-hat-match";
-      hat.setAttribute("aria-hidden", "true");
-      hat.innerHTML = hatSvg(ACTIVE);
-      wrap.appendChild(hat);
-    }
-
-    // 4. Cozy Rug Steve avatar hat
-    const rugImg = document.getElementById("sol-rug-steve");
-    if (rugImg && !rugImg.parentElement.classList.contains("season-avatar-wrap")) {
-      const wrap = document.createElement("span");
-      wrap.className = "season-avatar-wrap season-avatar-rug";
-      rugImg.parentNode.insertBefore(wrap, rugImg);
-      wrap.appendChild(rugImg);
-      const hat = document.createElement("span");
-      hat.className = "season-hat season-hat-rug";
-      hat.setAttribute("aria-hidden", "true");
-      hat.innerHTML = hatSvg(ACTIVE);
-      wrap.appendChild(hat);
     }
   }
 
@@ -490,8 +317,7 @@
       ctx.clearRect(0, 0, W, H);
       const hop = document.getElementById("view-hop");
       const ski = document.getElementById("view-ski");
-      const inCanvasGame = (hop && !hop.hidden) || (ski && !ski.hidden);
-      if (inCanvasGame) {
+      if ((hop && !hop.hidden) || (ski && !ski.hidden)) {
         if (!reducedMotion) requestAnimationFrame(frame);
         return;
       }
@@ -522,7 +348,8 @@
   }
 
   function init() {
-    injectBadgeAndHats();
+    injectBadge();
+    swapSeasonalImages();
     startDomOverlay();
   }
 
@@ -535,7 +362,7 @@
   window.Seasons = {
     get: () => ACTIVE,
     info: () => INFO,
-    drawHat,
+    asset: resolveAsset,
     drawCanvasFX,
   };
 })();

@@ -4407,60 +4407,8 @@ body {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
 
-/* Allow seasonal hats to peek neatly above Steve's portrait frame */
-.hero-portrait-frame {
-  position: relative;
-  overflow: visible;
-}
-
 .hero-portrait {
   border-radius: 18px;
-}
-
-.season-hat {
-  position: absolute;
-  pointer-events: none;
-  z-index: 6;
-  display: block;
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.4));
-}
-
-.season-hat-svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-/* Hero comic Steve portrait (cap sits centered near top ~16%) */
-.season-hat-hero {
-  width: 48%;
-  top: -8%;
-  left: 24%;
-  transform: rotate(-8deg);
-}
-
-/* Wrapper around Shoe Store Steve & Cozy Rug Steve avatars */
-.season-avatar-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: flex-end;
-  justify-content: center;
-  flex-shrink: 0;
-  overflow: visible;
-}
-
-.season-hat-match {
-  width: 74%;
-  top: -10px;
-  left: 11%;
-  transform: rotate(-6deg);
-}
-
-.season-hat-rug {
-  width: 31%;
-  top: -4px;
-  left: 48%;
-  transform: rotate(10deg);
 }
 
 /* Crisp light neon-hall titles across all game views on the dark retro carpet */
