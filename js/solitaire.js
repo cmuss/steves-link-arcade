@@ -189,11 +189,25 @@
 
   function suitIndex(k) { return SUITS.findIndex((s) => s.key === k); }
 
-  function canGoFound(card) {
-    if (!card) return -1;
-    const fi = suitIndex(card.suit);
+  function canCardGoFoundAt(card, fi) {
+    if (!card || fi < 0 || fi >= found.length) return false;
     const pile = found[fi];
-    return pile.length === card.rank - 1 ? fi : -1;
+    if (!pile.length) return card.rank === 1;
+    return pile[0].suit === card.suit && pile.length === card.rank - 1;
+  }
+
+  function getValidFoundTargets(card) {
+    if (!card) return [];
+    const out = [];
+    for (let fi = 0; fi < found.length; fi++) {
+      if (canCardGoFoundAt(card, fi)) out.push(fi);
+    }
+    return out;
+  }
+
+  function canGoFound(card) {
+    const targets = getValidFoundTargets(card);
+    return targets.length ? targets[0] : -1;
   }
 
   function canGoTab(card, colIdx) {
@@ -208,11 +222,9 @@
     const cards = getCardsForSrc(src);
     if (!cards.length) return { found: [], cols: [] };
     const top = cards[0];
-    const validFound = [];
-    if (cards.length === 1) {
-      const fi = canGoFound(top);
-      if (fi >= 0 && !(src.zone === "found" && src.fi === fi)) validFound.push(fi);
-    }
+    const validFound = cards.length === 1
+      ? getValidFoundTargets(top).filter((fi) => !(src.zone === "found" && src.fi === fi))
+      : [];
     const validCols = [];
     for (let c = 0; c < 7; c++) {
       if (src.zone === "tab" && src.col === c) continue;
@@ -521,7 +533,7 @@
         }
       } else if (src.zone === "found") {
         const cards = getCardsForSrc(selected);
-        if (cards.length === 1 && canGoFound(cards[0]) === src.fi) {
+        if (cards.length === 1 && canCardGoFoundAt(cards[0], src.fi)) {
           moveCards(selected, { zone: "found", fi: src.fi });
           return;
         }
@@ -551,7 +563,9 @@
         window.SFX.coin();
         if (isAce && valid.found.length > 0) {
           const fi = valid.found[0];
-          cheer(`Tap the glowing ${SUITS[fi].sym} slot at the top to place your Ace!`, "kick-fast");
+          cheer(valid.found.length > 1
+            ? "Tap any glowing Ace slot at the top!"
+            : "Tap the glowing Ace slot at the top!", "kick-fast");
           const slotRect = foundEls[fi]?.getBoundingClientRect();
           if (slotRect && slotRect.top < 0) foundEls[fi].scrollIntoView({ behavior: "smooth", block: "nearest" });
         } else {
@@ -1067,7 +1081,7 @@
       if (pile.length) {
         el.appendChild(buildCardNode(pile[pile.length - 1], "found", fi, pile.length - 1, false, false, false, false));
       } else {
-        el.innerHTML = `<span class="sol-slot-icon ${SUITS[fi].color}">${SUITS[fi].sym}</span>`;
+        el.innerHTML = `<span class="sol-slot-icon sol-slot-ace">A</span>`;
       }
     });
 
@@ -1101,7 +1115,7 @@
       if (e.target !== el && !e.target.classList.contains("sol-slot-icon")) return;
       if (!selected) return;
       const cards = getCardsForSrc(selected);
-      if (cards.length === 1 && canGoFound(cards[0]) === fi) {
+      if (cards.length === 1 && canCardGoFoundAt(cards[0], fi)) {
         moveCards(selected, { zone: "found", fi });
       }
     });

@@ -1835,6 +1835,12 @@ button,
 
 .sol-slot-icon { font-size: 1.35rem; font-weight: 800; opacity: 0.45; }
 .sol-slot-icon.red { color: #dc2626; }
+.sol-slot-icon.sol-slot-ace {
+  font-family: Georgia, serif;
+  font-size: 1.3rem;
+  letter-spacing: 0.02em;
+  opacity: 0.58;
+}
 
 .sol-tableau {
   display: grid;
@@ -2595,9 +2601,9 @@ button,
 .sol-card.black { color: #161426; }
 
 .sol-card.is-face {
-  background: linear-gradient(165deg, #fffdf5 0%, #f7ebd0 100%);
-  border-color: #1f1912;
-  box-shadow: inset 0 0 0 2px #d9a738, 0 2px 0 rgba(20, 18, 29, 0.3);
+  background: linear-gradient(165deg, #fffefb 0%, #f9f3e6 100%);
+  border-color: var(--ink);
+  box-shadow: 0 2px 0 rgba(20, 18, 29, 0.28);
 }
 
 .sol-card.is-dragging {
