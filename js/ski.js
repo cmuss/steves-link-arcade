@@ -120,8 +120,9 @@
     "assets/sprites-full/runner-4.webp",
   ].map((src) => { const im = new Image(); im.src = src; return im; });
   let lastRunnerVariant = -1;
-  // Preload Bigfoot hangout scenes so game-over pops instantly!
-  BIGFOOT_HANGOUTS.forEach((h) => { const im = new Image(); im.src = h.src; });
+  // Preload Bigfoot hangout scenes so game-over & share cards render instantly!
+  BIGFOOT_HANGOUTS.forEach((h) => { const im = new Image(); im.src = h.src; h.img = im; });
+  let lastHangout = null, lastRunBest = false, lastFinalDist = 0, lastFinalCheers = 0;
   let steepleCounter = 0;
   const surpriseImg = new Image(); surpriseImg.src = "assets/sprites-full/bigfoot.webp";
 
@@ -429,6 +430,7 @@
     bannerKey = "field";
     bannerTimer = BANNER_DURATION;
     bannerForceShow = false;
+    lastHangout = null; lastRunBest = false; lastFinalDist = 0; lastFinalCheers = 0;
     if (overImgEl) overImgEl.src = window.Seasons ? window.Seasons.asset("assets/sprites-full/coach.webp") : "assets/sprites-full/coach.webp";
     if (pauseOverlay) pauseOverlay.hidden = true;
     updatePauseUI();
@@ -442,6 +444,10 @@
     const pick = forcedIdx !== null
       ? BIGFOOT_HANGOUTS[forcedIdx % BIGFOOT_HANGOUTS.length]
       : BIGFOOT_HANGOUTS[Math.floor(Math.random() * BIGFOOT_HANGOUTS.length)];
+    lastHangout = pick;
+    lastRunBest = isBest;
+    lastFinalDist = finalDist;
+    lastFinalCheers = cheers;
     overKickerEl.textContent = isBest ? `NEW BEST! · ${pick.kicker}` : pick.kicker;
     if (overImgEl) overImgEl.src = pick.src;
     finalDistEl.textContent = `${finalDist}m`;
@@ -2264,11 +2270,106 @@
     updatePauseUI();
   }
 
+  async function loadShareImage(hangout) {
+    if (hangout.img && hangout.img.complete && hangout.img.naturalWidth > 0) return hangout.img;
+    return new Promise((resolve) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => resolve(null);
+      im.src = hangout.src;
+    });
+  }
+
+  async function buildBigfootShareFile(hangout, finalDist, cheeredCount, isBest) {
+    try {
+      const im = await loadShareImage(hangout);
+      if (!im) return null;
+      const cw = 720, photoH = 540, barH = 132, ch = photoH + barH;
+      const cv = document.createElement("canvas");
+      cv.width = cw;
+      cv.height = ch;
+      const g = cv.getContext("2d");
+
+      // Full uncropped Bigfoot hangout image from this specific run
+      g.fillStyle = "#0b0e1e";
+      g.fillRect(0, 0, cw, ch);
+      g.drawImage(im, 0, 0, cw, photoH);
+
+      // Slim neon divider
+      const divGrad = g.createLinearGradient(0, 0, cw, 0);
+      divGrad.addColorStop(0, "#ff2d5f");
+      divGrad.addColorStop(0.5, "#00e5ff");
+      divGrad.addColorStop(1, "#ff2d5f");
+      g.fillStyle = divGrad;
+      g.fillRect(0, photoH - 2, cw, 4);
+
+      // Bottom score & branding strip
+      const barGrad = g.createLinearGradient(0, photoH, 0, ch);
+      barGrad.addColorStop(0, "#101326");
+      barGrad.addColorStop(1, "#090b17");
+      g.fillStyle = barGrad;
+      g.fillRect(0, photoH + 2, cw, barH - 2);
+
+      // Left column: kicker + big distance + athletes cheered
+      const kicker = isBest ? `NEW BEST! · ${hangout.kicker}` : hangout.kicker;
+      g.fillStyle = isBest ? "#fde047" : "#67e8f9";
+      g.font = "800 16px 'DM Sans', system-ui, -apple-system, sans-serif";
+      g.textAlign = "left";
+      g.textBaseline = "alphabetic";
+      g.fillText(kicker, 26, photoH + 38);
+
+      g.fillStyle = "#ffffff";
+      g.font = "900 48px 'DM Sans', system-ui, -apple-system, sans-serif";
+      g.fillText(`${finalDist.toLocaleString()}m`, 26, photoH + 88);
+
+      const distW = g.measureText(`${finalDist.toLocaleString()}m`).width;
+      g.fillStyle = "#cbd5e1";
+      g.font = "700 19px 'DM Sans', system-ui, -apple-system, sans-serif";
+      g.fillText(`· ${cheeredCount} runner${cheeredCount === 1 ? "" : "s"} cheered`, 26 + distW + 12, photoH + 82);
+
+      g.fillStyle = "#94a3b8";
+      g.font = "700 14px 'DM Sans', system-ui, -apple-system, sans-serif";
+      g.fillText("Coach Steve's XC Run", 26, photoH + 113);
+
+      // Right column: subtle neon arcade badge
+      g.textAlign = "right";
+      g.fillStyle = "#f8fafc";
+      g.font = "900 19px 'DM Sans', system-ui, -apple-system, sans-serif";
+      g.fillText("STEVE'S LINK", cw - 26, photoH + 62);
+      g.fillStyle = "#ff4d79";
+      g.font = "italic 700 32px Georgia, serif";
+      g.fillText("Arcade", cw - 26, photoH + 96);
+
+      const blob = await new Promise((resolve) => cv.toBlob(resolve, "image/jpeg", 0.92));
+      if (!blob) return null;
+      const filename = `steves-xc-run-${finalDist}m.jpg`;
+      return new File([blob], filename, { type: "image/jpeg" });
+    } catch (_) {
+      return null;
+    }
+  }
+
   document.getElementById("btn-ski-start").addEventListener("click", startRun);
   document.getElementById("btn-ski-retry").addEventListener("click", startRun);
-  document.getElementById("btn-ski-share").addEventListener("click", () => {
-    const suffix = monster.active ? "until the 2,000m trail legend showed up!" : "on the cross-country course!";
-    window.ArcadeApp.shareText(`Coach Steve's XC Run: ${Math.floor(distM)}m & ${cheers} athletes coached ${suffix} 🏃‍♀️`);
+  let skiSharing = false;
+  document.getElementById("btn-ski-share").addEventListener("click", async () => {
+    if (skiSharing) return;
+    skiSharing = true;
+    try {
+      const d = lastHangout ? lastFinalDist : Math.floor(distM);
+      const c = lastHangout ? lastFinalCheers : cheers;
+      const prefix = lastRunBest ? "NEW BEST! " : "";
+      const suffix = monster.active ? "until the 2,000m trail legend showed up!" : "on the cross-country course!";
+      const headline = `${prefix}Coach Steve's XC Run: ${d.toLocaleString()}m & ${c} athletes coached ${suffix} 🏃‍♀️`;
+      if (lastHangout && window.ArcadeApp.shareWithImage) {
+        const file = await buildBigfootShareFile(lastHangout, d, c, lastRunBest);
+        await window.ArcadeApp.shareWithImage(headline, file, `steves-xc-run-${d}m.jpg`);
+      } else {
+        await window.ArcadeApp.shareText(headline);
+      }
+    } finally {
+      skiSharing = false;
+    }
   });
   if (btnPause) btnPause.addEventListener("click", togglePause);
   const btnResume = document.getElementById("btn-ski-resume");

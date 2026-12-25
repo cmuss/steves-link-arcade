@@ -112,6 +112,46 @@
     }
   }
 
+  async function shareWithImage(headline, file, filename) {
+    const url = window.location.href.split("#")[0].split("?")[0];
+    const full = `${headline}\n${url}`;
+    if (file && navigator.share && typeof navigator.canShare === "function") {
+      try {
+        if (navigator.canShare({ files: [file] })) {
+          // Put the link inside text so iOS/Android Messages keeps BOTH the photo and URL
+          await navigator.share({ title: "Steve's Link Arcade", text: full, files: [file] });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    if (!file) {
+      return shareText(headline);
+    }
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(full);
+      copied = true;
+    } catch (_) {}
+    try {
+      const objUrl = URL.createObjectURL(file);
+      const a = document.createElement("a");
+      a.href = objUrl;
+      a.download = filename || file.name || "steves-xc-run.jpg";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 2500);
+      showToast(copied
+        ? "Copied score & saved your Bigfoot pic — attach it in chat! 📸"
+        : "Saved your Bigfoot pic — share it right in chat! 📸");
+    } catch (_) {
+      if (copied) showToast("Copied! Paste it right into the chat 📱");
+      else showToast(headline);
+    }
+  }
+
   let deferredInstallPrompt = null;
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
@@ -183,6 +223,7 @@
     },
     refreshUI: updateScoresUI,
     shareText,
+    shareWithImage,
     showToast,
   };
 
